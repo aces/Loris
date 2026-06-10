@@ -18,13 +18,15 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: Poedit 3.8\n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 msgid "Statistics"
 msgstr "सांख्यिकी"
 
 msgid "Study Progression"
 msgstr "अध्ययन प्रगति"
+
+msgid "Admin stats"
+msgstr "प्रशासनिक आँकड़े"
 
 msgid "Summary"
 msgstr "सारांश"
@@ -73,6 +75,18 @@ msgstr "साइट के अनुसार जैविक लिंग व�
 
 msgid "Candidate Age at Registration"
 msgstr "पंजीकरण के समय उम्मीदवार की आयु"
+
+msgid "User Registrations"
+msgstr "उपयोगकर्ता पंजीकरण"
+
+msgid "Registrations"
+msgstr "पंजीकरण"
+
+msgid "Unique Monthly Logins"
+msgstr "अद्वितीय मासिक लॉगिन"
+
+msgid "Unique Logins"
+msgstr "अद्वितीय लॉगिन"
 
 msgid "Candidates registered"
 msgstr "पंजीकृत उम्मीदवार"
