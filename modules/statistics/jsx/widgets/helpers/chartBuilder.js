@@ -1,7 +1,7 @@
 /* eslint-disable */
 import 'c3/c3.min.css';
 import c3 from 'c3';
-import {fetchData} from '../../Fetch';
+import { fetchData } from '../../Fetch';
 
 const baseURL = window.location.origin;
 
@@ -69,7 +69,7 @@ const formatBarData = (data) => {
       colours.push(dataset.colour || '#000000');
     });
   }
-  return {columns, colours};
+  return { columns, colours };
 };
 
 const createPieChart = (columns, id, targetModal, colours, units = null, showPieLabelRatio = true) => {
@@ -87,7 +87,7 @@ const createPieChart = (columns, id, targetModal, colours, units = null, showPie
     },
     pie: {
       label: {
-        format: function(value, ratio, id) {
+        format: function (value, ratio, id) {
           if (units) {
             value = `${value} ${units}`;
           }
@@ -120,10 +120,10 @@ const createBarChart = (labels, columns, id, targetModal, colours, dataType, yLa
       columns: columns,
       type: 'bar',
       colors: dataType === 'pie' ? {
-          [columns[1][0]]: function (d) {
-            return colours[d.index];
-          }
-        } :
+        [columns[1][0]]: function (d) {
+          return colours[d.index];
+        }
+      } :
         columns.reduce((accumulator, column, index) => {
           accumulator[column[0]] = colours[index];
           return accumulator;
@@ -162,7 +162,15 @@ const createBarChart = (labels, columns, id, targetModal, colours, dataType, yLa
   return newChart;
 }
 
-const createLineChart = (data, columns, id, label, targetModal, titlePrefix) => {
+const createLineChart = (
+  data,
+  columns,
+  id,
+  label,
+  targetModal,
+  titlePrefix,
+  dateFormat,
+) => {
   // Calculate grand total across all data points for percentage calculation
   let grandTotal = 0;
   if (data && data.datasets) {
@@ -172,6 +180,21 @@ const createLineChart = (data, columns, id, label, targetModal, titlePrefix) => 
       }
     }
   }
+  const xFormat = dateFormat || (id.includes('bymonth') ? '%m-%Y' : null);
+  const axis = xFormat ? {
+    x: {
+      type: 'timeseries',
+      tick: {
+        format: xFormat,
+        rotate: -65,
+        multiline: true,
+      },
+    },
+    y: {
+      max: maxY(data),
+      label: label,
+    },
+  } : undefined;
 
   let newChart = c3.generate({
     size: {
@@ -181,25 +204,12 @@ const createLineChart = (data, columns, id, label, targetModal, titlePrefix) => 
     bindto: targetModal ? targetModal : id,
     data: {
       x: 'x',
-      xFormat: id.includes('bymonth') && '%m-%Y',
+      xFormat: xFormat || undefined,
       columns: columns,
       type: 'area-spline',
     },
-    spline: {interpolation: {type: 'monotone'}},
-    axis: id.includes('bymonth') && {
-      x: {
-        type: 'timeseries',
-        tick: {
-          format: '%m-%Y',
-          rotate: -65,
-          multiline: true,
-        },
-      },
-      y: {
-        max: maxY(data),
-        label: label,
-      },
-    },
+    spline: { interpolation: { type: 'monotone' } },
+    axis: axis,
     zoom: {
       enabled: true,
     },
@@ -219,7 +229,7 @@ const createLineChart = (data, columns, id, label, targetModal, titlePrefix) => 
         for (i = 0; i < d.length; i++) {
           if (d[i] && d[i].value == 0) { continue; }
 
-          if (! text) {
+          if (!text) {
             title = titleFormat ? titleFormat(d[i].x) : d[i].x;
             // Format title based on chart type or titlePrefix
             if (titlePrefix) {
@@ -271,7 +281,7 @@ const unloadCharts = (t, chartDetails, section) => {
     // Clear the chart container completely
     const element = document.getElementById(chartID);
     if (element) {
-      element.innerHTML ='<p>' + t('Loading...', {ns: 'loris'}) + '</p>';
+      element.innerHTML = '<p>' + t('Loading...', { ns: 'loris' }) + '</p>';
     }
   });
 };
@@ -285,7 +295,7 @@ const unloadCharts = (t, chartDetails, section) => {
  */
 const setupCharts = async (t, targetIsModal, chartDetails, totalLabel) => {
   const chartPromises = [];
-  let newChartDetails = {...chartDetails}
+  let newChartDetails = { ...chartDetails }
   Object.keys(chartDetails).forEach((section) => {
     Object.keys(chartDetails[section]).forEach((chartID) => {
       let chart = chartDetails[section][chartID];
@@ -314,7 +324,11 @@ const setupCharts = async (t, targetIsModal, chartDetails, totalLabel) => {
             labels = chartData.labels;
             colours = formattedBarData.colours;
           } else if (chart.dataType === 'line') {
-            columns = formatLineData(chartData, totalLabel);
+            columns = formatLineData(
+              chartData,
+              totalLabel,
+              chart.includeTotal !== false,
+            );
           }
           let chartObject = null;
           if (chart.chartType === 'pie') {
@@ -322,7 +336,15 @@ const setupCharts = async (t, targetIsModal, chartDetails, totalLabel) => {
           } else if (chart.chartType === 'bar') {
             chartObject = createBarChart(labels, columns, `#${chartID}`, targetIsModal && '#dashboardModal', colours, chart.dataType, chart.yLabel);
           } else if (chart.chartType === 'line') {
-            chartObject = createLineChart(chartData, columns, `#${chartID}`, chart.label, targetIsModal && '#dashboardModal', chart.titlePrefix);
+            chartObject = createLineChart(
+              chartData,
+              columns,
+              `#${chartID}`,
+              chart.label,
+              targetIsModal && '#dashboardModal',
+              chart.titlePrefix,
+              chart.dateFormat,
+            );
           }
           newChartDetails[section][chartID].data = chartData;
           newChartDetails[section][chartID].chartObject = chartObject;
@@ -342,7 +364,7 @@ const setupCharts = async (t, targetIsModal, chartDetails, totalLabel) => {
  * @param {object} data
  * @return {*[]}
  */
-const formatLineData = (data, totalLabel) => {
+const formatLineData = (data, totalLabel, includeTotal = true) => {
   const processedData = [];
   const labels = [];
   labels.push('x');
@@ -355,16 +377,18 @@ const formatLineData = (data, totalLabel) => {
     dataset.push(data['datasets'][i].name);
     processedData.push(dataset.concat(data['datasets'][i].data));
   }
-  const totals = [];
-  totals.push(totalLabel);
-  for (let j = 0; j < data['datasets'][0].data.length; j++) {
-    let total = 0;
-    for (let i = 0; i < data['datasets'].length; i++) {
-      total += parseInt(data['datasets'][i].data[j]);
+  if (includeTotal) {
+    const totals = [];
+    totals.push(totalLabel);
+    for (let j = 0; j < data['datasets'][0].data.length; j++) {
+      let total = 0;
+      for (let i = 0; i < data['datasets'].length; i++) {
+        total += parseInt(data['datasets'][i].data[j]);
+      }
+      totals.push(total);
     }
-    totals.push(total);
+    processedData.push(totals);
   }
-  processedData.push(totals);
   return processedData;
 };
 
