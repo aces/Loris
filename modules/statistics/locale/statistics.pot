@@ -164,7 +164,9 @@ msgid "Dataset size breakdown by project"
 msgstr ""
 
 msgid "Dataset Size"
-msgstr ""
+msgid_plural "Dataset Size"
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "Size (GB)"
 msgstr ""
