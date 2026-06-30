@@ -86,8 +86,8 @@ msgstr "登録数"
 msgid "Unique Monthly Logins"
 msgstr "月別ユニークログイン数"
 
-msgid "Unique Logins"
-msgstr "ユニークログイン数"
+msgid "Logins"
+msgstr "ログイン"
 
 msgid "Candidates registered"
 msgstr "登録候補者"
@@ -166,7 +166,8 @@ msgid "Dataset size breakdown by project"
 msgstr "プロジェクト別のデータセット規模の内訳"
 
 msgid "Dataset Size"
-msgstr "データセットのサイズ"
+msgid_plural "Dataset Size"
+msgstr[0] "データセットのサイズ"
 
 msgid "Size (GB)"
 msgstr "容量（GB）"

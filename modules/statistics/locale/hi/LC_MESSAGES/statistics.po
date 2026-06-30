@@ -85,8 +85,8 @@ msgstr "पंजीकरण"
 msgid "Unique Monthly Logins"
 msgstr "अद्वितीय मासिक लॉगिन"
 
-msgid "Unique Logins"
-msgstr "अद्वितीय लॉगिन"
+msgid "Logins"
+msgstr "लॉगिन"
 
 msgid "Candidates registered"
 msgstr "पंजीकृत उम्मीदवार"
@@ -165,7 +165,8 @@ msgid "Dataset size breakdown by project"
 msgstr "परियोजना के अनुसार डेटासेट आकार का विवरण"
 
 msgid "Dataset Size"
-msgstr "डेटासेट का आकार"
+msgid_plural "Dataset Size"
+msgstr[0] "डेटासेट का आकार"
 
 msgid "Size (GB)"
 msgstr "आकार (जीबी)"
