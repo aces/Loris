@@ -314,7 +314,7 @@ class BatteryManagerTest extends LorisIntegrationTest
         $this->safeGet($this->url . "/battery_manager/");
         $this->safeClick(
             WebDriverBy::cssSelector(
-                "#default-panel > div > div > div.table-header >".
+                "#lorisworkspace .table-header >".
                 " div > div > div:nth-child(2) > button:nth-child(1)"
             )
         );

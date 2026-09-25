@@ -27,8 +27,6 @@ class ScheduleTest extends LorisIntegrationTest
 {
     static $alertOk = "body > div.swal2-container.swal2-center.swal2-shown >".
                       " div > div.swal2-actions > button.swal2-confirm.swal2-styled";
-    static $addBtn  = "#default-panel > div > div > div.table-header".
-                      " > div > div > div:nth-child(2) > button:nth-child(1)";
     static $edit    = "#dynamictable >tbody>tr:nth-child(1)>td:nth-child(10)>button";
     static $delete  = "#dynamictable >tbody>tr:nth-child(1)>td:nth-child(11)>button";
     static $msg     = "body > div.swal2-container.swal2-center.swal2-shown > ".

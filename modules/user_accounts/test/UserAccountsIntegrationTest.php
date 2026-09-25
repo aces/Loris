@@ -188,8 +188,7 @@ class UserAccountsIntegrationTest extends LorisIntegrationTest
                  input.dispatchEvent(event);
                 "
             );
-            $row      = "#default-panel".
-                        " > div > div > div.table-header > div > div >".
+            $row      = "#lorisworkspace .table-header > div > div >".
                         " div:nth-child(1)";
             $bodyText = $this->safeFindElement(
                 WebDriverBy::cssSelector($row)

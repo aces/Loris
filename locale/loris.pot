@@ -396,6 +396,12 @@ msgstr ""
 msgid "Views"
 msgstr ""
 
+msgid "Expand"
+msgstr ""
+
+msgid "Collapse"
+msgstr ""
+
 #: php/libraries/Password.class.inc
 msgid "The password is too short"
 msgstr ""
