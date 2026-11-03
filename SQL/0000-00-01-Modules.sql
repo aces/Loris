@@ -57,5 +57,6 @@ INSERT INTO modules (Name, Active) VALUES ('dataquery', 'N');
 INSERT INTO modules (Name, Active) VALUES ('schedule_module', 'N');
 INSERT INTO modules (Name, Active) VALUES ('redcap', 'N');
 INSERT INTO modules (Name, Active) VALUES ('policy_tracker', 'Y');
+INSERT INTO modules (Name, Active) VALUES ('candidate_identifiers', 'N');
 
 ALTER TABLE issues ADD CONSTRAINT `fk_issues_7` FOREIGN KEY (`module`) REFERENCES `modules` (`ID`);
