@@ -66,12 +66,25 @@ class Attachment extends \NDB_Page implements ETagCalculator
                     WHERE
                         ID = :ID';
         $result  = $DB->pselectRow($query, ['ID' => $ID]);
+
         if ($result === null) {
             return (new \LORIS\Http\Response())
                 ->withStatus(404)
                 ->withHeader('Content-Type', 'text/plain')
                 ->withBody(new \LORIS\Http\StringStream("Not found"));
-
+        }
+        $fileName = is_string($result['file_name']) ? $result['file_name'] : '';
+        $s3       = \LORIS\AWS\Client::parseS3URL($fileName);
+        if ($s3 !== null && \LORIS\AWS\Client::isConfigured()) {
+            $response = (new \LORIS\AWS\Client($this->loris->getConfiguration()))
+                ->downloadResponse($fileName);
+            if ($response === null) {
+                return (new \LORIS\Http\Response())
+                    ->withStatus(404)
+                    ->withHeader('Content-Type', 'text/plain')
+                    ->withBody(new \LORIS\Http\StringStream("Not found"));
+            }
+            return $response;
         }
 
         $factory = \NDB_Factory::singleton();
