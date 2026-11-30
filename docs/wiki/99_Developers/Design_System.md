@@ -5,8 +5,9 @@ properties in [`htdocs/css/tokens.css`](../../../htdocs/css/tokens.css), which
 the page layouts load.
 
 ```css
-.thing {
-    background: var(--primary-fill);
+.notice {
+    background: var(--info-fill);
+    border: 1px solid var(--info-border);
     border-radius: var(--radius);
     padding: var(--space-md);
 }
@@ -25,10 +26,10 @@ steps, from `--<scale>-1`, the lightest, to `--<scale>-5`, the darkest.
 The roles name what a colour means, such as `--primary`, `--danger` or
 `--state-selected`, and each one points at a step of a scale. Components use a role
 for anything with a meaning: an action, an error, a selected row. Colours that only
-tell categories apart, such as one tag per project, use the hues directly. Amber
-and sky are for warnings and information.
+tell categories apart, such as one tag per project, use the hues directly. Brand,
+amber and sky are used only through their roles.
 
-Colours missing from the palette are added to `tokens.css`.
+A colour the palette lacks is proposed as a change to `tokens.css`.
 
 ### Steps
 
@@ -39,9 +40,6 @@ Colours missing from the palette are added to `tokens.css`.
 | 3 | Tag outlines, decorative borders, chart marks on a dark background |
 | 4 | Icons, filled buttons, field borders, chart marks on a light background |
 | 5 | Coloured text, pressed states, a second chart series in the same hue |
-
-A tag is step 1 with a step 3 outline and step 5 text. A notice is step 1 with a
-step 4 border and a step 5 heading.
 
 ### Roles
 
@@ -84,9 +82,8 @@ PSCIDs, visit labels and file paths.
 | What | Where |
 |---|---|
 | Values shared by more than one component | `htdocs/css/tokens.css` |
-| A component's own styling | A CSS file next to the component, imported by it |
-| A module's own layout | `modules/<module>/css/`, imported by the module's JSX |
+| A component's own styling | Inline styles, or a CSS file next to the component |
+| A module's own stylesheets | `modules/<module>/css/` |
 | Anything with a `:hover`, `:focus` or `:disabled` state | A CSS file |
-| Values calculated at runtime | An inline style |
 
 Components take their styling from the tokens, not from Bootstrap classes.
