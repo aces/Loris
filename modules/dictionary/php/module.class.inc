@@ -116,7 +116,7 @@ class Module extends \Module
             if ($formodule !== null && $module->getName() !== $formodule) {
                 continue;
             }
-            if (!$module->hasAccess($user)) {
+            if (!$module->hasQueryAccess($user)) {
                 continue;
             }
 

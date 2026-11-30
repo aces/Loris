@@ -49,8 +49,8 @@ instrument at the visit level.
 
 ## Permissions
 
-Any of `data_entry`, `access_all_profiles`, `candidate_parameter_view` or
-`candidate_parameter_edit` opens the module. Each page then checks its own:
+The module opens for any logged-in user, and each page checks its own
+permissions:
 
 - The candidate list requires either the `data_entry` permission
   (_"Access Profile: View/Create Candidates and Timepoints - Own Sites"_) and
@@ -122,7 +122,8 @@ Candidate Info card calls `getWidgets` with the type `candidateinfo` and
 expects an array of `\LORIS\candidates\CandidateInfo` terms.
 
 The module's query engine provides the candidate fields of the `dataquery`
-module.
+module. They require `candidate_parameter_view` or
+`candidate_parameter_edit`, through the module's `hasQueryAccess`.
 
 The candidate information is exported to the old Data Query Tool (DQT) by
 the `CouchDB_Import_Demographics.php` tool script, which needs the same

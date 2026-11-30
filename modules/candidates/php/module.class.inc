@@ -44,20 +44,17 @@ class Module extends \Module
     /**
      * {@inheritDoc}
      *
-     * Any candidate permission opens the module, and each page then checks
-     * the permission it needs.
+     * The candidate fields need a candidate parameter permission.
      *
      * @param \User $user The user whose access is being checked.
      *
      * @return bool whether access is granted
      */
-    public function hasAccess(\User $user) : bool
+    public function hasQueryAccess(\User $user) : bool
     {
-        return parent::hasAccess($user) &&
+        return parent::hasQueryAccess($user) &&
             $user->hasAnyPermission(
                 [
-                    'data_entry',
-                    'access_all_profiles',
                     'candidate_parameter_view',
                     'candidate_parameter_edit',
                 ]

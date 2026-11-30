@@ -164,7 +164,7 @@ class Query implements \LORIS\StudyEntities\AccessibleResource,
         }
 
         foreach (array_unique($modules) as $module) {
-            if (!$this->loris->getModule($module)->hasAccess($user)) {
+            if (!$this->loris->getModule($module)->hasQueryAccess($user)) {
                 return false;
             }
         }

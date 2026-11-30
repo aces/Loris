@@ -220,7 +220,7 @@ class UserTest extends TestCase
     private $_moduleInfo = [
         0 => [
             'ID'     => 2,
-            'Name'   => 'candidate_list',
+            'Name'   => 'candidates',
             'Active' => 'Y',
         ],
         1 => [
