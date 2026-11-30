@@ -7,6 +7,7 @@ import {fetchData} from './Fetch';
 import Modal from 'Modal';
 import Loader from 'Loader';
 import Panel from 'Panel';
+import Icon from 'jsx/Icon';
 
 import {useTranslation} from 'react-i18next';
 
@@ -349,9 +350,7 @@ const WidgetIndex = (props) => {
                 );
               }}
               className ='btn btn-info'>
-              <span
-                className ='glyphicon glyphicon-download'
-                aria-hidden='true'/>
+              <Icon name='download' />
               {' '}{t('Download Data as CSV', {ns: 'loris'})}
             </a>
         }
@@ -368,10 +367,7 @@ const WidgetIndex = (props) => {
                 exportChartAsImage('dashboardModal');
               }}
               className ='btn btn-info'>
-              <span
-                className ='glyphicon glyphicon-download'
-                aria-hidden ='true'
-              />
+              <Icon name='download' />
               {' '}{t('Download as PNG', {ns: 'statistics'})}
             </a>
         }

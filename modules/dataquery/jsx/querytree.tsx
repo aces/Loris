@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {QueryGroup, QueryTerm} from './querydef';
 import {CriteriaTerm} from './criteriaterm';
 import {ButtonElement} from 'jsx/Form';
+import Icon from 'jsx/Icon';
 import {FullDictionary} from './types';
 import {useEffect} from 'react';
 import {useTranslation} from 'react-i18next';
@@ -118,12 +119,11 @@ function QueryTree(props: {
             const deleteIcon = props.removeQueryGroupItem ? (
               <div style={{alignSelf: 'center'}}>
                 <i title={t('Delete item', {ns: 'dataquery'})}
-                  className="fas fa-trash-alt"
                   onClick={deleteItem}
                   onMouseEnter={() => setDeleteItemIndex(i)}
                   onMouseLeave={() => setDeleteItemIndex(null)}
                   style={{cursor: 'pointer'}}
-                />
+                ><Icon name="trash" /></i>
               </div>
             ) : '';
 
@@ -186,12 +186,12 @@ function QueryTree(props: {
   case 0:
     warning = <div className="alert alert-warning"
       style={{display: 'flex', marginBottom: 0}}>
-      <i className="fas fa-exclamation-triangle"
+      <i
         style={{
           fontSize: '1.5em',
           margin: 7,
           marginLeft: 10,
-        }}></i>
+        }}><Icon name="warning" /></i>
       <div style={{alignSelf: 'center'}}>
         {t('Group does not have any items.', {ns: 'dataquery'})}
       </div>
@@ -200,12 +200,12 @@ function QueryTree(props: {
   case 1:
     warning = <div className="alert alert-warning"
       style={{display: 'flex', marginBottom: 0}}>
-      <i className="fas fa-exclamation-triangle"
+      <i
         style={{
           fontSize: '1.5em',
           margin: 7,
           marginLeft: 10,
-        }}></i>
+        }}><Icon name="warning" /></i>
       <div style={{alignSelf: 'center'}}>
         {t('Group only has 1 item. A group with only 1 item is equivalent'
           +' to not having the group.', {ns: 'dataquery'})}
@@ -248,12 +248,12 @@ function QueryTree(props: {
   if (props.deleteItem) {
     deleteGroupHTML = (
       <div style={{alignSelf: 'center', marginLeft: 'auto'}}>
-        <i className="fas fa-trash-alt"
-          title={t('Delete Group', {ns: 'dataquery'})}
+        <i title={t('Delete Group', {ns: 'dataquery'})}
           onMouseEnter={props.onDeleteHover}
           onMouseLeave={props.onDeleteLeave}
           onClick={props.deleteItem}
-          style={{cursor: 'pointer', marginLeft: 'auto'}} />
+          style={{cursor: 'pointer', marginLeft: 'auto'}}
+        ><Icon name="trash" /></i>
       </div>
     );
   }

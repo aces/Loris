@@ -9,6 +9,7 @@ import Header from './header';
 import BiobankSpecimen from './specimen';
 import BiobankContainer from './container';
 import ProgressBar from 'jsx/ProgressBar';
+import Icon from 'jsx/Icon';
 
 const initialState = {
   loading: false,
@@ -371,7 +372,7 @@ class BarcodePage extends Component {
     return (
       <div>
         <Link to={`/`}>
-          <span className='glyphicon glyphicon-chevron-left'/>
+          <Icon name='chevronLeft'/>
           Return to Filter
         </Link>
         <Header

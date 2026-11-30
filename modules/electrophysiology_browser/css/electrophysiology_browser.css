@@ -505,37 +505,34 @@ li.hed-endorsement {
   cursor: default;
 }
 
-li.hed-endorsement::before {
-  content: '\e034';
-  font-family: 'Glyphicons Halflings';
+li.hed-endorsement .hed-endorsement-icon {
   font-size: 11px;
   float: left;
   margin-top: 3px;
   margin-left: -20px;
-  font-style: normal;
 }
 
 option.hed-endorsed::after {
-  content: '\e034';
-  font-family: 'Glyphicons Halflings';
-  font-size: 12px;
+  content: '';
   float: right;
+  width: 12px;
+  height: 12px;
   margin-top: 3px;
   margin-right: 10px;
-  color: green;
-  font-style: normal;
+  background-color: green;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528'/%3E%3C/svg%3E") no-repeat center / contain;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528'/%3E%3C/svg%3E") no-repeat center / contain;
 }
 
-li.hed-endorsed::before {
+li.hed-endorsed .hed-endorsement-icon {
   color: green;
 }
 
-li.hed-caveat::before {
+li.hed-caveat .hed-endorsement-icon {
   color: red;
 }
 
-li.hed-comment::before {
-  content: '\e111';
+li.hed-comment .hed-endorsement-icon {
   color: #256eb6;
 }
 
@@ -610,13 +607,13 @@ li.hed-comment::before {
   margin: 0;
 }
 
-.glyphicon-endorsement-panel {
+.endorsement-panel {
   color: #256eb6;
   padding: 0 2px;
   float: right;
 }
 
-.glyphicon-greyed {
+.greyed {
   color: grey !important;
   cursor: not-allowed !important;
 }
@@ -791,12 +788,8 @@ li.hed-comment::before {
   display: none !important;  /* Disappear modal footer */
 }
 
-.epoch-action .glyphicon {
+.epoch-action .loris-icon {
   padding-top: 2px !important;
-}
-
-.glyphicon-option-show:before {
-  content: '•••';
 }
 
 #eegSessionView .table-scroll {

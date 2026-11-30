@@ -7,6 +7,7 @@ import {withTranslation} from 'react-i18next';
 
 import Loader from 'Loader';
 import FilterableDataTable from 'FilterableDataTable';
+import Icon from 'jsx/Icon';
 
 import hiStrings from '../locale/hi/LC_MESSAGES/dicom_archive.json';
 import jaStrings from '../locale/ja/LC_MESSAGES/dicom_archive.json';
@@ -83,7 +84,7 @@ class DicomArchive extends Component {
       result =
           <td>
             <a href={downloadURL}>
-              <span className="glyphicon glyphicon-cloud-download"/>
+              <Icon name="downloadCloud" />
               &nbsp;
               {cell}
             </a>

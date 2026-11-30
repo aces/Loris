@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import FilterableSelectGroup from './components/filterableselectgroup';
 import {FormModal} from 'jsx/Modal';
+import Icon from 'jsx/Icon';
 import Select from 'react-select';
 import swal from 'sweetalert2';
 import {
@@ -183,11 +184,11 @@ function AddFilterModal(props: {
           alignItems: 'center',
           marginTop: '1em',
         }}>
-        <i className="fas fa-exclamation-circle"
+        <i
           style={{fontSize: '2.5em',
             color: '#ffde2e',
             paddingLeft: '0.2em',
-          }}></i>
+          }}><Icon name="alert" /></i>
         <div style={{
           color: 'white',
           padding: '1em',

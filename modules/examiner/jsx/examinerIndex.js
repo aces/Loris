@@ -17,6 +17,7 @@ import swal from 'sweetalert2';
 import Modal from 'Modal';
 import Loader from 'Loader';
 import FilterableDataTable from 'FilterableDataTable';
+import Icon from 'jsx/Icon';
 import {
   ButtonElement,
   CheckboxElement,
@@ -333,7 +334,7 @@ class ExaminerIndex extends Component {
             name="fire_away"
             label={
               <div>
-                <span className="glyphicon glyphicon-plus"/>
+                <Icon name="plus" />
                 {' '}
                 {t('Add', {ns: 'examiner'})}
               </div>

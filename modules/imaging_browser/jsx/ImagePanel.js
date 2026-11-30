@@ -8,6 +8,7 @@ import React, {Component} from 'react';
 import PropTypes from 'prop-types';
 import {withTranslation} from 'react-i18next';
 import i18n from 'I18nSetup';
+import Icon from 'jsx/Icon';
 import hiStrings from '../locale/hi/LC_MESSAGES/imaging_browser.json';
 import jaStrings from '../locale/ja/LC_MESSAGES/imaging_browser.json';
 import frStrings from '../locale/fr/LC_MESSAGES/imaging_browser.json';
@@ -53,20 +54,18 @@ class ImagePanelHeader extends Component {
         className="
                       pull-right
                       clickable
-                      glyphicon
                       arrow
-                      glyphicon-chevron-up
                     ">
+        <Icon name="chevronUp" />
       </span>;
     } else {
       arrow = <span onClick={this.props.onToggleBody}
         className="
                       pull-right
                       clickable
-                      glyphicon
                       arrow
-                      glyphicon-chevron-down
                     ">
+        <Icon name="chevronDown" />
       </span>;
     }
     let headerButton = (
@@ -472,8 +471,7 @@ class ImagePanelQCStatusSelector extends Component {
     if (this.props.HasQCPerm && this.props.FileNew) {
       qcStatusLabel = <span>
         {t('QC Status', {ns: 'loris'})} <span className="text-info">
-          ( <span className="glyphicon glyphicon-star">
-          </span> {t('New', {ns: 'loris'})} )
+          ( <Icon name="star" /> {t('New', {ns: 'loris'})} )
         </span>
       </span>;
     } else {
@@ -771,7 +769,7 @@ class DownloadButton extends Component {
     return (
       <a href={url}
         className="btn btn-default" style={style}>
-        <span className="glyphicon glyphicon-download-alt"></span>
+        <Icon name="download" />
         <span className="hidden-xs">{t('Download Image',
           {ns: 'imaging_browser'})}</span>
       </a>
@@ -839,7 +837,7 @@ class ImageQCCommentsButton extends Component {
         onClick={this.openWindowHandler}
       >
         <span className="text-default">
-          <span className="glyphicon glyphicon-pencil"></span>
+          <Icon name="pencil" />
           <span className="hidden-xs">
             {t('QC Comments', {ns: 'imaging_browser'})}
           </span>
@@ -905,7 +903,7 @@ class LongitudinalViewButton extends Component {
         onClick={this.openWindowHandler}
       >
         <span className="text-default">
-          <span className="glyphicon glyphicon-eye-open"></span>
+          <Icon name="show" />
           <span className="hidden-xs">{t('Longitudinal View',
             {ns: 'imaging_browser'})}</span>
         </span>

@@ -12,6 +12,7 @@ import PropTypes from 'prop-types';
 import i18n from 'I18nSetup';
 import {withTranslation} from 'react-i18next';
 import DataTable from 'jsx/DataTable';
+import Icon from 'jsx/Icon';
 import RecordingSection from './components/RecordingSection';
 import Sidebar from './components/Sidebar';
 import frStrings from '../locale/fr/LC_MESSAGES/electrophysiology_browser.json';
@@ -312,9 +313,7 @@ class ElectrophysiologySessionView extends Component {
       return (
         <button className='btn-info has-spinner'>
           {t('Loading...', {ns: 'loris'})}
-          <span
-            className='glyphicon glyphicon-refresh glyphicon-refresh-animate'>
-          </span>
+          <Icon name="loading" spin />
         </button>
       );
     }

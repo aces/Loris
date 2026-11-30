@@ -1,0 +1,31 @@
+/**
+ * Icon styles: an icon is as tall as the text it sits in and takes its
+ * colour. React draws them with jsx/Icon.tsx and templates with the
+ * Smarty icon function, from htdocs/images/icons.svg.
+ */
+
+.loris-icon {
+    flex: none;
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.125em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.loris-icon-filled {
+    fill: var(--icon-fill, currentColor);
+}
+
+.loris-icon-spin {
+    animation: loris-icon-spin 1s linear infinite;
+}
+
+@keyframes loris-icon-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}

@@ -6,6 +6,7 @@ import swal from 'sweetalert2';
 
 import {withTranslation} from 'react-i18next';
 import i18n from 'I18nSetup';
+import Icon from 'jsx/Icon';
 
 import jaStrings from '../locale/ja/LC_MESSAGES/bvl_feedback.json';
 import frStrings from '../locale/fr/LC_MESSAGES/bvl_feedback.json';
@@ -359,7 +360,7 @@ class FeedbackPanelRow extends Component {
    * @return {JSX} - React markup for the component
    */
   render() {
-    let arrow = 'glyphicon glyphicon-chevron-right glyphs';
+    let arrow = 'chevronRight';
     let threadEntries = [];
 
     let buttonText = 'closed';
@@ -371,7 +372,7 @@ class FeedbackPanelRow extends Component {
     let commentButton;
 
     if (this.state.threadEntriesToggled) {
-      arrow = 'glyphicon glyphicon-chevron-down glyphs';
+      arrow = 'chevronDown';
       threadEntries = this.state.threadEntriesLoaded.map((entry, key) => {
         let toggleEditComment = () => {
           let tempThreadEntriesLoaded = [...this.state.threadEntriesLoaded];
@@ -399,12 +400,12 @@ class FeedbackPanelRow extends Component {
                         toggleEditComment();
                       }}
                     >
-                      <span className='glyphicon glyphicon-pencil' />
+                      <Icon name='pencil' />
                     </a>{' '}
                     <a onClick={() => {
                       this.deleteThreadEntry(entry.EntryID);
                     }}>
-                      <span className='glyphicon glyphicon-trash' />
+                      <Icon name='trash' />
                     </a>
                   </>}
                 </span>
@@ -432,10 +433,9 @@ class FeedbackPanelRow extends Component {
         {ns: 'loris'}
       )}</a></li>);
       commentButton = (
-        <span
-          className='glyphicon glyphicon-comment'
-          onClick={this.props.commentToggle}
-        />
+        <span onClick={this.props.commentToggle}>
+          <Icon name='comment' />
+        </span>
       );
     }
 
@@ -458,8 +458,10 @@ class FeedbackPanelRow extends Component {
                 {dropdown}
               </ul>
             </div>
-            <span className={arrow}
-              onClick={this.toggleEntries.bind(this, false)}></span>
+            <span className='glyphs'
+              onClick={this.toggleEntries.bind(this, false)}>
+              <Icon name={arrow} />
+            </span>
             {commentButton}
           </td>
         </tr>

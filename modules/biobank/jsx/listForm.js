@@ -2,6 +2,7 @@ import {clone, isEmpty} from './helpers.js';
 import PropTypes from 'prop-types';
 
 import {withTranslation} from 'react-i18next';
+import Icon from 'jsx/Icon';
 
 /**
  * A form containing a list
@@ -171,7 +172,7 @@ class ListForm extends React.Component {
                           className='action-button add'
                           onClick={handleCopyItem}
                         >
-                          <span className='glyphicon glyphicon-duplicate'/>
+                          <Icon name='copy'/>
                         </div>
                       </span>
                       <span className='action-title'>
@@ -247,11 +248,9 @@ class ListItem extends React.Component {
       fontSize: 15,
     };
     const removeItemButton = (
-      <span
-        className='glyphicon glyphicon-remove'
-        onClick={this.props.removeItem}
-        style={glyphStyle}
-      />
+      <span onClick={this.props.removeItem} style={glyphStyle}>
+        <Icon name='close'/>
+      </span>
     );
 
     return (
@@ -261,11 +260,6 @@ class ListItem extends React.Component {
         </div>
         <div className='col-xs-1' style={{paddingLeft: 0, marginTop: 10}}>
           <span
-            className= {
-              this.props.collapsed
-                ? 'glyphicon glyphicon-chevron-down'
-                : 'glyphicon glyphicon-chevron-up'
-            }
             style={{
               cursor: 'pointer',
               fontSize: 15,
@@ -273,7 +267,9 @@ class ListItem extends React.Component {
               right: 40,
             }}
             onClick={this.props.handleCollapse}
-          />
+          >
+            <Icon name={this.props.collapsed ? 'chevronDown' : 'chevronUp'}/>
+          </span>
           {this.props.removeItem ? removeItemButton : null}
         </div>
         <div className='col-xs-9 col-xs-offset-2'>

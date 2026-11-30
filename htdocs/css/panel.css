@@ -28,7 +28,7 @@ Author: Evan McIlroy <evanmcilroy@gmail.com>*/
     background-color: rgba(221, 221, 221, 0.25)
 }
 
-.glyphs:before {
+.glyphs {
     margin-right: 5px;
     margin-left: 5px;
 }
@@ -59,14 +59,18 @@ Author: Evan McIlroy <evanmcilroy@gmail.com>*/
 }
 
 .panel-heading a:after {
-    font-family: 'Glyphicons Halflings', serif;
-    content: "\e114";
+    content: "";
     float: right;
-    color: #064785;
+    width: 1em;
+    height: 1.4em;
+    background-color: #064785;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 .panel-heading a.collapsed:after {
-    content: "\e080";
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E");
 }
 
 .navbar {

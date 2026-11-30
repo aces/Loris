@@ -4,6 +4,9 @@ import path from 'path';
 import webpack, {DefinePlugin, IgnorePlugin} from 'webpack';
 import CopyPlugin from 'copy-webpack-plugin';
 import TerserPlugin from 'terser-webpack-plugin';
+import React from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import icons from './jsx/icons';
 
 // Target module to build (if there is one)
 const target = process.env.target;
@@ -209,6 +212,46 @@ const module: webpack.ModuleOptions = {
 };
 
 const plugins: webpack.WebpackPluginInstance[] = [];
+
+/**
+ * Writes htdocs/images/icons.svg, one symbol per icon in jsx/icons.ts, for
+ * the Smarty icon function.
+ */
+class IconSpritePlugin {
+  /**
+   * Adds the sprite to the compilation's assets.
+   *
+   * @param compiler - The webpack compiler
+   */
+  apply(compiler: webpack.Compiler) {
+    compiler.hooks.thisCompilation.tap('IconSpritePlugin', (compilation) => {
+      compilation.hooks.processAssets.tap(
+        {
+          name: 'IconSpritePlugin',
+          stage: webpack.Compilation.PROCESS_ASSETS_STAGE_ADDITIONAL,
+        },
+        () => {
+          const symbols = Object.entries(icons).map(([name, Glyph]) => {
+            const body = renderToStaticMarkup(React.createElement(Glyph))
+              .replace(/^<svg[^>]*>/, '')
+              .replace(/<\/svg>$/, '');
+            return `<symbol id="${name}" viewBox="0 0 24 24">${body}</symbol>`;
+          });
+          compilation.emitAsset(
+            'htdocs/images/icons.svg',
+            new webpack.sources.RawSource(
+              '<svg xmlns="http://www.w3.org/2000/svg">'
+              + symbols.join('')
+              + '</svg>'
+            ),
+          );
+        },
+      );
+    });
+  }
+}
+
+plugins.push(new IconSpritePlugin());
 
 plugins.push(new CopyPlugin({
   patterns: [

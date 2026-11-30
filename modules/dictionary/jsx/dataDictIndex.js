@@ -7,6 +7,7 @@ import {withTranslation} from 'react-i18next';
 
 import Loader from 'Loader';
 import FilterableDataTable from 'FilterableDataTable';
+import Icon from 'jsx/Icon';
 import swal from 'sweetalert2';
 
 import hiStrings from '../locale/hi/LC_MESSAGES/dictionary.json';
@@ -201,9 +202,10 @@ class DataDictIndex extends Component {
     switch (column) {
     case t('Description', {ns: 'dictionary'}):
       if (hasEditPermission) {
-        editIcon = (<i className="fas fa-edit"
+        editIcon = (<i
           style={{cursor: 'pointer'}}
           onClick={this.editSwal(rowData)}>
+          <Icon name="edit" />
         </i>);
       }
 

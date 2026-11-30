@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import PropTypes from 'prop-types';
+import Icon from 'jsx/Icon';
 
 /**
  * Panel - a collapsible panel component with optional multiple views.
@@ -91,13 +92,12 @@ const Panel = (props) => {
       </h3>
       {panelViews}
       {props.collapsing
-        ? <span className={collapsed ?
-          'glyphicon glyphicon-chevron-down' :
-          'glyphicon glyphicon-chevron-up'}
-                onClick={toggleCollapsed}
+        ? <span onClick={toggleCollapsed}
                 data-toggle='collapse'
                 data-target={`#${props.id}`}
-                style={{cursor: 'pointer'}}/>
+                style={{cursor: 'pointer'}}>
+          <Icon name={collapsed ? 'chevronDown' : 'chevronUp'} />
+        </span>
         : null}
     </div>
   ) : '';

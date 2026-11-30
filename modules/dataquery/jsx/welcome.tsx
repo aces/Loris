@@ -9,6 +9,7 @@ import AdminQueryModal from './welcome.adminquerymodal';
 import getDictionaryDescription from './getdictionarydescription';
 import PaginationLinks from 'jsx/PaginationLinks';
 import {CheckboxElement, TextboxElement, CTA} from 'jsx/Form';
+import Icon from 'jsx/Icon';
 import {APIQueryField} from './types';
 import {FullDictionary} from './types';
 import {FlattenedField, FlattenedQuery, VisitOption} from './types';
@@ -17,6 +18,16 @@ import ShareIconA from './ShareIconA';
 import {useTranslation} from 'react-i18next';
 import {TFunction} from 'i18next';
 import i18n from 'I18nSetup';
+
+const iconBoxStyle: React.CSSProperties = {
+  display: 'inline-block',
+  width: '2.5em',
+  height: '2em',
+  lineHeight: '2em',
+  textAlign: 'center',
+  verticalAlign: 'middle',
+  cursor: 'pointer',
+};
 
 /**
  * Order-independent signature for a query filter group. Reordering the terms
@@ -791,30 +802,24 @@ function SingleQueryDisplay(props: {
 
   if (query.Starred) {
     starredIcon = <span
-      style={{cursor: 'pointer'}}
+      style={
+        {...iconBoxStyle, 'color': 'black', '--icon-fill': 'yellow'} as
+          React.CSSProperties
+      }
       onClick={
         () => props.unstarQuery(query.QueryID)
       }
-      title={t('Unstar', {ns: 'dataquery'})}
-      className="fa-stack">
-      <i style={
-        {color: 'yellow'}}
-      className="fas fa-star fa-stack-1x"
-      />
-      <i style={
-        {color: 'black'}}
-      className="far fa-star fa-stack-1x"
-      />
+      title={t('Unstar', {ns: 'dataquery'})}>
+      <Icon name="star" filled />
     </span>;
   } else {
     starredIcon = <span
-      style={{cursor: 'pointer'}}
+      style={iconBoxStyle}
       title={t('Star', {ns: 'dataquery'})}
       onClick={
         () => props.starQuery(query.QueryID)
-      }
-      className="fa-stack">
-      <i className="far fa-star fa-stack-1x"/>
+      }>
+      <Icon name="star" />
     </span>;
   }
 
@@ -872,14 +877,13 @@ function SingleQueryDisplay(props: {
 
   const pinIcon = props.queryAdmin
     ? <span title={t('Pin study query', {ns: 'dataquery'})}
-      style={{cursor: 'pointer'}}
-      className="fa-stack"
+      style={iconBoxStyle}
       onClick={() => {
         props.setDefaultModalQueryName(query.Name || '');
         props.setAdminModalID(query.QueryID);
       }
       }>
-      <i className="fas fa-thumbtack fa-stack-1x"> </i>
+      <Icon name="pin" />
     </span>
     : null;
 
@@ -936,14 +940,12 @@ function SingleQueryDisplay(props: {
     const name = props.useAdminName ? query.AdminName : query.Name;
     const unpinIcon = props.queryAdmin
       ? <span title={t('Name Query', {ns: 'dataquery'})}
-        style={{cursor: 'pointer'}}
-        className="fa-stack"
+        style={iconBoxStyle}
         onClick={() => {
           props.unpinAdminQuery(query.QueryID);
         }
         }>
-        <i className="fas fa-slash fa-stack-1x"></i>
-        <i className="fas fa-thumbtack fa-stack-1x"> </i>
+        <Icon name="unpin" />
       </span>
       : null;
     msg = <div><b>{name}</b>&nbsp;{loadIcon}{unpinIcon}</div>;
@@ -987,9 +989,8 @@ function SingleQueryDisplay(props: {
     paddingRight: '1ex',
     cursor: 'pointer',
   }}
-  className={'fas fa-chevron-' + (showFullQuery ? 'down' : 'right')}
   onClick={() => setShowFullQuery(!showFullQuery)}
-  ></i>;
+  ><Icon name={showFullQuery ? 'chevronDown' : 'chevronRight'} /></i>;
   return (<div style={{
     // border: 'thin solid black',
     overflow: 'auto',
@@ -1088,14 +1089,12 @@ function LoadIcon(props: {
   const {t} = useTranslation('dataquery');
   return <span onClick={props.onClick}
     style={{
-      cursor: 'pointer',
-      textAlign: 'center',
+      ...iconBoxStyle,
       verticalAlign: 'text-top',
       width: '35px',
       height: '28px',
     }}
-    title={t('Reload query', {ns: 'dataquery'})}
-    className="fa-stack">
+    title={t('Reload query', {ns: 'dataquery'})}>
     <ReplayIcon />
   </span>;
 }
@@ -1114,10 +1113,9 @@ function ShareIcon(props: {
     title?: string,
     isShared?: boolean,
 }) {
-  return <span className="fa-stack"
+  return <span
     style={{
-      cursor: 'pointer',
-      textAlign: 'center',
+      ...iconBoxStyle,
       verticalAlign: 'text-top',
       width: '35px',
       height: '28px',
@@ -1142,11 +1140,10 @@ function NameIcon(props: {
   onClick?: () => void
 }): React.ReactElement {
   return (<span title={props.t('Name Query', {ns: 'dataquery'})}
-    style={{cursor: 'pointer'}}
-    className="fa-stack"
+    style={iconBoxStyle}
     onClick={props.onClick}
   >
-    <i className="fas fa-pencil-alt fa-stack-1x"> </i>
+    <Icon name="pencil" />
   </span>);
 }
 

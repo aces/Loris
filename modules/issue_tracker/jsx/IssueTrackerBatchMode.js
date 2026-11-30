@@ -4,6 +4,7 @@ import IssueCard from './IssueCard';
 import Loader from 'Loader';
 import PaginationLinks from 'jsx/PaginationLinks';
 import Panel from 'jsx/Panel';
+import Icon from 'jsx/Icon';
 import {Tabs, TabPane} from 'jsx/Tabs';
 import swal from 'sweetalert2';
 import '../css/issue_tracker_batchmode.css';
@@ -433,12 +434,7 @@ function IssueTrackerBatchMode({options = {}, canCloseIssues, t}) {
         aria-expanded={!isBatchChangesCollapsed}
         onClick={() => setIsBatchChangesCollapsed((collapsed) => !collapsed)}
       >
-        <span
-          className={isBatchChangesCollapsed ?
-            'glyphicon glyphicon-chevron-down' :
-            'glyphicon glyphicon-chevron-up'}
-          aria-hidden="true"
-        />
+        <Icon name={isBatchChangesCollapsed ? 'chevronDown' : 'chevronUp'} />
       </button>
     </div>
   );

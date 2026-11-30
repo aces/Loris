@@ -21,7 +21,6 @@ htdocs/js/react/*
 htdocs/js/shims/*
 htdocs/js/FileSaver.min.js
 htdocs/vendor/
-htdocs/fontawesome/
 htdocs/bootstrap/
 
 # ignore until eslint errors are fixed
