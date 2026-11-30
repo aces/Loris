@@ -83,6 +83,7 @@
 .jqueryslidemenu ul li ul li a {
     font-size: 13px;
     font-weight: normal;
+    line-height: normal;
     width: 160px; /*width of sub menus*/
     padding: 5px;
     margin: 0;

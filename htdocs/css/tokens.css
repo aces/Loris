@@ -1,26 +1,14 @@
 /**
  * Design tokens: the values components style themselves with.
  *
- * Components use the roles, each named for the job it does. The roles
- * point at the numbered scales above them, shown in
+ * Components use the roles, which point at the numbered scales. See
  * docs/wiki/99_Developers/Design_System.md.
- *
- * Loaded on every page from main.tpl, public_layout.tpl, directentry.tpl
- * and imaging_browser's form_feedback_mri_popup.tpl.
  */
 :root {
     /* ---- Colour -------------------------------------------------- */
 
-    /* Scales. Every hue has five steps, light to dark, each with one job
-       and the contrast that job needs: 1 backgrounds and tags; 2 row
-       states; 3 decoration, such as tag outlines and chart marks on a dark
-       background, with no contrast duty, so a light hue shows at its
-       brightest; 4 anything seen on white, such as field borders, icons
-       and chart marks, at least 3:1 against white; 5 text, at least 6:1
-       against white and 4.5:1 against steps 1 and 2. The brand is the
-       colour of actions and navigation. Amber (LORIS's orange) and sky are
-       the notice colours, kept for warnings and information, so no category
-       uses them. */
+    /* Scales, five steps each, light to dark: 1 backgrounds and tags,
+       2 row states, 3 decoration, 4 anything seen on white, 5 text */
     --brand-1: #fafcfe;
     --brand-2: #e7f1fe;
     --brand-3: #9dbee8;
@@ -99,10 +87,8 @@
     --grey-4: #8f8f8f;
     --grey-5: #333333;
 
-    /* Roles: what a colour means. Each points at a step: none for the
-       colour itself, -strong for text, -border for edges, -fill for
-       backgrounds. Components use roles, and a tag for a category uses a
-       hue directly. */
+    /* Roles: none for the colour itself, -strong for text, -border for
+       edges, -fill for backgrounds */
 
     /* Actions, navigation and panel headings */
     --primary: var(--brand-4);
@@ -131,10 +117,7 @@
     --danger-border: var(--red-4);
     --danger-fill: var(--red-1);
 
-    /* States. Hover is the pointer, selected is a settled choice, active is
-       a row waiting for an action, open is the row whose panel is showing.
-       Hover is grey step 1 and the others are step 2 tints, so a row in
-       that state shows against white; -solid is the colour for its edge. */
+    /* States; -solid is the colour for a row's edge */
     --state-hover: var(--grey-1);
     --state-selected: var(--brand-2);
     --state-selected-solid: var(--primary);
@@ -143,8 +126,7 @@
     --state-open: var(--sky-2);
     --state-open-solid: var(--info-strong);
 
-    /* Grey, from text down to surfaces. --text-muted and --text-faint sit
-       between grey steps 4 and 5. */
+    /* Text, borders and surfaces */
     --text: var(--grey-5);
     --text-muted: #666;
     --text-faint: #717171;
@@ -155,8 +137,7 @@
     --surface-sunken: var(--grey-1);
     --surface: #fff;
 
-    /* Controls. The off track and its edge differ from the on state in
-       lightness, not only in hue. */
+    /* Toggle that is off */
     --control-off: var(--border-strong);
     --control-off-edge: var(--text-muted);
 
@@ -164,15 +145,13 @@
     --shadow-overlay: 0 6px 18px rgba(0, 0, 0, .18);
     --shadow-raised: 0 1px 2px rgba(0, 0, 0, .3);
 
-    /* Fields, so a control outside a form matches one inside it. The border
-       meets 3:1 against white so the field can be found. */
+    /* Fields */
     --field-bg: var(--surface);
     --field-border: var(--border-strong);
     --field-border-focus: var(--primary-border);
     --field-shadow: inset 0 1px 1px rgba(0, 0, 0, .075);
 
-    /* The focus glow on its own, for a field whose border something else
-       draws */
+    /* Focus glow for a field whose border something else draws */
     --field-glow-focus: 0 0 8px color-mix(in srgb, var(--primary-border) 50%, transparent);
     --field-shadow-focus: var(--field-shadow), var(--field-glow-focus);
     --field-padding: 6px 12px;
@@ -190,12 +169,11 @@
     --space-lg: 10px;
     --space-xl: 16px;
 
-    /* Type. The family is the operating system's own interface face; the
-       size and line height record what bootstrap's base already sets. */
+    /* Type */
     --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
                    "Helvetica Neue", Arial, sans-serif;
 
-    /* Identifiers, where I, l and 1 have to stay apart */
+    /* Identifiers */
     --font-family-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo,
                         Consolas, "Liberation Mono", monospace;
     --font-size: 14px;
@@ -208,7 +186,7 @@
     --control-height-sm: 30px;
 }
 
-/* Qualified with html so it does not depend on load order against bootstrap */
+/* Qualified with html to outrank bootstrap's body rule */
 html body {
     font-family: var(--font-family);
 }

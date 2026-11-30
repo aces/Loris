@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="456" height="548" viewBox="0 0 456 548" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13">
+<rect width="456" height="548" rx="8" fill="#ffffff"/>
+<text x="128.0" y="30" text-anchor="middle" fill="#666666">1</text>
+<text x="198.0" y="30" text-anchor="middle" fill="#666666">2</text>
+<text x="268.0" y="30" text-anchor="middle" fill="#666666">3</text>
+<text x="338.0" y="30" text-anchor="middle" fill="#666666">4</text>
+<text x="408.0" y="30" text-anchor="middle" fill="#666666">5</text>
+<text x="16" y="64.5" fill="#333333">brand</text>
+<rect x="96.5" y="44.5" width="63" height="31" rx="4" fill="#fafcfe" stroke="#e0e0e0"/>
+<rect x="166.5" y="44.5" width="63" height="31" rx="4" fill="#e7f1fe" stroke="#e0e0e0"/>
+<rect x="236.5" y="44.5" width="63" height="31" rx="4" fill="#9dbee8" stroke="#e0e0e0"/>
+<rect x="306.5" y="44.5" width="63" height="31" rx="4" fill="#064785" stroke="#e0e0e0"/>
+<rect x="376.5" y="44.5" width="63" height="31" rx="4" fill="#01376b" stroke="#e0e0e0"/>
+<text x="16" y="102.5" fill="#333333">amber</text>
+<rect x="96.5" y="82.5" width="63" height="31" rx="4" fill="#fffcf1" stroke="#e0e0e0"/>
+<rect x="166.5" y="82.5" width="63" height="31" rx="4" fill="#fdf4d2" stroke="#e0e0e0"/>
+<rect x="236.5" y="82.5" width="63" height="31" rx="4" fill="#e89a0c" stroke="#e0e0e0"/>
+<rect x="306.5" y="82.5" width="63" height="31" rx="4" fill="#cb7602" stroke="#e0e0e0"/>
+<rect x="376.5" y="82.5" width="63" height="31" rx="4" fill="#974c00" stroke="#e0e0e0"/>
+<text x="16" y="140.5" fill="#333333">sky</text>
+<rect x="96.5" y="120.5" width="63" height="31" rx="4" fill="#f6fdff" stroke="#e0e0e0"/>
+<rect x="166.5" y="120.5" width="63" height="31" rx="4" fill="#daf6fc" stroke="#e0e0e0"/>
+<rect x="236.5" y="120.5" width="63" height="31" rx="4" fill="#75dcf0" stroke="#e0e0e0"/>
+<rect x="306.5" y="120.5" width="63" height="31" rx="4" fill="#0396c6" stroke="#e0e0e0"/>
+<rect x="376.5" y="120.5" width="63" height="31" rx="4" fill="#02688b" stroke="#e0e0e0"/>
+<text x="16" y="178.5" fill="#333333">red</text>
+<rect x="96.5" y="158.5" width="63" height="31" rx="4" fill="#fefbfa" stroke="#e0e0e0"/>
+<rect x="166.5" y="158.5" width="63" height="31" rx="4" fill="#ffebe8" stroke="#e0e0e0"/>
+<rect x="236.5" y="158.5" width="63" height="31" rx="4" fill="#fda59a" stroke="#e0e0e0"/>
+<rect x="306.5" y="158.5" width="63" height="31" rx="4" fill="#cc1e1e" stroke="#e0e0e0"/>
+<rect x="376.5" y="158.5" width="63" height="31" rx="4" fill="#a92420" stroke="#e0e0e0"/>
+<text x="16" y="216.5" fill="#333333">orange</text>
+<rect x="96.5" y="196.5" width="63" height="31" rx="4" fill="#fefbf8" stroke="#e0e0e0"/>
+<rect x="166.5" y="196.5" width="63" height="31" rx="4" fill="#fff0e6" stroke="#e0e0e0"/>
+<rect x="236.5" y="196.5" width="63" height="31" rx="4" fill="#f1840b" stroke="#e0e0e0"/>
+<rect x="306.5" y="196.5" width="63" height="31" rx="4" fill="#de6907" stroke="#e0e0e0"/>
+<rect x="376.5" y="196.5" width="63" height="31" rx="4" fill="#9e4801" stroke="#e0e0e0"/>
+<text x="16" y="254.5" fill="#333333">brown</text>
+<rect x="96.5" y="234.5" width="63" height="31" rx="4" fill="#fffbf6" stroke="#e0e0e0"/>
+<rect x="166.5" y="234.5" width="63" height="31" rx="4" fill="#fff1e0" stroke="#e0e0e0"/>
+<rect x="236.5" y="234.5" width="63" height="31" rx="4" fill="#dab79d" stroke="#e0e0e0"/>
+<rect x="306.5" y="234.5" width="63" height="31" rx="4" fill="#8d5b3a" stroke="#e0e0e0"/>
+<rect x="376.5" y="234.5" width="63" height="31" rx="4" fill="#7e4637" stroke="#e0e0e0"/>
+<text x="16" y="292.5" fill="#333333">yellow</text>
+<rect x="96.5" y="272.5" width="63" height="31" rx="4" fill="#fffbf4" stroke="#e0e0e0"/>
+<rect x="166.5" y="272.5" width="63" height="31" rx="4" fill="#ffe5ae" stroke="#e0e0e0"/>
+<rect x="236.5" y="272.5" width="63" height="31" rx="4" fill="#eab526" stroke="#e0e0e0"/>
+<rect x="306.5" y="272.5" width="63" height="31" rx="4" fill="#ad8405" stroke="#e0e0e0"/>
+<rect x="376.5" y="272.5" width="63" height="31" rx="4" fill="#7a5b01" stroke="#e0e0e0"/>
+<text x="16" y="330.5" fill="#333333">green</text>
+<rect x="96.5" y="310.5" width="63" height="31" rx="4" fill="#f4fff9" stroke="#e0e0e0"/>
+<rect x="166.5" y="310.5" width="63" height="31" rx="4" fill="#e1f6eb" stroke="#e0e0e0"/>
+<rect x="236.5" y="310.5" width="63" height="31" rx="4" fill="#8bc9ac" stroke="#e0e0e0"/>
+<rect x="306.5" y="310.5" width="63" height="31" rx="4" fill="#059669" stroke="#e0e0e0"/>
+<rect x="376.5" y="310.5" width="63" height="31" rx="4" fill="#006e4c" stroke="#e0e0e0"/>
+<text x="16" y="368.5" fill="#333333">teal</text>
+<rect x="96.5" y="348.5" width="63" height="31" rx="4" fill="#f5feff" stroke="#e0e0e0"/>
+<rect x="166.5" y="348.5" width="63" height="31" rx="4" fill="#cefaff" stroke="#e0e0e0"/>
+<rect x="236.5" y="348.5" width="63" height="31" rx="4" fill="#3bcddc" stroke="#e0e0e0"/>
+<rect x="306.5" y="348.5" width="63" height="31" rx="4" fill="#059aa6" stroke="#e0e0e0"/>
+<rect x="376.5" y="348.5" width="63" height="31" rx="4" fill="#036c75" stroke="#e0e0e0"/>
+<text x="16" y="406.5" fill="#333333">blue</text>
+<rect x="96.5" y="386.5" width="63" height="31" rx="4" fill="#fafcff" stroke="#e0e0e0"/>
+<rect x="166.5" y="386.5" width="63" height="31" rx="4" fill="#e8f1ff" stroke="#e0e0e0"/>
+<rect x="236.5" y="386.5" width="63" height="31" rx="4" fill="#9bbef4" stroke="#e0e0e0"/>
+<rect x="306.5" y="386.5" width="63" height="31" rx="4" fill="#1f5fc8" stroke="#e0e0e0"/>
+<rect x="376.5" y="386.5" width="63" height="31" rx="4" fill="#1251a6" stroke="#e0e0e0"/>
+<text x="16" y="444.5" fill="#333333">purple</text>
+<rect x="96.5" y="424.5" width="63" height="31" rx="4" fill="#fdfbff" stroke="#e0e0e0"/>
+<rect x="166.5" y="424.5" width="63" height="31" rx="4" fill="#f6ebfd" stroke="#e0e0e0"/>
+<rect x="236.5" y="424.5" width="63" height="31" rx="4" fill="#d7abf1" stroke="#e0e0e0"/>
+<rect x="306.5" y="424.5" width="63" height="31" rx="4" fill="#9137bb" stroke="#e0e0e0"/>
+<rect x="376.5" y="424.5" width="63" height="31" rx="4" fill="#79329b" stroke="#e0e0e0"/>
+<text x="16" y="482.5" fill="#333333">pink</text>
+<rect x="96.5" y="462.5" width="63" height="31" rx="4" fill="#fffafb" stroke="#e0e0e0"/>
+<rect x="166.5" y="462.5" width="63" height="31" rx="4" fill="#feeaef" stroke="#e0e0e0"/>
+<rect x="236.5" y="462.5" width="63" height="31" rx="4" fill="#f9a3bc" stroke="#e0e0e0"/>
+<rect x="306.5" y="462.5" width="63" height="31" rx="4" fill="#db2777" stroke="#e0e0e0"/>
+<rect x="376.5" y="462.5" width="63" height="31" rx="4" fill="#ae2d61" stroke="#e0e0e0"/>
+<text x="16" y="520.5" fill="#333333">grey</text>
+<rect x="96.5" y="500.5" width="63" height="31" rx="4" fill="#f8f8f8" stroke="#e0e0e0"/>
+<rect x="166.5" y="500.5" width="63" height="31" rx="4" fill="#efefef" stroke="#e0e0e0"/>
+<rect x="236.5" y="500.5" width="63" height="31" rx="4" fill="#cccccc" stroke="#e0e0e0"/>
+<rect x="306.5" y="500.5" width="63" height="31" rx="4" fill="#8f8f8f" stroke="#e0e0e0"/>
+<rect x="376.5" y="500.5" width="63" height="31" rx="4" fill="#333333" stroke="#e0e0e0"/>
+</svg>
