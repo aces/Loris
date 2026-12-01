@@ -3,7 +3,6 @@ import React, {
   PropsWithChildren,
   ReactElement,
   ReactNode,
-  useEffect,
   useId,
   useState,
 } from 'react';
@@ -155,11 +154,9 @@ export function PanelViews({
   const selectedIndex = activeView < views.length ? activeView : 0;
   const selectedView = views[selectedIndex];
 
-  useEffect(() => {
-    if (activeView !== selectedIndex) {
-      setActiveView(selectedIndex);
-    }
-  }, [activeView, selectedIndex]);
+  if (activeView !== selectedIndex) {
+    setActiveView(selectedIndex);
+  }
 
   /** A view is clicked. */
   const viewClicked = (index: number) => {
