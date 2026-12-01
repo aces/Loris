@@ -45,7 +45,8 @@ class CandidateListTestIntegrationTest extends LorisIntegrationTestWithCandidate
     static $openProfile  = ".action-openProfile button";
     static $clearFilter  = ".rt-clear-all button";
     static $scanDoneLink = '.rt-table tbody tr a[href*="imaging_browser"]';
-    static $pscidLink    = "tr:nth-child(1) a";
+    static $pscidCell    = ".rt-table tbody tr[data-record] .rt-lead-value";
+    static $panelAction  = ".rt-record-head-actions button";
 
     /**
      * Backs up the useEDC config value and sets the value to a known
@@ -362,22 +363,26 @@ class CandidateListTestIntegrationTest extends LorisIntegrationTestWithCandidate
     }
 
     /**
-     * Tests that, click the pscid link, and it will goto the candidate profile page
+     * Tests that clicking a PSCID opens the record panel, and that its
+     * Open profile button goes to the candidate profile page
      *
      * @return void
      */
     function testPscidLink()
     {
         $this->safeGet($this->url . "/candidate_list/");
-        $link = self::$pscidLink;
-        sleep(1);
-        $this->safeClick(WebDriverBy::cssSelector($link));
-        $bodyText = $this->safeFindElement(
-            WebDriverBy::cssSelector("body")
-        )->getText();
+        $this->safeClick(WebDriverBy::cssSelector(self::$pscidCell));
+        $this->safeClick(WebDriverBy::cssSelector(self::$panelAction));
+        $this->webDriver->wait(15, 500)->until(
+            WebDriverExpectedCondition::elementTextContains(
+                WebDriverBy::cssSelector("body"),
+                "Candidate Profile"
+            )
+        );
         $this->assertStringContainsString(
             "Candidate Profile",
-            $bodyText
+            $this->webDriver->findElement(WebDriverBy::cssSelector("body"))
+                ->getText()
         );
     }
 
@@ -390,13 +395,10 @@ class CandidateListTestIntegrationTest extends LorisIntegrationTestWithCandidate
     function testScanDoneLink()
     {
         $this->safeGet($this->url . "/candidate_list/?pscid=MTL022");
-        $bodyText = $this->safeFindElement(
-            WebDriverBy::cssSelector(self::$scanDoneLink)
-        )->getText();
-        $this->assertStringContainsString(
-            "Y",
-            $bodyText
-        );
+        $label = $this->safeFindElement(
+            WebDriverBy::cssSelector(self::$scanDoneLink . ' [role="img"]')
+        )->getAttribute('aria-label');
+        $this->assertSame("Yes", $label);
         $this->safeClick(
             WebDriverBy::cssSelector(self::$scanDoneLink)
         );
