@@ -18,7 +18,6 @@ import jaStrings from '../locale/ja/LC_MESSAGES/statistics.json';
 import hiStrings from '../locale/hi/LC_MESSAGES/statistics.json';
 import frStrings from '../locale/fr/LC_MESSAGES/statistics.json';
 import zhStrings from '../locale/zh/LC_MESSAGES/statistics.json';
-import hiStrings from '../locale/hi/LC_MESSAGES/statistics.json';
 
 /**
  * Empty panel content shown when the study has no collected data yet.
