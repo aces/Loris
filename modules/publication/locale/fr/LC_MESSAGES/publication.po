@@ -25,9 +25,6 @@ msgid_plural "Publications"
 msgstr[0] "Publication"
 msgstr[1] "Publications"
 
-msgid "File to upload"
-msgstr "Sélectionner un fichier à téléverser"
-
 msgid "Submit"
 msgstr "Soummettre"
 
