@@ -103,13 +103,13 @@ function Montage({
    *
    * P' = P * (2r / (r + z))
    *
-   * @param {number} x - x coordinate of sensors on a unit sphere scale
-   * @param {number} y - x coordinate of sensors on a unit sphere scale
-   * @param {number} z - x coordinate of sensors on a unit sphere scale
-   * @param {number} scale - Scale to change the projection point.Defaults to
+   * @param x - x coordinate of sensors on a unit sphere scale
+   * @param y - x coordinate of sensors on a unit sphere scale
+   * @param z - x coordinate of sensors on a unit sphere scale
+   * @param scale - Scale to change the projection point.Defaults to
    *                         1, which is on the sphere
    *
-   * @return {number[]} : x, y positions of sensors as projected onto a unit circle.
+   * @return : x, y positions of sensors as projected onto a unit circle.
    */
   const stereographicProjection = (
     x: number, y: number, z: number, scale = 1.0
@@ -137,8 +137,8 @@ function Montage({
   /**
    * Computes an axis aligned bounding box for a set of points
    *
-   * @param {number[][]} points - an array of nD points
-   * @return {[number, number]} : a pair of lower and upper bounds
+   * @param points - an array of nD points
+   * @return : a pair of lower and upper bounds
    */
   const boundingBox = (points: number[][]): number[][] => {
     if (points.length === 0) {

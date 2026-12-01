@@ -3,9 +3,9 @@ import {RecordingEvent, HEDSchemaElement, HEDTag} from '../domain/types';
 /**
  * getEventsInRange
  *
- * @param {RecordingEvent[]} events - Array of events
- * @param {[number, number]} timeRange - Time range to search
- * @returns {number[]} Indices of events in the range
+ * @param events - Array of events
+ * @param timeRange - Time range to search
+ * @returns Indices of events in the range
  */
 export const getEventsInRange = (
   events: RecordingEvent[], timeRange: [number, number]
@@ -25,10 +25,10 @@ export const getEventsInRange = (
 /**
  * getTagsForEvent
  *
- * @param {RecordingEvent} event - An event
- * @param {any[]} datasetTags - HED tags in the dataset
- * @param {HEDSchemaElement[]} hedSchema - HED schema to search
- * @returns {HEDTag[]} Dataset HED tags associated with the event
+ * @param event - An event
+ * @param datasetTags - HED tags in the dataset
+ * @param hedSchema - HED schema to search
+ * @returns Dataset HED tags associated with the event
  */
 export const getTagsForEvent = (
   event: RecordingEvent,
@@ -78,9 +78,9 @@ export const getTagsForEvent = (
 /**
  * getNthMemberTrailingCommaIndex
  *
- * @param {string} tagString - HED string
- * @param {number} n - Nth member to encapsulate. Members, (can), (be, groups)
- * @returns {number} - Returns index of comma expected after nth member
+ * @param tagString - HED string
+ * @param n - Nth member to encapsulate. Members, (can), (be, groups)
+ * @returns - Returns index of comma expected after nth member
  */
 const getNthMemberTrailingCommaIndex = (tagString: string, n: number) => {
   if (n < 1) {
@@ -112,9 +112,9 @@ const getNthMemberTrailingCommaIndex = (tagString: string, n: number) => {
  * Tags that are not backed by a HED schema element, such as the tags used to
  * group other tags together, have no name and yield an empty string.
  *
- * @param {HEDTag} tag - A HED tag
- * @param {boolean} longFormHED - Uses the long form of the name if true
- * @returns {string} - The name of the schema element of the tag
+ * @param tag - A HED tag
+ * @param longFormHED - Uses the long form of the name if true
+ * @returns - The name of the schema element of the tag
  */
 export const getSchemaElementName = (
   tag: HEDTag, longFormHED: boolean
@@ -126,9 +126,9 @@ export const getSchemaElementName = (
 /**
  * buildHEDString
  *
- * @param {HEDTag[]} hedTags - List of HED tags
- * @param {boolean} longFormHED - Shows long form of HED tag if true
- * @returns {string[]} - String array representing the assembled HED tags
+ * @param hedTags - List of HED tags
+ * @param longFormHED - Shows long form of HED tag if true
+ * @returns - String array representing the assembled HED tags
  */
 export const buildHEDString = (hedTags: HEDTag[], longFormHED = false) => {
   const rootTags = hedTags.filter((tag) => {
@@ -207,9 +207,9 @@ export const buildHEDString = (hedTags: HEDTag[], longFormHED = false) => {
 /**
  * getNthMemberTrailingCommaIndex
  *
- * @param {any[]} tagBadgeGroup - HED badge list
- * @param {number} n - Nth member to encapsulate. Members, (can), (be, groups)
- * @returns {number} - Returns index of comma expected after nth member
+ * @param tagBadgeGroup - HED badge list
+ * @param n - Nth member to encapsulate. Members, (can), (be, groups)
+ * @returns - Returns index of comma expected after nth member
  */
 export const getNthMemberTrailingBadgeIndex = (
   tagBadgeGroup: any[], n: number
@@ -248,8 +248,8 @@ export const getNthMemberTrailingBadgeIndex = (
 /**
  * getRootTags
  *
- * @param {HEDTag[]} tags - HEDTag list
- * @returns {HEDTag[]} - Returns the root tags
+ * @param tags - HEDTag list
+ * @returns - Returns the root tags
  */
 export const getRootTags = (tags: HEDTag[]) => {
   return tags.filter((tag) => {

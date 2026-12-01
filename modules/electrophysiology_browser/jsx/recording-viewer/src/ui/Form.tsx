@@ -467,7 +467,7 @@ export function TextboxElement(props: TextboxElementProps) {
   /**
    * handleChange - input change by user.
    *
-   * @param {object} event - input event
+   * @param event - input event
    */
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const value = event.target.value;
@@ -568,7 +568,7 @@ export function CheckboxElement(props: CheckboxElementProps) {
   /**
    * handleChange - input change by user.
    *
-   * @param {object} event - input event
+   * @param event - input event
    */
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const checked = event.target.checked;
@@ -745,7 +745,7 @@ export function SelectDropdown(props: SelectDropdownProps) {
   /**
    * Toggle the checkbox
    *
-   * @param {string} key - Option key to toggle.
+   * @param key - Option key to toggle.
    */
   function toggleCheckbox(key: string) {
     if (props.multi) {

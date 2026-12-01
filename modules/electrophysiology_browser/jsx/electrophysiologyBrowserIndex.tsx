@@ -72,10 +72,10 @@ function ElectrophysiologyBrowserIndex({
   /**
    * Modify behaviour of specified column cells in the Data Table component
    *
-   * @param {string} column - column name
-   * @param {string} cell - cell content
-   * @param {object} row - row content indexed by column
-   * @return {*} a formatted table cell for a given column
+   * @param column - column name
+   * @param cell - cell content
+   * @param row - row content indexed by column
+   * @return a formatted table cell for a given column
    */
   function formatColumn(
     column: string,

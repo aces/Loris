@@ -214,9 +214,9 @@ function ElectrophysiologySessionView(
   /**
    * Get split data for split index
    *
-   * @param {number} physioFileID - Recording identifier.
-   * @param {number} fileIndex - Recording index.
-   * @param {number} splitIndex - Split index.
+   * @param physioFileID - Recording identifier.
+   * @param fileIndex - Recording index.
+   * @param splitIndex - Split index.
    */
   async function getSplitData(
     physioFileID: number,
@@ -373,8 +373,8 @@ function ElectrophysiologySessionView(
  * Renders the session view and places the session navigation sidebar in its
  * DOM container.
  *
- * @param {object} props - React Component properties
- * @return {React.ReactNode} React markup for the component
+ * @param props - React Component properties
+ * @return React markup for the component
  */
 function ElectrophysiologySessionPage(
   props: SessionPageProps

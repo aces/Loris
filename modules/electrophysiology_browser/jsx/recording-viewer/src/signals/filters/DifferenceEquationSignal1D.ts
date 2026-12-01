@@ -27,7 +27,7 @@ class DifferenceEquationSignal1D {
   /**
    * Set the input signal. Will also reset the output to null.
    *
-   * @param {Float32Array} signal - the signal
+   * @param signal - the signal
    */
   setInput(signal: Float32Array): void {
     this._outputSignal = null;
@@ -39,7 +39,7 @@ class DifferenceEquationSignal1D {
    * Set the array of 'a' coefficients. Must be padded by an additional "1.0" because
    * this set of coefficient will be addressed at it index "1" (and not "0")
    *
-   * @param {Float32Array|Array} a - the 'a' coeficients
+   * @param a - the 'a' coeficients
    */
   setACoefficients(a: ArrayLike<number>): void {
     this._aCoefficients = a;
@@ -49,7 +49,7 @@ class DifferenceEquationSignal1D {
   /**
    * Set the array of 'b' coefficients
    *
-   * @param {Float32Array|Array} b - the 'b' coeficients
+   * @param b - the 'b' coeficients
    */
   setBCoefficients(b: ArrayLike<number>): void {
     this._bCoefficients = b;
@@ -59,7 +59,7 @@ class DifferenceEquationSignal1D {
   /**
    * Get the output signal
    *
-   * @return {Float32Array} the filtered signal
+   * @return the filtered signal
    */
   getOutput(): Float32Array {
     if (!this._outputSignal) {
@@ -112,7 +112,7 @@ class DifferenceEquationSignal1D {
 
     /**
      *
-     * @param {number} n - Output sample index.
+     * @param n - Output sample index.
      */
     function getOutputAt(n: number): number {
       // sum of the x
