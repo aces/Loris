@@ -4,6 +4,7 @@ import React, {
   ReactElement,
   ReactNode,
   useEffect,
+  useId,
   useState,
 } from 'react';
 import {useTranslation} from 'react-i18next';
@@ -30,12 +31,14 @@ export function PanelFrame({
   defaultCollapsed = false,
   collapsed: controlledCollapsed,
   onCollapsedChange,
-  id = 'default-panel',
+  id,
   className = 'panel-primary',
   panelSize,
   maxHeight,
   children,
 }: PanelFrameProps): ReactElement {
+  const generatedId = useId();
+  const panelId = id ?? generatedId;
   const [internalCollapsed, setInternalCollapsed] = useState(
     defaultCollapsed
   );
@@ -63,7 +66,7 @@ export function PanelFrame({
             ? <button
               type='button'
               onClick={toggleCollapsed}
-              aria-controls={id}
+              aria-controls={panelId}
               aria-expanded={!collapsed}
               aria-label={collapsed
                 ? t('Expand', {ns: 'loris'})
@@ -86,7 +89,7 @@ export function PanelFrame({
             : null}
         </div>
       ) : null}
-      <div id={id}
+      <div id={panelId}
         className={collapsed
           ? 'panel-collapse collapse'
           : 'panel-collapse collapse in'}
@@ -142,9 +145,11 @@ export function PanelViews({
   onChangeView,
   height = '100%',
   style,
-  id = 'default-panel',
+  id,
   ...frameProps
 }: PanelViewsProps): ReactElement {
+  const generatedId = useId();
+  const panelId = id ?? generatedId;
   const [activeView, setActiveView] = useState(0);
   const {t} = useTranslation();
   const selectedIndex = activeView < views.length ? activeView : 0;
@@ -179,7 +184,7 @@ export function PanelViews({
           </button>
           <ul className='dropdown-menu pull-right' role='menu'>
             {views.map((view, index) => {
-              const contentId = `${id}-view-${index}`;
+              const contentId = `${panelId}-view-${index}`;
               return (
                 <li key={index}
                   className={index === selectedIndex ? 'active' : undefined}>
@@ -202,11 +207,11 @@ export function PanelViews({
   );
 
   return (
-    <PanelFrame {...frameProps} id={id} header={header}>
+    <PanelFrame {...frameProps} id={panelId} header={header}>
       <div className='panel-body' style={{...style, height}}>
         {views.map((view, index) => (
           <div key={index}
-            id={`${id}-view-${index}`}
+            id={`${panelId}-view-${index}`}
             hidden={index !== selectedIndex}>
             {view.content}
           </div>
