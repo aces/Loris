@@ -19,6 +19,11 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1)\n"
 
+msgid "Publication"
+msgid_plural "Publications"
+msgstr[0] "Publication"
+msgstr[1] "Publications"
+
 msgid "helpFindingVariables"
 msgstr "For help finding variables of interest, consult the <ddLink>Data Dictionary</ddLink>"
 

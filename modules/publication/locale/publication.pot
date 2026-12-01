@@ -18,8 +18,9 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-msgid "Publications"
-msgstr ""
+msgid "Publication"
+msgid_plural "Publications"
+msgstr[0] ""
 
 msgid "Submit"
 msgstr ""

@@ -20,8 +20,13 @@ msgstr ""
 "X-Generator: Poedit 3.8\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-msgid "Publications"
-msgstr "Publications"
+msgid "Publication"
+msgid_plural "Publications"
+msgstr[0] "Publication"
+msgstr[1] "Publications"
+
+msgid "File to upload"
+msgstr "Sélectionner un fichier à téléverser"
 
 msgid "Submit"
 msgstr "Soummettre"
