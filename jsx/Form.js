@@ -11,6 +11,9 @@ import InputLabel from 'jsx/form/InputLabel';
 import Field from 'jsx/form/Field';
 import TextareaInput from 'jsx/form/TextareaInput';
 import NumberInput from 'jsx/form/NumberInput';
+import TextInput from 'jsx/form/TextInput';
+import Toggle from 'jsx/form/Toggle';
+import Button from 'jsx/Button';
 import {withTranslation} from 'react-i18next';
 
 /**
@@ -1068,99 +1071,34 @@ TextareaElement.defaultProps = {
  */
 export class TextboxElement extends Component {
   /**
-   * @constructor
-   * @param {object} props - React Component properties
-   */
-  constructor(props) {
-    super(props);
-    this.handleChange = this.handleChange.bind(this);
-    this.handleBlur = this.handleBlur.bind(this);
-  }
-
-  /**
-   * Handle change
-   *
-   * @param {object} e - Event
-   */
-  handleChange(e) {
-    this.props.onUserInput(
-      this.props.name,
-      e.target.value,
-      e.target.id, 'textbox',
-    );
-  }
-
-  /**
-   * Handle blur
-   *
-   * @param {object} e - Event
-   */
-  handleBlur(e) {
-    this.props.onUserBlur(this.props.name, e.target.value);
-  }
-
-  /**
    * Renders the React component.
    *
    * @return {JSX} - React markup for the component
    */
   render() {
-    let errorMessage = null;
-    let elementClass = this.props.noMargins ? '' : 'row form-group';
-
-    // Add error message
-    if (this.props.errorMessage) {
-      errorMessage = <span>{this.props.errorMessage}</span>;
-      elementClass = this.props.noMargins ?
-        'has-error' :
-        'row form-group has-error';
-    }
-
-    // Label prop needs to be provided to render label
-    // (including empty label i.e. <TextboxElement label='' />)
-    // and retain formatting. If label prop is not provided at all, the input
-    // element will take up the whole row.
-    let inputClass = this.props.noMargins ? '' : this.props.class;
-    if (
-      !this.props.noMargins &&
-      (this.props.label || this.props.label == '')
-    ) {
-      inputClass = `col-sm-${this.props.labelPlacementTop ? '12' : '9'}`;
-    }
-
     return (
-      <div
-        className={elementClass}
-        style={this.props.labelPlacementTop ? {
-          display: 'flex',
-          flexDirection: 'column',
-        } : {}}
+      <Field
+        id={this.props.id}
+        label={this.props.label}
+        required={this.props.required}
+        disabled={this.props.disabled}
+        errorMessage={this.props.errorMessage}
+        labelPlacementTop={this.props.labelPlacementTop}
+        noMargins={this.props.noMargins}
       >
-        {!this.props.noMargins && (this.props.label || this.props.label == '') ?
-          (
-            <InputLabel
-              label={this.props.label}
-              required={this.props.required}
-              fullWidth={this.props.labelPlacementTop}
-            />
-          ) : null}
-        <div className={inputClass}>
-          <input
-            type="text"
-            className="form-control"
-            name={this.props.name}
-            id={this.props.id}
-            value={this.props.value || ''}
-            required={this.props.required}
-            disabled={this.props.disabled}
-            onChange={this.handleChange}
-            onBlur={this.handleBlur}
-            autoComplete={this.props.autoComplete}
-            placeholder={this.props.placeholder}
-          />
-          {errorMessage}
-        </div>
-      </div>
+        <TextInput
+          name={this.props.name}
+          value={this.props.value || ''}
+          autoComplete={this.props.autoComplete}
+          placeholder={this.props.placeholder}
+          onChange={(value) => this.props.onUserInput(
+            this.props.name, value, this.props.id, 'textbox'
+          )}
+          onBlur={(value) => this.props.onUserBlur(
+            this.props.name, value
+          )}
+        />
+      </Field>
     );
   }
 }
@@ -2532,41 +2470,13 @@ LinkElement.defaultProps = {
  */
 export class CheckboxElement extends React.Component {
   /**
-   * @constructor
-   */
-  constructor() {
-    super();
-    this.handleChange = this.handleChange.bind(this);
-  }
-
-  /**
-   * Handle change
-   *
-   * @param {object} e - Event
-   */
-  handleChange(e) {
-    this.props.onUserInput(this.props.name, e.target.checked);
-  }
-
-  /**
    * Renders the React component.
    *
    * @return {JSX} - React markup for the component
    */
   render() {
     let errorMessage = null;
-    let requiredHTML = null;
     let elementClass = this.props.class + ' ' + this.props.offset;
-    const divStyle = this.props.class === 'checkbox-inline'
-      ? {paddingRight: '5px'}
-      : {paddingRight: '5px', display: 'inline-block'};
-
-    // Add required asterix
-    if (this.props.required) {
-      requiredHTML = <span className="text-danger">*</span>;
-    }
-
-    // Add error message
     if (this.props.errorMessage) {
       errorMessage = <span>{this.props.errorMessage}</span>;
       elementClass = elementClass + ' has-error';
@@ -2575,22 +2485,25 @@ export class CheckboxElement extends React.Component {
     return (
       <div className={elementClass}>
         <div className="col-sm-12">
-          <label htmlFor={this.props.id}>
-            <div style={divStyle}>
-              <input
-                type="checkbox"
-                name={this.props.name}
-                id={this.props.id}
-                checked={this.props.value}
-                required={this.props.required}
-                disabled={this.props.disabled}
-                onChange={this.handleChange}
-              />
-            </div>
-            {errorMessage}
-            {this.props.label}
-            {requiredHTML}
-          </label>
+          <Toggle
+            display="checkbox"
+            name={this.props.name}
+            id={this.props.id}
+            checked={this.props.value}
+            required={this.props.required}
+            disabled={this.props.disabled}
+            invalid={!!this.props.errorMessage}
+            label={
+              <>
+                {this.props.label}
+                {this.props.required && <span className="text-danger">*</span>}
+              </>
+            }
+            onChange={(checked) => this.props.onUserInput(
+              this.props.name, checked
+            )}
+          />
+          {errorMessage}
         </div>
       </div>
     );
@@ -2625,52 +2538,60 @@ CheckboxElement.defaultProps = {
 };
 
 /**
+ * The Button for a bootstrap button class. "btn btn-primary" and
+ * "btn btn-default" are both drawn outlined, as a secondary Button, and the
+ * classes that are not bootstrap's stay on it. Any other bootstrap class,
+ * such as a size or another colour, keeps the bootstrap button.
+ *
+ * @param {string} buttonClass - The bootstrap classes
+ * @return {string|null} - The classes to keep, or null for a bootstrap button
+ */
+function buttonClasses(buttonClass) {
+  const classes = (buttonClass || '').split(/\s+/).filter(Boolean);
+  const bootstrap = classes.filter((c) => c === 'btn' || c.startsWith('btn-'));
+  if (bootstrap.length !== 2 || !bootstrap.includes('btn')
+    || !(bootstrap.includes('btn-primary') || bootstrap.includes('btn-default'))
+  ) {
+    return null;
+  }
+  return classes.filter((c) => !bootstrap.includes(c)).join(' ');
+}
+
+/**
  * Button component
  * React wrapper for <button> element, typically used to submit forms
  */
 export class ButtonElement extends Component {
-  /**
-   * @constructor
-   * @param {object} props - React Component properties
-   */
-  constructor(props) {
-    super(props);
-    this.handleClick = this.handleClick.bind(this);
-  }
-
-  /**
-   * Handle click
-   *
-   * @param {object} e - Event
-   */
-  handleClick(e) {
-    this.props.onUserInput(e);
-  }
-
   /**
    * Renders the React component.
    *
    * @return {JSX} - React markup for the component
    */
   render() {
+    const label = this.props.disabled
+      ? (this.props.disabledLabel ?? this.props.label)
+      : this.props.label;
+    const classes = buttonClasses(this.props.buttonClass);
+    const attributes = {
+      id: this.props.id,
+      name: this.props.name,
+      type: this.props.type,
+      style: this.props.style,
+      onClick: this.props.onUserInput,
+      disabled: this.props.disabled,
+    };
     return (
       <div className="row form-group">
         <div className={this.props.columnSize}>
-          <button
-            id={this.props.id}
-            name={this.props.name}
-            type={this.props.type}
-            className={this.props.buttonClass}
-            style={this.props.style}
-            onClick={this.handleClick}
-            disabled={this.props.disabled}
-          >
-            {
-              this.props.disabled
-                ? (this.props.disabledLabel ?? this.props.label)
-                : this.props.label
-            }
-          </button>
+          {classes !== null ? (
+            <Button {...attributes} display="secondary" className={classes}>
+              {label}
+            </Button>
+          ) : (
+            <button {...attributes} className={this.props.buttonClass}>
+              {label}
+            </button>
+          )}
         </div>
       </div>
     );
@@ -2714,6 +2635,18 @@ export class CTA extends Component {
    * @return {JSX} - React markup for the component
    */
   render() {
+    const classes = buttonClasses(this.props.buttonClass);
+    if (classes !== null) {
+      return (
+        <Button
+          display="secondary"
+          className={classes}
+          onClick={this.props.onUserInput}
+        >
+          {this.props.label}
+        </Button>
+      );
+    }
     return (
       <button
         className={this.props.buttonClass}

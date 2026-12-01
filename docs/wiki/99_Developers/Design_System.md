@@ -71,6 +71,27 @@ change colour.
 A disabled control uses `--text-disabled` and `aria-disabled`, and its tooltip says
 why it is disabled.
 
+## Controls
+
+Buttons, text inputs and toggles are React components that draw themselves from the
+tokens. `Form.js`'s `ButtonElement`, `CTA`, `TextboxElement` and `CheckboxElement`
+render them inside the form layout; outside a form they are used directly.
+
+| Component | Use |
+|---|---|
+| `jsx/Button.tsx` | `display="primary"` for the action a page encourages, `secondary` for an ordinary one, `quiet` for one drawn as text beside another, `danger` for one that destroys something |
+| `jsx/form/TextInput.tsx` | A single line of text. `search` adds a magnifier while it is empty and a clear control once it is not |
+| `jsx/form/Toggle.tsx` | `display="switch"` for a setting that takes effect when it changes, `checkbox` for a choice submitted with a form |
+
+A field holding a value keeps its border in `--field-border-filled`, the colour of a
+focused field, so a form shows which fields are filled.
+
+## Motion
+
+`--duration-fast` and `--ease` time a small change in place, such as a field's label
+rising or a toggle's handle moving. Under `prefers-reduced-motion: reduce`, the
+transition is turned off and the change happens at once.
+
 ## Fonts
 
 `--font-family` is the operating system's interface font, used for all text.
