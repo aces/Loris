@@ -1,19 +1,32 @@
 /**
- * Icon styles: an icon is as tall as the text it sits in and takes its
- * colour. React draws them with jsx/Icon.tsx and templates with the
- * Smarty icon function, from htdocs/images/icons.svg.
+ * Icon styles: an icon is 16, 20 or 24 pixels square, takes the colour of
+ * its text, and is drawn with a 2 pixel line at every size. React draws
+ * them with jsx/Icon.tsx and templates with the Smarty icon function, from
+ * htdocs/images/icons.svg.
  */
 
 .loris-icon {
     flex: none;
-    width: 1em;
-    height: 1em;
-    vertical-align: -0.125em;
+    width: 16px;
+    height: 16px;
+    vertical-align: middle;
     fill: none;
     stroke: currentColor;
-    stroke-width: 2.5;
+    stroke-width: 3;
     stroke-linecap: round;
     stroke-linejoin: round;
+}
+
+.loris-icon-20 {
+    width: 20px;
+    height: 20px;
+    stroke-width: 2.4;
+}
+
+.loris-icon-24 {
+    width: 24px;
+    height: 24px;
+    stroke-width: 2;
 }
 
 .loris-icon-filled {

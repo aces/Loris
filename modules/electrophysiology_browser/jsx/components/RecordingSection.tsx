@@ -172,7 +172,7 @@ function RecordingSection({
           onClick={() => setIsCollapsed(!isCollapsed)}
           style={{flex: '0 0 auto', marginLeft: '12px'}}
         >
-          <Icon name={isCollapsed ? 'chevronDown' : 'chevronUp'} />
+          <Icon name={isCollapsed ? 'chevronDown' : 'chevronUp'} size={20} />
         </button>
       </div>
       <div

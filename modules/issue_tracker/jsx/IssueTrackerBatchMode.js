@@ -434,7 +434,10 @@ function IssueTrackerBatchMode({options = {}, canCloseIssues, t}) {
         aria-expanded={!isBatchChangesCollapsed}
         onClick={() => setIsBatchChangesCollapsed((collapsed) => !collapsed)}
       >
-        <Icon name={isBatchChangesCollapsed ? 'chevronDown' : 'chevronUp'} />
+        <Icon
+          name={isBatchChangesCollapsed ? 'chevronDown' : 'chevronUp'}
+          size={20}
+        />
       </button>
     </div>
   );

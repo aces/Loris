@@ -185,10 +185,10 @@ function AddFilterModal(props: {
           marginTop: '1em',
         }}>
         <i
-          style={{fontSize: '2.5em',
+          style={{
             color: '#ffde2e',
             paddingLeft: '0.2em',
-          }}><Icon name="alert" /></i>
+          }}><Icon name="alert" size={24} /></i>
         <div style={{
           color: 'white',
           padding: '1em',

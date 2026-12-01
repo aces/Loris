@@ -96,7 +96,7 @@ const Panel = (props) => {
                 data-toggle='collapse'
                 data-target={`#${props.id}`}
                 style={{cursor: 'pointer'}}>
-          <Icon name={collapsed ? 'chevronDown' : 'chevronUp'} />
+          <Icon name={collapsed ? 'chevronDown' : 'chevronUp'} size={20} />
         </span>
         : null}
     </div>

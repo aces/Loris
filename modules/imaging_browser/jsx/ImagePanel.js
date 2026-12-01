@@ -56,7 +56,7 @@ class ImagePanelHeader extends Component {
                       clickable
                       arrow
                     ">
-        <Icon name="chevronUp" />
+        <Icon name="chevronUp" size={20} />
       </span>;
     } else {
       arrow = <span onClick={this.props.onToggleBody}
@@ -65,7 +65,7 @@ class ImagePanelHeader extends Component {
                       clickable
                       arrow
                     ">
-        <Icon name="chevronDown" />
+        <Icon name="chevronDown" size={20} />
       </span>;
     }
     let headerButton = (

@@ -188,10 +188,9 @@ function QueryTree(props: {
       style={{display: 'flex', marginBottom: 0}}>
       <i
         style={{
-          fontSize: '1.5em',
           margin: 7,
           marginLeft: 10,
-        }}><Icon name="warning" /></i>
+        }}><Icon name="warning" size={20} /></i>
       <div style={{alignSelf: 'center'}}>
         {t('Group does not have any items.', {ns: 'dataquery'})}
       </div>
@@ -202,10 +201,9 @@ function QueryTree(props: {
       style={{display: 'flex', marginBottom: 0}}>
       <i
         style={{
-          fontSize: '1.5em',
           margin: 7,
           marginLeft: 10,
-        }}><Icon name="warning" /></i>
+        }}><Icon name="warning" size={20} /></i>
       <div style={{alignSelf: 'center'}}>
         {t('Group only has 1 item. A group with only 1 item is equivalent'
           +' to not having the group.', {ns: 'dataquery'})}

@@ -116,11 +116,10 @@ function NextSteps(props: {
 
   const expandIcon = <i
     style={{
-      fontSize: '2em',
       rotate: expanded ? '270deg' : '90deg',
       color: '#064785',
     }}
-  ><Icon name="chevronLeft" /></i>;
+  ><Icon name="chevronLeft" size={24} /></i>;
   const style = expanded ? {
     background: 'white',
     padding: '1rem 2rem',

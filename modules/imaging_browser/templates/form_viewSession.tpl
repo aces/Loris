@@ -8,7 +8,7 @@
 {if $files|@count}
         {assign var="file_count" value=$files|@count}
         <h3 class="panel-title">{dgettext("imaging_browser","%1 file(s) displayed.")|replace:"%1":$file_count}</h3>
-        {icon name="chevronUp" class="pull-right clickable mri-arrow"}
+        {icon name="chevronUp" size=20 class="pull-right clickable mri-arrow"}
     </div> <!-- closing panel-heading div-->
     <div class="panel-body">
       {section name=file loop=$files}

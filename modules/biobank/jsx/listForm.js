@@ -268,7 +268,10 @@ class ListItem extends React.Component {
             }}
             onClick={this.props.handleCollapse}
           >
-            <Icon name={this.props.collapsed ? 'chevronDown' : 'chevronUp'}/>
+            <Icon
+              name={this.props.collapsed ? 'chevronDown' : 'chevronUp'}
+              size={20}
+            />
           </span>
           {this.props.removeItem ? removeItemButton : null}
         </div>

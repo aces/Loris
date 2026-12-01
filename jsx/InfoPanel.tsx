@@ -21,8 +21,8 @@ function InfoPanel(props: {children: ReactNode}): ReactElement {
         alignSelf: 'center',
         padding: '1em',
       }}>
-        <i style={{fontSize: '2em', color: 'blue'}}>
-          <Icon name="info" />
+        <i style={{color: 'blue'}}>
+          <Icon name="info" size={24} />
         </i>
       </div>
       <div style={{
