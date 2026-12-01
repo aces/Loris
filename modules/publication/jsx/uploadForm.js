@@ -278,7 +278,6 @@ class PublicationUploadForm extends React.Component {
           <FormElement
             name="publicationUpload"
             onSubmit={this.handleSubmit}
-            ref="form"
             fileUpload={true}
           >
             {createElements}

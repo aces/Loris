@@ -15,9 +15,9 @@ type CProps = {
     ScaleLinear<number, number, never>,
     ScaleLinear<number, number, never>,
   ],
-  color: string,
-  opacity: number,
-  minWidth: number,
+  color?: string,
+  opacity?: number,
+  minWidth?: number,
   epochChannels?: string[],
   channels: Channel[],
   channelMetadata: ChannelMetadata[],
@@ -44,9 +44,9 @@ const Epoch = (
     onset,
     duration,
     scales,
-    color,
-    opacity,
-    minWidth,
+    color = '#dae5f2',
+    opacity = 1,
+    minWidth = MIN_EPOCH_WIDTH,
     epochChannels,
     channels,
     channelMetadata,
@@ -110,12 +110,6 @@ const Epoch = (
       y={-height/2}
     />
   );
-};
-
-Epoch.defaultProps = {
-  color: '#dae5f2',
-  opacity: 1,
-  minWidth: MIN_EPOCH_WIDTH,
 };
 
 export default connect(

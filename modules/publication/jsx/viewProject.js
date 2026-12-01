@@ -575,7 +575,6 @@ class ViewProject extends React.Component {
           <FormElement
             name="viewProject"
             onSubmit={this.handleSubmit}
-            ref="form"
           >
             {title}
             {statusElement}

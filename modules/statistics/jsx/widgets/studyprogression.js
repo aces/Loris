@@ -14,9 +14,13 @@ import hiStrings from '../../locale/hi/LC_MESSAGES/statistics.json';
  * StudyProgression - a widget containing statistics for study data.
  *
  * @param {object} props
+ * @param {object} props.data
  * @return {JSX.Element}
  */
-const StudyProgression = (props) => {
+const StudyProgression = ({
+  data = {},
+  ...props
+}) => {
   const {t} = useTranslation();
   const [loading, setLoading] = useState(true);
   const [showFiltersScans, setShowFiltersScans] = useState(false);
@@ -45,7 +49,7 @@ const StudyProgression = (props) => {
     setChartDetails(newdetails);
   }, []);
 
-  let json = props.data;
+  let json = data;
 
   const [chartDetails, setChartDetails] = useState({
     'total_scans': {
@@ -102,7 +106,7 @@ const StudyProgression = (props) => {
   });
 
   /**
-   * useEffect - modified to run when props.data updates.
+   * useEffect - modified to run when data updates.
    */
   useEffect(() => {
     if (json && Object.keys(json).length !== 0) {
@@ -114,10 +118,10 @@ const StudyProgression = (props) => {
       ).then((data) => {
         setChartDetails(data);
       });
-      json = props.data;
+      json = data;
       setLoading(false);
     }
-  }, [props.data, t]);
+  }, [data, t]);
 
   const updateFilters = (formDataObj, section) => {
     props.updateFilters(formDataObj, section,
@@ -198,7 +202,7 @@ const StudyProgression = (props) => {
                     Module={'statistics'}
                     name={'studyprogression'}
                     id={'studyprogressionSiteScansForm'}
-                    data={props.data}
+                    data={data}
                     callback={(formDataObj) => {
                       updateFilters(formDataObj, 'total_scans');
                     }}
@@ -244,7 +248,7 @@ const StudyProgression = (props) => {
                       Module={'statistics'}
                       name={'studyprogression'}
                       id={'studyprogressionSiteRecruitmentForm'}
-                      data={props.data}
+                      data={data}
                       callback={(formDataObj) => {
                         updateFilters(formDataObj, 'total_recruitment');
                       }}
@@ -299,9 +303,6 @@ StudyProgression.propTypes = {
   baseURL: PropTypes.string,
   updateFilters: PropTypes.func,
   showChart: PropTypes.func,
-};
-StudyProgression.defaultProps = {
-  data: {},
 };
 
 export default StudyProgression;
