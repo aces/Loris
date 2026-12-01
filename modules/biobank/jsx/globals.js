@@ -305,7 +305,7 @@ function Globals(props) {
                     editContainer();
                   }}
                 >
-                  <Icon name='chevronRight'/>
+                  <Icon name='chevronRight' size={20}/>
                 </span>
               </div>
               <div>
@@ -603,7 +603,10 @@ function InlineField(props) {
           props.editValue();
         }}
       >
-        <Icon name={props.pencil ? 'pencil' : 'chevronRight'}/>
+        <Icon
+          name={props.pencil ? 'pencil' : 'chevronRight'}
+          size={props.pencil ? 16 : 20}
+        />
       </span>
     </div>
   );

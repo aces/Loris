@@ -178,7 +178,7 @@ class Header extends Component {
           </div>
           <div className='action' title={t('Print Barcode', {ns: 'biobank'})}>
             <div className='action-button update' onClick={printBarcode}>
-              <Icon name='print'/>
+              <Icon name='print' size={20}/>
             </div>
           </div>
           {addAliquotForm()}
@@ -290,7 +290,7 @@ function ContainerCheckout(props) {
           title={this.props.t('Checkout Container', {ns: 'biobank'})}
           onClick={checkoutContainer}
         >
-          <Icon name='share'/>
+          <Icon name='share' size={20}/>
         </div>
       </div>
     ) : null;

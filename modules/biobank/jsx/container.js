@@ -55,7 +55,7 @@ class BiobankContainer extends Component {
             title={this.props.t('Checkout Child Containers', {ns: 'biobank'})}
             onClick={()=> this.props.edit('containerCheckout')}
           >
-            <Icon name='share'/>
+            <Icon name='share' size={20}/>
           </div>
         </div>
       );
