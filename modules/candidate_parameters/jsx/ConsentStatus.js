@@ -1,11 +1,13 @@
-import React, {Component} from 'react';
-import {withTranslation} from 'react-i18next';
+import React, { Component } from 'react';
+import { withTranslation } from 'react-i18next';
 import PropTypes from 'prop-types';
 import 'I18nSetup';
 import swal from 'sweetalert2';
 
-import {VerticalTabs, TabPane} from 'Tabs';
+import { VerticalTabs, TabPane } from 'Tabs';
 import Loader from 'Loader';
+import CandidateParametersClient from './CandidateParametersClient';
+import lorisFetch from 'jslib/lorisFetch';
 import {
   FormElement,
   StaticElement,
@@ -35,6 +37,7 @@ class ConsentStatus extends Component {
       submitDisabled: false,
       showHistory: false,
     };
+    this.client = new CandidateParametersClient();
 
     /**
      * Bind component instance to custom methods
@@ -55,14 +58,12 @@ class ConsentStatus extends Component {
   }
 
   /**
-   * Retrieve data from the provided URL and save it in state
+   * Retrieve data and save it in state.
    */
   fetchData() {
-    const {t} = this.props;
-    $.ajax(this.props.dataURL, {
-      method: 'GET',
-      dataType: 'json',
-      success: (data) => {
+    const { t } = this.props;
+    this.client.getData(this.props.candID, this.props.tabName)
+      .then((data) => {
         let formData = {};
         let consents = data.consents;
         for (let cStatus in consents) {
@@ -78,17 +79,17 @@ class ConsentStatus extends Component {
             formData[cWithdrawal] = data.withdrawals[cStatus];
             formData[cWithdrawal2] = data.withdrawals[cStatus];
             if (data.consentStatuses[cStatus] === 'yes' ||
-                            data.consentStatuses[cStatus] === 'no'
+              data.consentStatuses[cStatus] === 'no'
             ) {
               formData[cOptions] = {
-                yes: t('Yes', {ns: 'loris'}),
-                no: t('No', {ns: 'loris'}),
+                yes: t('Yes', { ns: 'loris' }),
+                no: t('No', { ns: 'loris' }),
               };
             } else {
               formData[cOptions] = {
-                yes: t('Yes', {ns: 'loris'}),
-                no: t('No', {ns: 'loris'}),
-                not_applicable: t('N/A', {ns: 'loris'}),
+                yes: t('Yes', { ns: 'loris' }),
+                no: t('No', { ns: 'loris' }),
+                not_applicable: t('N/A', { ns: 'loris' }),
               };
             }
           }
@@ -98,14 +99,13 @@ class ConsentStatus extends Component {
           formData: formData,
           isLoaded: true,
         });
-      },
-      error: (error) => {
+      })
+      .catch((error) => {
         console.error(error);
         this.setState({
           error: true,
         });
-      },
-    });
+      });
   }
 
   /**
@@ -125,9 +125,9 @@ class ConsentStatus extends Component {
           // Clear withdrawal date if consent status changes from no
           // (or empty if uncleaned data) to yes
           if ((newConsent === 'yes' && oldConsent !== 'yes') ||
-                        (newConsent === 'no' &&
-                            (oldConsent === null || oldConsent === '')
-                        )
+            (newConsent === 'no' &&
+              (oldConsent === null || oldConsent === '')
+            )
           ) {
             formData[consent + '_withdrawal'] = '';
             formData[consent + '_withdrawal2'] = '';
@@ -153,7 +153,7 @@ class ConsentStatus extends Component {
    * @param {event} e - Form submission event
    */
   handleSubmit(e) {
-    const {t} = this.props;
+    const { t } = this.props;
     e.preventDefault();
     let myFormData = this.state.formData;
     let today = new Date();
@@ -181,25 +181,25 @@ class ConsentStatus extends Component {
 
         if (date1 !== date2) {
           swal.fire({
-            title: t('Error!', {ns: 'loris'}),
+            title: t('Error!', { ns: 'loris' }),
             text:
               t('{{label}} dates do not match!',
-                {ns: 'candidate_parameters', label: label}
+                { ns: 'candidate_parameters', label: label }
               ),
             type: 'error',
-            confirmButtonText: t('OK', {ns: 'loris'}),
+            confirmButtonText: t('OK', { ns: 'loris' }),
           });
           return;
         }
         if (date1 > today) {
           swal.fire({
-            title: t('Error!', {ns: 'loris'}),
+            title: t('Error!', { ns: 'loris' }),
             text:
               t('{{label}} date cannot be later than today!',
-                {ns: 'candidate_parameters', label: label}
+                { ns: 'candidate_parameters', label: label }
               ),
             type: 'error',
-            confirmButtonText: t('OK', {ns: 'loris'}),
+            confirmButtonText: t('OK', { ns: 'loris' }),
           });
           return;
         }
@@ -214,38 +214,38 @@ class ConsentStatus extends Component {
 
         if (withdrawDate1 !== withdrawDate2) {
           swal.fire({
-            title: t('Error!', {ns: 'loris'}),
+            title: t('Error!', { ns: 'loris' }),
             text:
               t('{{label}} withdrawal dates do not match!',
-                {ns: 'candidate_parameters', label: label}
+                { ns: 'candidate_parameters', label: label }
               ),
             type: 'error',
-            confirmButtonText: t('OK', {ns: 'loris'}),
+            confirmButtonText: t('OK', { ns: 'loris' }),
           });
           return;
         }
         if (withdrawDate1 > today) {
           swal.fire({
-            title: t('Error!', {ns: 'loris'}),
+            title: t('Error!', { ns: 'loris' }),
             text:
               t('{{label}} withdrawal date cannot be later than today!',
-                {ns: 'candidate_parameters', label: label}
+                { ns: 'candidate_parameters', label: label }
               ),
             type: 'error',
-            confirmButtonText: t('OK', {ns: 'loris'}),
+            confirmButtonText: t('OK', { ns: 'loris' }),
           });
           return;
         }
         if (withdrawDate1 < date1) {
           swal.fire({
-            title: t('Error!', {ns: 'loris'}),
+            title: t('Error!', { ns: 'loris' }),
             text:
               t('{{label}} withdrawal date cannot be earlier '
                 + 'than response date!',
-              {ns: 'candidate_parameters', label: label}
+                { ns: 'candidate_parameters', label: label }
               ),
             type: 'error',
-            confirmButtonText: t('OK', {ns: 'loris'}),
+            confirmButtonText: t('OK', { ns: 'loris' }),
           });
           return;
         }
@@ -263,21 +263,27 @@ class ConsentStatus extends Component {
     formData.append('candID', this.state.Data.candID);
 
     // Disable submit button to prevent form resubmission
-    this.setState({submitDisabled: true});
+    this.setState({ submitDisabled: true });
 
-    $.ajax({
-      type: 'POST',
-      url: this.props.action,
-      data: formData,
-      cache: false,
-      contentType: false,
-      processData: false,
-      success: (data) => {
+    lorisFetch(this.props.action, {
+      method: 'POST',
+      body: formData,
+    })
+      .then(async (response) => {
+        if (!response.ok) {
+          let errorMessage = await response.text();
+          if (!errorMessage) {
+            errorMessage = t('Failed to update!', { ns: 'candidate_parameters' });
+          }
+          let error = new Error('request_failed');
+          error.lorisMessage = errorMessage;
+          throw error;
+        }
         swal.fire({
-          title: t('Success!', {ns: 'loris'}),
-          text: t('Update successful.', {ns: 'candidate_parameters'}),
+          title: t('Success!', { ns: 'loris' }),
+          text: t('Update successful.', { ns: 'candidate_parameters' }),
           type: 'success',
-          confirmButtonText: t('OK', {ns: 'loris'}),
+          confirmButtonText: t('OK', { ns: 'loris' }),
         })
           .then((result) => {
             if (result.value) {
@@ -286,27 +292,26 @@ class ConsentStatus extends Component {
           }
           );
       },
-      error: (error) => {
-        console.error(error);
-        // Enable submit button for form resubmission
-        this.setState({submitDisabled: false});
-        let errorMessage = error.responseText ||
-          t('Failed to update!', {ns: 'candidate_parameters'});
-        swal.fire({
-          title: t('Error!', {ns: 'loris'}),
-          text: errorMessage,
-          type: 'error',
-          confirmButtonText: t('OK', {ns: 'loris'}),
+        error: (error) => {
+          console.error(error);
+          // Enable submit button for form resubmission
+          this.setState({ submitDisabled: false });
+          let errorMessage = error.lorisMessage ||
+            t('Failed to update!', { ns: 'candidate_parameters' });
+          swal.fire({
+            title: t('Error!', { ns: 'loris' }),
+            text: errorMessage,
+            type: 'error',
+            confirmButtonText: t('OK', { ns: 'loris' }),
+          });
         });
-      },
-    });
   }
 
   /**
    * Show history
    */
   showHistory() {
-    this.setState({showHistory: !this.state.showHistory});
+    this.setState({ showHistory: !this.state.showHistory });
   }
 
   /**
@@ -315,10 +320,10 @@ class ConsentStatus extends Component {
    * @return {JSX} - React markup for the component
    */
   renderFormattedHistory() {
-    const {t} = this.props;
+    const { t } = this.props;
     const historyBtnLabel = this.state.showHistory ?
-      t('Hide Consent History', {ns: 'candidate_parameters'}) :
-      t('Show Consent History', {ns: 'candidate_parameters'});
+      t('Hide Consent History', { ns: 'candidate_parameters' }) :
+      t('Show Consent History', { ns: 'candidate_parameters' });
     const formattedHistory = this.state.Data.history.map((info, key) => {
       const label = info.label;
       const dataEntry = info.data_entry_date;
@@ -329,33 +334,34 @@ class ConsentStatus extends Component {
       const dateHistory = consentDate ? (
         <span>
 
-                   , {t('Date of Consent to {{consentDate}}',
-            {ns: 'candidate_parameters', consentDate: consentDate})
+          , {t('Date of Consent to {{consentDate}}',
+            { ns: 'candidate_parameters', consentDate: consentDate })
           }
 
         </span>
       ) : null;
       const withdrawalHistory = withdrawal ? (
         <span>
-                   , {t('Date of Consent Withdrawal to {{withdrawal}}',
-            {ns: 'candidate_parameters', withdrawal: withdrawal})
+          , {t('Date of Consent Withdrawal to {{withdrawal}}',
+            { ns: 'candidate_parameters', withdrawal: withdrawal })
           }
         </span>
       ) : null;
-      {t('Date of Consent to {{consentDate}}',
-        {ns: 'candidate_parameters', consentDate: consentDate});
+      {
+        t('Date of Consent to {{consentDate}}',
+          { ns: 'candidate_parameters', consentDate: consentDate });
       }
       return (
         <div key={key}>
-          <hr/>
+          <hr />
           <p>
             <b>
               {dataEntry} - {user}
             </b>
             {t('updated for {{label}}:',
-              {ns: 'candidate_parameters', label: label})
+              { ns: 'candidate_parameters', label: label })
             }
-            <b> {t('Status to ', {ns: 'candidate_parameters'})}</b>
+            <b> {t('Status to ', { ns: 'candidate_parameters' })}</b>
             {consentStatus}
             {dateHistory}
             {withdrawalHistory}
@@ -365,13 +371,13 @@ class ConsentStatus extends Component {
     });
 
     return (
-      <div style={{margin: '20px'}}>
+      <div style={{ margin: '20px' }}>
         <button
           className='btn btn-primary'
           onClick={this.showHistory}
           data-toggle='collapse'
           data-target='#consent-history'
-          style={{margin: '10px 0'}}
+          style={{ margin: '10px 0' }}
         >
           {historyBtnLabel}
         </button>
@@ -389,7 +395,7 @@ class ConsentStatus extends Component {
    * @return {JSX} - React markup for the component
    */
   renderConsent(consentName) {
-    const {t} = this.props;
+    const { t } = this.props;
     // Allow editing if user has permission
     let disabled = loris.userHasPermission('candidate_parameter_edit')
       ? false : true;
@@ -417,7 +423,7 @@ class ConsentStatus extends Component {
       // If answer was previously 'yes' and consent is now being withdrawn, enable and require withdrawal date
       // If consent was previously withdrawn and stays withdrawn, enable and require withdrawal date
       if (oldConsent === 'yes' ||
-                (oldConsent === 'no' && withdrawalDate)
+        (oldConsent === 'no' && withdrawalDate)
       ) {
         withdrawalDisabled = false;
         withdrawalRequired = true;
@@ -427,20 +433,20 @@ class ConsentStatus extends Component {
     // Set up elements
     const label = this.state.Data.consents[consentName];
     const consentOptions = consentName + '_options';
-    const statusLabel = t('Response', {ns: 'candidate_parameters'});
+    const statusLabel = t('Response', { ns: 'candidate_parameters' });
     const consentDate = consentName + '_date';
     const consentDate2 = consentName + '_date2';
     const consentDateLabel =
-      t('Date of Response', {ns: 'candidate_parameters'});
+      t('Date of Response', { ns: 'candidate_parameters' });
     const consentDateConfirmationLabel =
-      t('Confirmation Date of Response', {ns: 'candidate_parameters'});
+      t('Confirmation Date of Response', { ns: 'candidate_parameters' });
     const consentWithdrawal = consentName + '_withdrawal';
     const consentWithdrawal2 = consentName + '_withdrawal2';
     const consentWithdrawalLabel =
-      t('Date of Withdrawal of Consent', {ns: 'candidate_parameters'});
+      t('Date of Withdrawal of Consent', { ns: 'candidate_parameters' });
     const consentWithdrawalConfirmationLabel =
       t('Confirmation Date of Withdrawal of Consent',
-        {ns: 'candidate_parameters'}
+        { ns: 'candidate_parameters' }
       );
 
     return (
@@ -489,7 +495,7 @@ class ConsentStatus extends Component {
           disabled={disabled || withdrawalDisabled}
           required={withdrawalRequired}
         />
-        <hr/>
+        <hr />
       </div>
     );
   }
@@ -500,12 +506,12 @@ class ConsentStatus extends Component {
    * @return {JSX} - React markup for the component
    */
   render() {
-    const {t} = this.props;
+    const { t } = this.props;
     // If error occurs, return a message.
     // XXX: Replace this with a UI component for 500 errors.
     if (this.state.error) {
       return (
-        <h3>{t('An error occured while loading the page.', {ns: 'loris'})}</h3>
+        <h3>{t('An error occurred while loading the page.', { ns: 'loris' })}</h3>
       );
     }
 
@@ -516,7 +522,7 @@ class ConsentStatus extends Component {
     // Allow editing if user has permission
     let updateButton = loris.userHasPermission('candidate_parameter_edit') ?
       (<ButtonElement
-        label={t('Update', {ns: 'loris'})}
+        label={t('Update', { ns: 'loris' })}
         disabled={this.state.submitDisabled}
       />) : null;
 
@@ -537,11 +543,11 @@ class ConsentStatus extends Component {
                 class="col-md-9"
               >
                 <StaticElement
-                  label={t('PSCID', {ns: 'loris'})}
+                  label={t('PSCID', { ns: 'loris' })}
                   text={this.state.Data.pscid}
                 />
                 <StaticElement
-                  label={t('DCCID', {ns: 'loris'})}
+                  label={t('DCCID', { ns: 'loris' })}
                   text={this.state.Data.candID}
                 />
                 {this.state.Data.consentGroups[consentID].Children
@@ -572,10 +578,10 @@ class ConsentStatus extends Component {
 }
 
 ConsentStatus.propTypes = {
-  dataURL: PropTypes.string.isRequired,
+  candID: PropTypes.string.isRequired,
   action: PropTypes.string.isRequired,
   tabName: PropTypes.string,
-  t: PropTypes.string.isRequired,
+  t: PropTypes.func.isRequired,
 };
 
 export default withTranslation(
