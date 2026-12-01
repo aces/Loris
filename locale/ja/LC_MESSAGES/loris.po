@@ -366,6 +366,12 @@ msgid "Download Data as CSV"
 msgstr "データをCSVとしてダウンロード"
 
 # Dashboard panel strings
+msgid "Expand"
+msgstr "展開"
+
+msgid "Collapse"
+msgstr "折りたたむ"
+
 msgid "Views"
 msgstr "ビュー"
 

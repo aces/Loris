@@ -280,6 +280,12 @@ msgid "Download Data as CSV"
 msgstr "Descargar Datos como CSV"
 
 # Dashboard panel strings
+msgid "Expand"
+msgstr "Expandir"
+
+msgid "Collapse"
+msgstr "Contraer"
+
 msgid "Views"
 msgstr "Vistas"
 
