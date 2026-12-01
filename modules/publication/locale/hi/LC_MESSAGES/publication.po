@@ -19,8 +19,9 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-msgid "Publications"
-msgstr "प्रकाशन"
+msgid "Publication"
+msgid_plural "Publications"
+msgstr[0] "प्रकाशन"
 
 msgid "Submit"
 msgstr "जमा करें"

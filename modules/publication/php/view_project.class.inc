@@ -111,7 +111,7 @@ class View_Project extends \NDB_Form
     {
         return new \LORIS\BreadcrumbTrail(
             new \LORIS\Breadcrumb(
-                dgettext("publication", "Publications"),
+                dcngettext("publication", "Publications", "Publications", 2, LC_MESSAGES),
                 "/publication"
             ),
             new \LORIS\Breadcrumb(

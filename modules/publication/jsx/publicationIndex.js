@@ -1,12 +1,12 @@
 /* eslint-disable */
 import FilterForm from 'FilterForm';
-import {Tabs, TabPane} from 'Tabs';
+import { Tabs, TabPane } from 'Tabs';
 import PublicationUploadForm from './uploadForm.js';
-import {createRoot} from 'react-dom/client';
+import { createRoot } from 'react-dom/client';
 import React from 'react';
 import PropTypes from 'prop-types';
 import i18n from 'I18nSetup';
-import {withTranslation} from 'react-i18next';
+import { withTranslation } from 'react-i18next';
 import frStrings from '../locale/fr/LC_MESSAGES/publication.json';
 import hiStrings from '../locale/hi/LC_MESSAGES/publication.json';
 import jaStrings from '../locale/ja/LC_MESSAGES/publication.json';
@@ -21,7 +21,7 @@ class PublicationIndex extends React.Component {
   /**
    * @constructor
    */
-   constructor() {
+  constructor() {
     super();
     loris.hiddenHeaders = [
       'Description',
@@ -57,7 +57,7 @@ class PublicationIndex extends React.Component {
    * Fetch data
    */
   fetchData() {
-    fetch(this.props.DataURL, {method: 'GET'})
+    fetch(this.props.DataURL, { method: 'GET' })
       .then((response) => {
         if (!response.ok) {
           console.error(response.status);
@@ -79,7 +79,7 @@ class PublicationIndex extends React.Component {
    * @param {*} filter
    */
   updateFilter(filter) {
-    this.setState({filter});
+    this.setState({ filter });
   }
 
   /**
@@ -94,22 +94,22 @@ class PublicationIndex extends React.Component {
    * @return {JSX} - React markup for the component
    */
   render() {
-    const {t} = this.props;
+    const { t } = this.props;
 
     if (!this.state.isLoaded) {
       return (
         <button className="btn-info has-spinner">
-          {t('Loading...', {ns: 'loris'})}
+          {t('Loading...', { ns: 'loris' })}
           <span className="glyphicon glyphicon-refresh glyphicon-refresh-animate"></span>
         </button>
       );
     }
 
-    let tabList = [{id: 'browse', label: t('Browse', {ns: 'loris'})}];
+    let tabList = [{ id: 'browse', label: t('Browse', { ns: 'loris' }) }];
     let proposalTab;
 
     if (loris.userHasPermission('publication_propose')) {
-      tabList.push({id: 'propose', label: t('Propose a Project', {ns: 'publication'})});
+      tabList.push({ id: 'propose', label: t('Propose a Project', { ns: 'publication' }) });
 
       proposalTab = (
         <TabPane TabId={tabList[1].id}>
@@ -126,22 +126,22 @@ class PublicationIndex extends React.Component {
 
     const fields = [
       {
-        label: t('Title', {ns: 'publication'}),
+        label: t('Title', { ns: 'publication' }),
         show: true,
-        filter: {name: 'Title', type: 'text'},
+        filter: { name: 'Title', type: 'text' },
       },
       {
-        label: t('Lead Investigator', {ns: 'publication'}),
+        label: t('Lead Investigator', { ns: 'publication' }),
         show: true,
-        filter: {name: 'leadInvestigator', type: 'text'},
+        filter: { name: 'leadInvestigator', type: 'text' },
       },
       {
-        label: t('Date Proposed', {ns: 'publication'}),
+        label: t('Date Proposed', { ns: 'publication' }),
         show: true,
-        filter: {hide: true},
+        filter: { hide: true },
       },
       {
-        label: t('Approval Status', {ns: 'publication'}),
+        label: t('Approval Status', { ns: 'publication' }),
         show: true,
         filter: {
           name: 'approvalStatus',
@@ -150,7 +150,7 @@ class PublicationIndex extends React.Component {
         },
       },
       {
-        label: t('Project', {ns: 'loris', count: 1}),
+        label: t('Project', { ns: 'loris', count: 1 }),
         show: true,
         filter: {
           name: 'project',
@@ -159,17 +159,17 @@ class PublicationIndex extends React.Component {
         },
       },
       {
-        label: t('Journal', {ns: 'publication'}),
+        label: t('Journal', { ns: 'publication' }),
         show: true,
-        filter: {name: 'journal', type: 'text'},
+        filter: { name: 'journal', type: 'text' },
       },
       {
-        label: t('Link', {ns: 'publication'}),
+        label: t('Link', { ns: 'publication' }),
         show: true,
-        filter: {name: 'link', type: 'text'},
+        filter: { name: 'link', type: 'text' },
       },
       {
-        label: t('Publishing Status', {ns: 'publication'}),
+        label: t('Publishing Status', { ns: 'publication' }),
         show: true,
         filter: {
           name: 'publishingStatus',
@@ -178,39 +178,39 @@ class PublicationIndex extends React.Component {
         },
       },
       {
-        label: t('Date Published', {ns: 'publication'}),
+        label: t('Date Published', { ns: 'publication' }),
         show: true,
-        filter: {name: 'datePublished', type: 'date', hide: true},
+        filter: { name: 'datePublished', type: 'date', hide: true },
       },
       {
-        label: t('Project Proposal Creator', {ns: 'publication'}),
+        label: t('Project Proposal Creator', { ns: 'publication' }),
         show: true,
-        filter: {name: 'projectProposalCreator', type: 'text'},
+        filter: { name: 'projectProposalCreator', type: 'text' },
       },
       {
         label: 'Description',
         show: false,
-        filter: {name: 'description', hide: true},
+        filter: { name: 'description', hide: true },
       },
       {
-        label: t('Collaborators', {ns: 'publication'}),
+        label: t('Collaborators', { ns: 'publication' }),
         show: true,
-        filter: {name: 'collaborators', hide: true},
+        filter: { name: 'collaborators', hide: true },
       },
       {
-        label: t('Variables Of Interest', {ns: 'publication'}),
+        label: t('Variables Of Interest', { ns: 'publication' }),
         show: true,
-        filter: {name: 'variablesOfInterest', type: 'text'},
+        filter: { name: 'variablesOfInterest', type: 'text' },
       },
       {
-        label: t('Keywords', {ns: 'publication'}),
+        label: t('Keywords', { ns: 'publication' }),
         show: true,
-        filter: {name: 'keywords', type: 'text'},
+        filter: { name: 'keywords', type: 'text' },
       },
       {
         label: 'Publication ID',
         show: false,
-        filter: {name: 'PublicationID', hide: true},
+        filter: { name: 'PublicationID', hide: true },
       },
     ];
 
@@ -220,7 +220,7 @@ class PublicationIndex extends React.Component {
           <FilterableDataTable
             ref={filterRef}
             name="publication"
-            title={t('Publications', {ns: 'publication'})}
+            title={t('Publication', { ns: 'publication', count: 2 })}
             data={this.state.Data.Data}
             fields={fields}
             getFormattedCell={this.formatColumn}
@@ -240,7 +240,7 @@ class PublicationIndex extends React.Component {
    * @return {JSX} - React markup for the component
    */
   formatColumn(column, cell, rowData, rowHeaders) {
-    const {t} = this.props;
+    const { t } = this.props;
     // If a column if set as hidden, don't display it
     if (loris.hiddenHeaders.indexOf(column) > -1) {
       return null;
@@ -254,8 +254,8 @@ class PublicationIndex extends React.Component {
         </td>
       );
     }
-    if (column === t('Date Proposed', {ns: 'publication'})
-      || column === t('Date Published', {ns: 'publication'})) {
+    if (column === t('Date Proposed', { ns: 'publication' })
+      || column === t('Date Published', { ns: 'publication' })) {
       return <td>{cell ? this.dateFormatter.format(new Date(cell)) : ''}</td>;
     }
     return <td>{cell}</td>;
