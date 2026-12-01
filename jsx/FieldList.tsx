@@ -39,19 +39,16 @@ export type FieldLayout = 'inline' | 'inline-end' | 'stacked' | 'grid';
  * @param props - React props
  * @param props.fields - the pairs, in order
  * @param props.layout - how pairs are laid out, "inline" by default
- * @param props.size - "sm" for smaller text and tighter rows, as on a card
  * @returns - The list
  */
 function FieldList(props: {
   fields: Field[],
   layout?: FieldLayout,
-  size?: 'md' | 'sm',
 }) {
   return (
     <dl
       className={'loris-field-list'
-        + ' loris-field-list-' + (props.layout || 'inline')
-        + ' loris-field-list-' + (props.size || 'md')}
+        + ' loris-field-list-' + (props.layout || 'inline')}
     >
       {props.fields.map((field) => (
         <div
@@ -88,13 +85,11 @@ export type FieldSection = {
  * @param props - React props
  * @param props.sections - the sections, in order
  * @param props.layout - how each section's pairs are laid out
- * @param props.size - "sm" for smaller text and tighter rows
  * @returns - The sections
  */
 export function FieldSections(props: {
   sections: FieldSection[],
   layout?: FieldLayout,
-  size?: 'md' | 'sm',
 }) {
   return (
     <div className="loris-field-sections">
@@ -103,7 +98,6 @@ export function FieldSections(props: {
           <FieldList
             fields={section.fields}
             layout={props.layout}
-            size={props.size}
           />
         );
         if (section.label === undefined) {

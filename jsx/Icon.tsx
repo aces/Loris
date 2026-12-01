@@ -3,7 +3,7 @@ import {
   ArrowUp, ArrowUpRight, Brain, Check, ChevronDown, ChevronLeft, ChevronRight,
   ChevronUp, ChevronsLeft, CircleHelp, Columns3, Download,
   EllipsisVertical,
-  Funnel, Layers, LayoutGrid, MapPin, Plus, Save, Search, Table,
+  Funnel, Layers, MapPin, Plus, Save, Search,
   UserPlus, Users, X,
 } from 'lucide-react';
 import './Icon.css';
@@ -11,7 +11,6 @@ import './Icon.css';
 const glyphs = {
   add: Plus,
   addPerson: UserPlus,
-  cards: LayoutGrid,
   check: Check,
   chevronDown: ChevronDown,
   chevronLeft: ChevronLeft,
@@ -33,7 +32,6 @@ const glyphs = {
   save: Save,
   search: Search,
   sort: ArrowUp,
-  table: Table,
 };
 
 export type IconName = keyof typeof glyphs;

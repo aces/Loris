@@ -46,16 +46,6 @@
     color: var(--text-muted);
 }
 
-.loris-field-list-sm {
-    column-gap: var(--space-md);
-    font-size: var(--font-size-sm);
-    line-height: 18px;
-}
-
-.loris-field-list-sm .loris-field {
-    padding: 2px 0;
-}
-
 /* Labels aligned against their values. */
 .loris-field-list-inline-end .loris-field dt {
     text-align: right;

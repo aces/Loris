@@ -13,9 +13,12 @@
    under them the filters beside the rows. The filters grow with their
    fields and the page scrolls, so nothing scrolls inside them. */
 
+/* The table's width, not the window's, decides how much the toolbar shows:
+   one line, then icons, then its views on a line of their own. */
 .rt {
     display: flex;
     flex-direction: column;
+    container-type: inline-size;
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: var(--surface);
@@ -289,6 +292,13 @@
 .rt-drawer-field > * {
     flex: 1 1 auto;
     min-width: 0;
+}
+
+/* A filter holding a value keeps a primary outline, so the set filters
+   stand out from the empty ones. */
+.rt-drawer-field-set .loris-textbox-outline,
+.rt-drawer-field-set .loris-select-outline {
+    border-color: var(--primary-border);
 }
 
 .rt-main {
@@ -888,8 +898,7 @@ body:has(.rt-fill) #footer {
     min-height: 0;
 }
 
-.rt-fill .rt-scroll,
-.rt-fill .rt-cards {
+.rt-fill .rt-scroll {
     flex: 1 1 auto;
     min-height: 0;
     max-height: none;
@@ -1010,7 +1019,9 @@ body:has(.rt-fill) #footer {
 /* Only the rows give way to the window; the bars above and below keep their
    height, wrapped or not. */
 
-.rt-fill .rt-main > :not(.rt-scroll):not(.rt-cards):not(.rt-content) {
+.rt-fill .rt > .rt-titlebar,
+.rt-fill .rt > .rt-toolbar,
+.rt-fill .rt-main > :not(.rt-scroll):not(.rt-content) {
     flex: none;
 }
 
@@ -1053,8 +1064,7 @@ body:has(.rt-fill) #footer {
     flex: 1 1 auto;
 }
 
-.rt-content > .rt-scroll,
-.rt-content > .rt-cards {
+.rt-content > .rt-scroll {
     flex: 1 1 auto;
     min-height: 0;
 }
@@ -1140,13 +1150,6 @@ body:has(.rt-fill) #footer {
     .rt-toolbar .rt-search {
         transition: none;
     }
-}
-
-/* The toolbar holds one line and the search field gives way first; only a
-   narrow table lets it wrap. */
-
-.rt-main {
-    container-type: inline-size;
 }
 
 /* The navbar's own bottom margin would leave a gap above a full-page
@@ -1261,12 +1264,13 @@ body:has(.rt-fill) .navbar {
         left: 0;
         z-index: 4;
         width: min(280px, 85%);
-        box-shadow: var(--shadow-overlay);
         transform: translateX(-100%);
-        transition: transform var(--duration-slow) var(--ease);
+        transition: transform var(--duration-slow) var(--ease),
+            box-shadow var(--duration-slow) var(--ease);
     }
 
     .rt-body > .rt-drawer.rt-drawer-open {
+        box-shadow: var(--shadow-overlay);
         transform: none;
     }
 
@@ -1432,7 +1436,7 @@ body:has(.rt-fill) .navbar {
     white-space: nowrap;
 }
 
-/* The layout menu names its choice, so its label is for assistive
+/* The Group by menu names its choice, so its label is for assistive
    technology. */
 .rt-value-menu .loris-select-button-label {
     position: absolute;

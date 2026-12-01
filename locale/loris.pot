@@ -37,9 +37,6 @@ msgstr ""
 msgid "Hide filters"
 msgstr ""
 
-msgid "Layout"
-msgstr ""
-
 msgid "LORIS"
 msgstr ""
 
@@ -697,9 +694,6 @@ msgstr ""
 msgid "Actions"
 msgstr ""
 
-msgid "Cards"
-msgstr ""
-
 msgid "Clear all"
 msgstr ""
 
@@ -772,7 +766,7 @@ msgstr ""
 msgid "Record"
 msgstr ""
 
-msgid "Saves the filters, sort, grouping, layout and columns for you, in this browser."
+msgid "Saves the filters, sort, grouping and columns for you, in this browser."
 msgstr ""
 
 msgid "Help"
@@ -815,9 +809,6 @@ msgid "Selection"
 msgstr ""
 
 msgid "Show filters"
-msgstr ""
-
-msgid "Table"
 msgstr ""
 
 msgid "View name"

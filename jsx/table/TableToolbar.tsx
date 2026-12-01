@@ -6,7 +6,7 @@ import Textbox from 'jsx/Textbox';
 import {Icon} from './icons';
 import ViewTabs from './ViewTabs';
 import Tooltip from 'jsx/Tooltip';
-import type {Column, Layout, TableAction} from './RecordTable';
+import type {Column, TableAction} from './RecordTable';
 import type {TableState} from './useTableState';
 
 /**
@@ -79,7 +79,7 @@ function TableToolbar<R>(props: {
 }) {
   const {t} = useTranslation(['loris']);
   const {title, columns, state} = props;
-  const {keyword, setKeyword, layout, setLayout, groupBy, setGroupBy} = state;
+  const {keyword, setKeyword, groupBy, setGroupBy} = state;
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchClosing, setSearchClosing] = useState(false);
 
@@ -146,8 +146,6 @@ function TableToolbar<R>(props: {
       groupOptions[c.name] = c.label;
     }
   });
-
-  const layoutOptions = {table: t('Table'), cards: t('Cards')};
 
   const actionButtons = props.actions.length > 0 && (
     <div className="rt-actions">
@@ -251,19 +249,6 @@ function TableToolbar<R>(props: {
           >
             {props.filters}
             {props.controls}
-            <span className="rt-value-menu">
-              <Select
-                appearance="button"
-                icon={<Icon name={layout} />}
-                label={t('Layout')}
-                multiple={false}
-                options={layoutOptions}
-                value={[layout]}
-                onChange={(values) => setLayout(
-                (values[0] || 'table') as Layout
-                )}
-              />
-            </span>
             <span className="rt-value-menu">
               <Select
                 appearance="button"

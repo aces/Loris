@@ -136,7 +136,11 @@ function FilterDrawer<R>(props: {
         </div>
         <div className="rt-drawer-fields">
           {filterColumns.map((column) => (
-            <div key={column.name} className="rt-drawer-field">
+            <div
+              key={column.name}
+              className={'rt-drawer-field'
+                + (filters[column.name] ? ' rt-drawer-field-set' : '')}
+            >
               {filterControl(column)}
             </div>
           ))}

@@ -411,15 +411,14 @@ their column cuts short.
 
 ### Field list
 
-`jsx/FieldList.tsx` shows label and value pairs, one pair per row, as on a
-record's card or in the record panel. Labels are in `--text-muted` and values in
+`jsx/FieldList.tsx` shows label and value pairs, one pair per row, as in the
+record panel. Labels are in `--text-muted` and values in
 `--text`.
 
 ```tsx
 import FieldList from 'jsx/FieldList';
 
 <FieldList
-  size="sm"
   fields={[
     {name: 'site', label: t('Site'), value: site},
     {name: 'cohort', label: t('Cohort'), value: <Tag>{cohort}</Tag>},
@@ -431,12 +430,10 @@ import FieldList from 'jsx/FieldList';
 |---|---|---|
 | `fields` | `{name, label, value, wide}[]` | The rows, in order; `name` is the React key, and `wide` gives a pair the full width in the `grid` layout |
 | `layout` | `inline` (default), `inline-end`, `stacked`, `grid` | `inline` puts labels in one column and values in the next; `inline-end` aligns those labels against their values; `stacked` puts each label above its value; `grid` sets label-above-value pairs in as many columns of at least 150px as fit |
-| `size` | `md` (default), `sm` | `sm` sets `--font-size-sm` and tighter rows, for cards |
 
 In the inline layouts, the label column fits the longest label, up to 40% of the list's width. Lists
-that sit side by side, such as a grid of cards, set `--field-list-label-width`
-on a shared ancestor (the cards use `10em`), so every value starts at the same
-offset in every list.
+that sit side by side set `--field-list-label-width` on a shared ancestor, so
+every value starts at the same offset in every list.
 
 Every row is at least a tag's height, so a row of text and a row of tags are the
 same height. Long values and several tags wrap inside the value column, and the

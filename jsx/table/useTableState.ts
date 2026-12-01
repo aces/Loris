@@ -5,7 +5,7 @@ import {
   loadViews, storeViews,
 } from './tableState';
 import type {
-  Column, SortKey, Layout, ViewState, SavedView, PresetView,
+  Column, SortKey, ViewState, SavedView, PresetView,
 } from './RecordTable';
 
 // How long Search waits after the last key before the rows follow, in ms
@@ -18,7 +18,7 @@ export type Row<R> =
   | {kind: 'record', record: R, index: number};
 
 /**
- * The state behind a RecordTable: filters, search, sorting, grouping, layout,
+ * The state behind a RecordTable: filters, search, sorting, grouping,
  * columns, selection and views, with the records and rows they produce.
  *
  * @param props - the table's props
@@ -55,7 +55,6 @@ export function useTableState<R>(
     hidden: columns.filter((c) => c.hidden).map((c) => c.name),
     order: columns.map((c) => c.name),
     groupBy: '',
-    layout: 'table',
   }), [columns, props.defaultSort]);
 
   const [filters, setFiltersState] = useState<Filters>(
@@ -76,7 +75,6 @@ export function useTableState<R>(
   const [sort, setSort] = useState<SortKey[]>(defaultState.sort);
   const [groupBy, setGroupBy] = useState('');
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
-  const [layout, setLayout] = useState<Layout>('table');
   const [hidden, setHidden] = useState<string[]>(defaultState.hidden);
   const [order, setOrder] = useState<string[]>(defaultState.order);
   const [selected, setSelected] = useState<Set<string | number>>(new Set());
@@ -171,7 +169,6 @@ export function useTableState<R>(
     hidden,
     order: orderedColumns.map((c) => c.name),
     groupBy,
-    layout,
   };
 
   /**
@@ -187,7 +184,6 @@ export function useTableState<R>(
     setHidden(state.hidden);
     setOrder(state.order || defaultState.order);
     setGroupBy(state.groupBy);
-    setLayout(state.layout);
     setSelected(new Set());
     setActiveView(id);
   };
@@ -198,8 +194,16 @@ export function useTableState<R>(
   if (activePreset) {
     activeState = {...defaultState, ...activePreset.state};
   } else if (activeView) {
-    activeState = views.find((v) => v.id === activeView)?.state
-      || defaultState;
+    const saved = views.find((v) => v.id === activeView)?.state;
+    if (saved) {
+      activeState = {
+        filters: saved.filters,
+        sort: saved.sort,
+        hidden: saved.hidden,
+        order: saved.order || defaultState.order,
+        groupBy: saved.groupBy,
+      };
+    }
   }
   const modified = JSON.stringify(activeState) !== JSON.stringify(currentState);
 
@@ -514,8 +518,6 @@ export function useTableState<R>(
     setGroupBy,
     collapsed,
     setCollapsed,
-    layout,
-    setLayout,
     hidden,
     setHidden,
     byName,

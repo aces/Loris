@@ -126,7 +126,7 @@ function ViewTabs<R>(props: {state: TableState<R>}) {
         />
         {step === 'new' && (
           <p className="rt-hint">
-            {t('Saves the filters, sort, grouping, layout and columns'
+            {t('Saves the filters, sort, grouping and columns'
               + ' for you, in this browser.')}
           </p>
         )}

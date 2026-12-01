@@ -17,12 +17,10 @@ import Tooltip from 'jsx/Tooltip';
 import Tag, {TagTone} from 'jsx/Tag';
 import {useDismiss} from './useDismiss';
 import TableFooter from './TableFooter';
-import RecordCard from './RecordCard';
 import RecordFields from './RecordFields';
 import FitTags from './FitTags';
 import './RecordTable.css';
 
-const CARD_BATCH = 60;
 const CHECK_WIDTH = 40;
 // How long scrolling rests before the columns fit the rows in view, in ms
 const SETTLE_PAUSE = 400;
@@ -110,15 +108,12 @@ export type RecordLayout = {
 
 export type SortKey = {name: string, ascending: boolean};
 
-export type Layout = 'table' | 'cards';
-
 export type ViewState = {
   filters: Filters,
   sort: SortKey[],
   hidden: string[],
   order: string[],
   groupBy: string,
-  layout: Layout,
 };
 
 export type SavedView = {id: string, name: string, state: ViewState};
@@ -159,7 +154,7 @@ type Props<R> = {
 
 /**
  * A table of records with a header, saved views, a filter bar, sorting on
- * several columns, grouping, a card layout and actions on selected rows.
+ * several columns, grouping and actions on selected rows.
  *
  * @param props - React props
  */
@@ -242,7 +237,6 @@ function RecordTable<R>(props: Props<R>) {
     groupBy,
     collapsed,
     setCollapsed,
-    layout,
     orderedColumns,
     visibleColumns,
     moveColumn,
@@ -262,8 +256,7 @@ function RecordTable<R>(props: Props<R>) {
     downloadCSV,
   } = state;
 
-  // Only the rows in view are drawn: a window over the table's rows, or a
-  // batch of cards that grows as the last one comes into view.
+  // Only the rows in view are drawn, a window over the table's rows.
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
   const [bodyEl, setBodyEl] = useState<HTMLTableSectionElement | null>(null);
   const kinds = useMemo(() => rows.map((row) => row.kind), [rows]);
@@ -347,40 +340,9 @@ function RecordTable<R>(props: Props<R>) {
     };
   }, [scrollEl]);
 
-  const cardsRef = useRef<HTMLDivElement>(null);
-  const [cardLimit, setCardLimit] = useState(CARD_BATCH);
-  // The record panel covers the cards' right side, so the cards move over to
-  // its left (in CSS) and the open card is brought into view.
-  useEffect(() => {
-    const index = openKey === null ? undefined : rowIndex.get(openKey);
-    if (layout === 'cards' && index !== undefined && index >= cardLimit) {
-      setCardLimit(index + CARD_BATCH);
-      return;
-    }
-    cardsRef.current?.querySelector('.rt-card.rt-open')
-      ?.scrollIntoView({block: 'nearest'});
-  }, [openKey, layout, cardLimit]);
-  const [cardSentinel, setCardSentinel] = useState<HTMLDivElement | null>(
-    null
-  );
-  useEffect(() => {
-    if (!cardSentinel) {
-      return;
-    }
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        setCardLimit((n) => n + CARD_BATCH);
-      }
-    }, {root: props.fill ? cardsRef.current : null, rootMargin: '600px'});
-    observer.observe(cardSentinel);
-    return () => observer.disconnect();
-  }, [cardSentinel, props.fill]);
-
   // A new filter, search, sort or grouping starts again from the top.
   useEffect(() => {
     scrollEl?.scrollTo({top: 0});
-    cardsRef.current?.scrollTo({top: 0});
-    setCardLimit(CARD_BATCH);
   }, [filters, keyword, sort, groupBy]);
 
   const recordActions = props.recordActions || [];
@@ -997,46 +959,9 @@ function RecordTable<R>(props: Props<R>) {
     </div>
   );
 
-  const cardRows = rows.slice(0, cardLimit);
-  const cardLayout = (
-    <div className="rt-cards" ref={cardsRef}>
-      {empty && (
-        <div className="rt-empty">{emptyMessage || t('No records match.')}</div>
-      )}
-      {cardRows.map((row) => {
-        if (row.kind === 'group') {
-          return (
-            <div key={`group_${row.key}`} className="rt-card-group">
-              {groupHeader(row.key)}
-            </div>
-          );
-        }
-        const key = recordKey(row.record);
-        return (
-          <RecordCard
-            key={key}
-            record={row.record}
-            columns={visibleColumns}
-            cell={cellContent}
-            selectable={selectable}
-            selected={selected.has(key)}
-            onToggle={() => toggleRecord(key)}
-            open={openKey === key}
-            onOpen={() => setOpenKey(key)}
-          />
-        );
-      })}
-      {cardLimit < rows.length && (
-        <div key={cardLimit} ref={setCardSentinel} className="rt-cards-more" />
-      )}
-    </div>
-  );
-
   // The footer counts the records in view.
-  const inView = (layout === 'table'
-    ? rows.slice(view.firstShown, view.lastShown + 1)
-    : cardRows
-  ).flatMap((row) => row.kind === 'record' ? [row.index + 1] : []);
+  const inView = rows.slice(view.firstShown, view.lastShown + 1)
+    .flatMap((row) => row.kind === 'record' ? [row.index + 1] : []);
 
   const footer = (
     <TableFooter
@@ -1255,7 +1180,7 @@ function RecordTable<R>(props: Props<R>) {
         <div className="rt-main">
           {progressBar}
           <div className="rt-content">
-            {layout === 'table' ? tableLayout : cardLayout}
+            {tableLayout}
             {panel}
           </div>
         </div>
@@ -1276,24 +1201,22 @@ function RecordTable<R>(props: Props<R>) {
           <div className="rt-main">
             {progressBar}
             <div className="rt-content">
-              {layout === 'table' ? tableLayout : cardLayout}
-              {layout === 'table' && (
-                <div
-                  className={'rt-more-right'
-                  + (moreRight ? ' rt-more-right-on' : '')}
-                  aria-hidden="true"
+              {tableLayout}
+              <div
+                className={'rt-more-right'
+                + (moreRight ? ' rt-more-right-on' : '')}
+                aria-hidden="true"
+              >
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  onClick={() => scrollEl?.scrollBy({
+                    left: scrollEl.clientWidth * 0.6, behavior: 'smooth',
+                  })}
                 >
-                  <button
-                    type="button"
-                    tabIndex={-1}
-                    onClick={() => scrollEl?.scrollBy({
-                      left: scrollEl.clientWidth * 0.6, behavior: 'smooth',
-                    })}
-                  >
-                    <Icon name="chevronRight" />
-                  </button>
-                </div>
-              )}
+                  <Icon name="chevronRight" />
+                </button>
+              </div>
               {panel}
             </div>
             {footer}
