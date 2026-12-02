@@ -209,7 +209,11 @@ function ModalFrame({
         ...modalContainer,
         visibility: show ? 'visible' : 'hidden',
       }}
-      onClick={handleClose}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          handleClose();
+        }
+      }}
     >
       <div
         style={{
@@ -218,7 +222,6 @@ function ModalFrame({
           top: show ? 0 : '-300px',
           width: width ?? '700px',
         }}
-        onClick={(e) => e.stopPropagation()}
       >
         <div style={headerStyle}>
           {title}
