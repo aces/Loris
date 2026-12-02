@@ -323,7 +323,7 @@ function EventManager({
             )}
             &nbsp;
           </div>
-          <div>
+          <div style={{position: 'relative'}}>
             <button
               type='button'
               className='btn btn-xs btn-default dropdown-toggle'
@@ -342,8 +342,6 @@ function EventManager({
               style={{
                 minWidth: 'max-content',
                 width: 'fit-content',
-                top: '112px',
-                left: 'unset',
               }}
             >
               {
