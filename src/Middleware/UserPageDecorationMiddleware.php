@@ -164,20 +164,17 @@ class UserPageDecorationMiddleware implements MiddlewareInterface
 
         // Study settings exposed to the frontend.
         $tpl_data['studyParams'] = array(
-                                    'useEDC'        => $this->Config->getSetting('useEDC'),
-                                    'useProband'    => $this->Config->getSetting(
+                                    'useEDC'      => $this->Config->getSetting('useEDC'),
+                                    'useProband'  => $this->Config->getSetting(
                                         'useProband'
                                     ),
-                                    'useFamilyID'   => $this->Config->getSetting(
+                                    'useFamilyID' => $this->Config->getSetting(
                                         'useFamilyID'
                                     ),
-                                    'useConsent'    => $this->Config->getSetting(
+                                    'useConsent'  => $this->Config->getSetting(
                                         'useConsent'
                                     ),
-                                    'printEndpoint' => $this->Config->getSetting(
-                                        'printEndpoint'
-                                    ),
-                                    'studyTitle'    => $this->Config->getSetting(
+                                    'studyTitle'  => $this->Config->getSetting(
                                         'Title'
                                     ),
                                    );

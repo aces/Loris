@@ -22,7 +22,6 @@ export interface LorisStudyConfig {
   useFamilyID: string | null;
   useConsent: string | null;
   studyTitle: string | null;
-  printEndpoint: string | null;
 }
 
 /** Shared API available on authenticated LORIS pages. */
