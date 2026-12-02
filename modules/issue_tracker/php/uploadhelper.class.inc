@@ -118,6 +118,21 @@ class UploadHelper
     }
 
     /**
+     * Return the S3 bucket used to store issue tracker attachments, if
+     * S3 storage is configured.
+     *
+     * @return string|null The bucket name or null if attachments should be
+     *                     stored locally.
+     */
+    private function _s3Bucket(): ?string
+    {
+        return \LORIS\AWS\Client::getBucket(
+            \NDB_Factory::singleton()->config(),
+            'AWS_S3_Default_Bucket_Issue_Tracker'
+        );
+    }
+
+    /**
      * Sets $fileToUpload->full_path to be the full path
      * of where the attachment file will be stored.
      *
@@ -127,6 +142,11 @@ class UploadHelper
      */
     function setFullPath(Object &$fileToUpload) : bool
     {
+        if ($this->_s3Bucket() !== null) {
+            // Attachments are stored in S3, no local path is required.
+            return true;
+        }
+
         $factory = \NDB_Factory::singleton();
         $config  = $factory->config();
         $attachment_data_dir = trim(
@@ -172,6 +192,24 @@ class UploadHelper
             'mime_type'   => $fileToUpload->mime_type
         ];
         try {
+            $bucket = $this->_s3Bucket();
+            if ($bucket !== null) {
+                $key    = $fileToUpload->file_hash . '/'
+                    . basename($fileToUpload->file);
+                $client = new \LORIS\AWS\Client(
+                    \NDB_Factory::singleton()->config()
+                );
+                if (!$client->uploadFile($bucket, $key, $tmpFilePath)) {
+                    $this->endWithFailure();
+                    throw new \LorisException(
+                        "Could not upload attachment to S3"
+                    );
+                }
+                $values['file_name'] = "s3://$bucket/$key";
+                $DB->insert('issues_attachments', $values);
+                return;
+            }
+
             $DB->insert('issues_attachments', $values);
             // Move file from tmp to issue_tracker attachment directory.
             $path = $fileToUpload->full_path . '/' . $fileToUpload->file_hash;

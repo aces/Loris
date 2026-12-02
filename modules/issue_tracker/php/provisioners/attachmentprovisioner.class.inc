@@ -39,7 +39,11 @@ class AttachmentProvisioner extends \LORIS\Data\Provisioners\DBObjectProvisioner
                 issueID,
                 file_hash,
                 date_added,
-                file_name,
+                CASE
+                    WHEN file_name LIKE 's3://%'
+                    THEN SUBSTRING_INDEX(file_name, '/', -1)
+                    ELSE file_name
+                END AS file_name,
                 deleted,
                 user,
                 description,

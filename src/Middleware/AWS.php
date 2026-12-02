@@ -35,7 +35,8 @@ class AWS implements MiddlewareChainer
         $response = $this->next->process($request, $handler);
         if (getenv("AWS_ACCESS_KEY_ID") !== false) {
             $loris = $request->getAttribute("loris");
-            (new \LORIS\AWS\Client($loris))->registerStreamWrapper();
+            (new \LORIS\AWS\Client($loris->getConfiguration()))
+                ->registerStreamWrapper();
             $response = $response
             ->withHeader("LORIS-S3-Enabled", "true");
         }
