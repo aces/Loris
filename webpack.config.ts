@@ -5,6 +5,12 @@ import webpack, {DefinePlugin, IgnorePlugin} from 'webpack';
 import CopyPlugin from 'copy-webpack-plugin';
 import TerserPlugin from 'terser-webpack-plugin';
 
+// Webpack is pinned to 5.111.1 in package.json to avoid this regression:
+// https://github.com/webpack/webpack/issues/23557
+// Remove the pin after upgrading to a release containing the fix in #23558
+// (expected webpack 5.114) and verifying the electrophysilogy viewer works
+// when built in development mode.
+
 // Target module to build (if there is one)
 const target = process.env.target;
 
