@@ -183,10 +183,6 @@ h4.modal-title {
   outline: 0;
 }
 
-.action-button .glyphicon {
-  top: 0;
-  font-size: 20px;
-}
 .action-button {
   margin: 0;
   border: 0;
@@ -449,8 +445,8 @@ tr.statsReport:nth-child(even) {
   margin-top: -1px
 }
 
-.navigation-button .glyphicon {
-  padding-left: 5px;
+.navigation-button .loris-icon {
+  margin-left: 5px;
 }
 
 .investigator .btn {
@@ -663,9 +659,6 @@ progress::-webkit-progress-bar {
 }
 .navigation-button:focus {
   outline: 0;
-}
-.navigation-button .glyphicon {
-  top: 0;
 }
 .navigation-button.disabled {
   cursor: not-allowed;

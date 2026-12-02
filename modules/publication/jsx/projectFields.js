@@ -11,6 +11,7 @@ import {
   SelectElement,
   DateElement,
 } from 'jsx/Form';
+import Icon from 'jsx/Icon';
 import {Trans, withTranslation} from 'react-i18next';
 
 /**
@@ -210,10 +211,11 @@ class ProjectFormFields extends React.Component {
             <a href={downloadURL}>{f.Filename}</a>
             &nbsp;&nbsp;
             <span
-              className="glyphicon glyphicon-remove"
               style={{cursor: 'pointer'}}
               onClick={() => this.deleteUpload(f.PublicationUploadID)}
-            />
+            >
+              <Icon name="close" />
+            </span>
           </span>
         );
         let existFileFlag = 'existingUpload_';

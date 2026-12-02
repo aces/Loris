@@ -79,6 +79,7 @@ class Smarty_NeuroDB extends Smarty
         }
 
         $this->assign('app_name', 'NeuroDB');
+        $this->registerPlugin('function', 'icon', [$this, 'icon']);
 
         // Set the template directories. First check for project overrides,
         // then check for modules, then check for old Loris jumbled together
@@ -106,6 +107,33 @@ class Smarty_NeuroDB extends Smarty
         // 12.04 has 3.0, so we need to use setConfigDir instead
         //$this->addConfigDir($this->template_dir);
         //$this->addConfigDir($this->project_template_dir);
+    }
+
+    /**
+     * The {icon name="close"} template function. Draws an icon from
+     * htdocs/images/icons.svg, which has the same names as jsx/icons.ts.
+     * Without a label the icon is hidden from assistive technology.
+     *
+     * @param array $params The icon's name, and optionally its size (16,
+     *                      20 or 24), a label and more classes
+     *
+     * @return string The icon's markup
+     */
+    function icon(array $params): string
+    {
+        $size    = in_array($params['size'] ?? 16, [20, 24, '20', '24'], true)
+            ? ' loris-icon-' . $params['size']
+            : '';
+        $classes = trim('loris-icon' . $size . ' ' . ($params['class'] ?? ''));
+        $a11y    = isset($params['label'])
+            ? 'role="img" aria-label="' . htmlspecialchars($params['label']) . '"'
+            : 'aria-hidden="true"';
+        $href    = \NDB_Factory::singleton()->settings()->getBaseURL()
+            . '/images/icons.svg#'
+            . rawurlencode($params['name'] ?? '');
+        return '<svg class="' . htmlspecialchars($classes) . '" ' . $a11y
+            . ' focusable="false"><use href="' . htmlspecialchars($href)
+            . '"></use></svg>';
     }
 }
 

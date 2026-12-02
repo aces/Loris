@@ -9,6 +9,7 @@ import {FormModal} from 'Modal';
 import LifeCycle from './lifeCycle.js';
 import SpecimenForm from './specimenForm.js';
 import {clone} from './helpers.js';
+import Icon from 'jsx/Icon';
 
 import Swal from 'sweetalert2';
 
@@ -77,12 +78,14 @@ class Header extends Component {
           >
             <span
               style={{color: 'grey'}}
-              className='glyphicon glyphicon-pencil'
+              className='edit-pencil'
               onClick={() => {
                 this.props.edit('lotForm');
                 this.props.editContainer(this.props.container);
               }}
-            />
+            >
+              <Icon name='pencil'/>
+            </span>
           </div>
         );
       }
@@ -97,12 +100,14 @@ class Header extends Component {
           >
             <span
               style={{color: 'grey'}}
-              className='glyphicon glyphicon-pencil'
+              className='edit-pencil'
               onClick={() => {
                 this.props.edit('expirationForm');
                 this.props.editContainer(this.props.container);
               }}
-            />
+            >
+              <Icon name='pencil'/>
+            </span>
           </div>
         );
       }
@@ -173,7 +178,7 @@ class Header extends Component {
           </div>
           <div className='action' title={t('Print Barcode', {ns: 'biobank'})}>
             <div className='action-button update' onClick={printBarcode}>
-              <span className='glyphicon glyphicon-print'/>
+              <Icon name='print' size={20}/>
             </div>
           </div>
           {addAliquotForm()}
@@ -285,7 +290,7 @@ function ContainerCheckout(props) {
           title={this.props.t('Checkout Container', {ns: 'biobank'})}
           onClick={checkoutContainer}
         >
-          <span className='glyphicon glyphicon-share'/>
+          <Icon name='share' size={20}/>
         </div>
       </div>
     ) : null;

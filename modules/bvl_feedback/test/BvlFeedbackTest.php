@@ -43,7 +43,7 @@ class BvlFeedbackTest extends LorisIntegrationTest
         $this->safeGet($this->url . "/300002/");
         $this->webDriver->executescript(
             "document.querySelector('#nav-right >".
-            " li:nth-child(1) > a > span').click()"
+            " li:nth-child(1) > a').click()"
         );
         $text = $this->webDriver->executescript(
             "return document.querySelector".
@@ -53,7 +53,7 @@ class BvlFeedbackTest extends LorisIntegrationTest
         // Instrument List
         $this->safeGet($this->url . "/instrument_list/?candID=300001&sessionID=1");
         $this->webDriver->executescript(
-            "document.querySelector('#nav-right > li:nth-child(1) > a > span').".
+            "document.querySelector('#nav-right > li:nth-child(1) > a').".
             "click()"
         );
         $text = $this->webDriver->executescript(

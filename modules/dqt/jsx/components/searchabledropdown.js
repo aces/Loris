@@ -1,5 +1,6 @@
 import React, {useState} from 'react';
 import PropTypes from 'prop-types';
+import Icon from '../../../../jsx/Icon';
 
 /**
  * Search Component
@@ -106,7 +107,7 @@ const SearchableDropdown = (props) => {
                 borderBottomLeftRadius: '25px',
               }}
             >
-              <span className='glyphicon glyphicon-hand-right'/>
+              <Icon name='arrowRight'/>
             </span>
             <input type='text'
               name={props.name + '_input'}

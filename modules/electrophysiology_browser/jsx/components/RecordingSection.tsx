@@ -3,6 +3,7 @@ import React, {useState} from 'react';
 import type {ReactNode} from 'react';
 import type {TFunction} from 'i18next';
 import Panel from 'jsx/Panel';
+import Icon from 'jsx/Icon';
 import DetailsPanel from './DetailsPanel';
 import SummaryPanel from './SummaryPanel';
 import DownloadPanel from './DownloadPanel';
@@ -171,12 +172,7 @@ function RecordingSection({
           onClick={() => setIsCollapsed(!isCollapsed)}
           style={{flex: '0 0 auto', marginLeft: '12px'}}
         >
-          <span
-            className={isCollapsed
-              ? 'glyphicon glyphicon-chevron-down'
-              : 'glyphicon glyphicon-chevron-up'}
-          >
-          </span>
+          <Icon name={isCollapsed ? 'chevronDown' : 'chevronUp'} size={20} />
         </button>
       </div>
       <div

@@ -1,4 +1,5 @@
 import * as React from 'react';
+import Icon from 'jsx/Icon';
 import {
   SliderItem,
   GetHandleProps,
@@ -129,7 +130,7 @@ export const InfoIcon: React.FC<IInfoIcon> = ({
     title={tooltipText ? null : title}
     className={tooltipText ? 'browser-index-css-tooltip' : ''}
   >
-    <i className='glyphicon glyphicon-info-sign'/>
+    <Icon name="info" />
     {
       tooltipText && <span className='browser-index-tooltip-text'>{tooltipText}</span>
     }

@@ -2,6 +2,7 @@ import React, {Component} from 'react';
 import {withTranslation} from 'react-i18next';
 import PropTypes from 'prop-types';
 import i18n from 'I18nSetup';
+import Icon from 'jsx/Icon';
 import jaStrings from '../locale/ja/LC_MESSAGES/instruments.json';
 import frStrings from '../locale/fr/LC_MESSAGES/instruments.json';
 import zhStrings from '../locale/zh/LC_MESSAGES/instruments.json';
@@ -184,8 +185,9 @@ class VisitInstrumentList extends Component {
                         + this.props.Candidate.Meta.CandID
                         + '&instrument=' + instrument.Test_name
                         + '&visitLabel=' + this.props.Visit.Meta.Visit}>
-            <i style={{color: 'red'}}
-              className="fas fa-exclamation-triangle"></i>
+            <i style={{color: 'red'}}>
+              <Icon name="warning" />
+            </i>
           </a>);
         }
         return (<tr key={instrument.Test_name}>

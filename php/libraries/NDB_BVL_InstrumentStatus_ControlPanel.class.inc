@@ -227,7 +227,7 @@ class NDB_BVL_InstrumentStatus_ControlPanel extends NDB_BVL_InstrumentStatus
 
             // highlight the current option if it's the current status
             if ($this->getDataEntryStatus() == $option) {
-                $this->tpl_data['data_entry'][$i]['icon'] = 'far fa-check-square';
+                $this->tpl_data['data_entry'][$i]['icon'] = 'checkboxChecked';
             } elseif ($hasAccess && $this->getAdministrationStatus()) {
                 // make the option a link unless this field is locked
                 // the field is locked if the Administration flag has not
@@ -273,7 +273,7 @@ class NDB_BVL_InstrumentStatus_ControlPanel extends NDB_BVL_InstrumentStatus
                     $this->tpl_data['data_entry'][$i]['showlink'] = true;
                 }
             } else {
-                $this->tpl_data['data_entry'][$i]['icon']    = 'fas fa-times';
+                $this->tpl_data['data_entry'][$i]['icon']    = 'close';
                 $this->tpl_data['data_entry'][$i]['tooltip']
                     = "To enable link, Administration option must be selected";
             }
@@ -307,7 +307,7 @@ class NDB_BVL_InstrumentStatus_ControlPanel extends NDB_BVL_InstrumentStatus
             // highlight the current option if it's the current status
             if ($this->getAdministrationStatus() == $option) {
                 $this->tpl_data['administration'][$i]['icon']
-                    = 'far fa-check-square';
+                    = 'checkboxChecked';
             } elseif ($hasAccess
                 && $dataEntry != 'Complete'
                 && $dataEntry != 'Not Complete'
@@ -320,7 +320,7 @@ class NDB_BVL_InstrumentStatus_ControlPanel extends NDB_BVL_InstrumentStatus
                 $this->tpl_data['administration'][$i]['showlink'] = true;
             } else {
                 // block the button
-                $this->tpl_data['administration'][$i]['icon'] = 'fas fa-times';
+                $this->tpl_data['administration'][$i]['icon'] = 'close';
             }
             $i++;
         }
@@ -353,7 +353,7 @@ class NDB_BVL_InstrumentStatus_ControlPanel extends NDB_BVL_InstrumentStatus
 
             // highlight the current option if it's the current status
             if ($validityStatus == $option) {
-                $this->tpl_data['validity'][$i]['icon'] = 'far fa-check-square';
+                $this->tpl_data['validity'][$i]['icon'] = 'checkboxChecked';
             } else {
                 if ($data_entry_status == 'Complete') {
                     $this->tpl_data['validity'][$i]['showLink'] = false;
@@ -391,7 +391,7 @@ class NDB_BVL_InstrumentStatus_ControlPanel extends NDB_BVL_InstrumentStatus
 
             // highlight the current option if it's the current status
             if ($exclusionStatus == $option) {
-                $this->tpl_data['exclusion'][$i]['icon'] = 'far fa-check-square';
+                $this->tpl_data['exclusion'][$i]['icon'] = 'checkboxChecked';
             }
             $i++;
         }

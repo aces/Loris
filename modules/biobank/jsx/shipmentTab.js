@@ -7,6 +7,7 @@ import FilterableDataTable from '../../../jsx/FilterableDataTable';
 import {UseShipment} from './Shipment';
 import {FormModal} from '../../../jsx/Modal';
 import TriggerableModal from '../../../jsx/TriggerableModal';
+import Icon from '../../../jsx/Icon';
 
 import {
   StaticElement,
@@ -814,11 +815,9 @@ function InputList({
     return (
       <div key={i} style={listItemStyle}>
         <div>{options[item][name]}</div>
-        <div
-          className='glyphicon glyphicon-remove'
-          onClick={() => removeItem(i)}
-          style={style}
-        />
+        <div onClick={() => removeItem(i)} style={style}>
+          <Icon name='close'/>
+        </div>
       </div>
     );
   });

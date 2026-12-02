@@ -13,6 +13,7 @@ import jaStrings from '../locale/ja/LC_MESSAGES/publication.json';
 import enStrings from '../locale/en/LC_MESSAGES/publication.json'
 import zhStrings from '../locale/zh/LC_MESSAGES/publication.json';
 import FilterableDataTable from 'FilterableDataTable';
+import Icon from 'jsx/Icon';
 
 /**
  * Publication index component
@@ -100,7 +101,7 @@ class PublicationIndex extends React.Component {
       return (
         <button className="btn-info has-spinner">
           {t('Loading...', {ns: 'loris'})}
-          <span className="glyphicon glyphicon-refresh glyphicon-refresh-animate"></span>
+          <Icon name="loading" spin />
         </button>
       );
     }
