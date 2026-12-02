@@ -1,0 +1,176 @@
+/**
+ * Text input styles. Values come from htdocs/css/tokens.css.
+ */
+
+.loris-text-input {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* The input draws its own field rather than borrowing .form-control. */
+.loris-text-input-field {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    height: var(--control-height);
+    padding: var(--field-padding);
+    font-family: var(--font-family);
+    font-size: var(--font-size);
+    line-height: var(--line-height);
+    color: var(--text);
+    background: var(--field-bg);
+    border: 1px solid var(--field-border);
+    border-radius: var(--radius);
+    box-shadow: var(--field-shadow);
+}
+
+.loris-text-input-field:focus {
+    outline: 0;
+    border-color: var(--field-border-focus);
+    box-shadow: var(--field-shadow-focus);
+}
+
+/* A field holding a value keeps the focus colour, so a form shows at a glance
+   which fields are filled. */
+.loris-text-input.filled .loris-text-input-field,
+.loris-text-input.filled .loris-text-input-outline {
+    border-color: var(--field-border-filled);
+}
+
+.loris-text-input .loris-text-input-field[aria-invalid="true"] {
+    border-color: var(--danger-border);
+}
+
+.loris-text-input-field:disabled {
+    background: var(--surface-sunken);
+    cursor: not-allowed;
+}
+
+/* With a label, the outline draws the field and the input gives up its border and
+   shadow. Nothing cuts a shadow the way the legend cuts the border, so it would
+   draw a hairline across the label. */
+.loris-text-input:has(.loris-text-input-outline) .loris-text-input-field,
+.loris-text-input:has(.loris-text-input-outline) .loris-text-input-field:focus {
+    border-color: transparent;
+    box-shadow: none;
+}
+
+/* A labelled field focuses with the border and the label, no glow: a glow spreads
+   from the border the label sits on. Matched from the wrapper, since the outline
+   is drawn before the input. */
+.loris-text-input:has(.loris-text-input-field:focus) .loris-text-input-outline {
+    border-color: var(--field-border-focus);
+}
+
+.loris-text-input:has(.loris-text-input-field:focus) .loris-text-input-label.raised {
+    color: var(--primary);
+}
+
+.loris-text-input:has(.loris-text-input-field[aria-invalid="true"]) .loris-text-input-outline {
+    border-color: var(--danger-border);
+}
+
+/* Room for whichever affordance sits inside the field. */
+.loris-text-input.with-affordance .loris-text-input-field {
+    padding-right: calc(var(--control-height) - var(--space-xs));
+}
+
+.loris-text-input-icon,
+.loris-text-input-clear {
+    position: absolute;
+    top: 0;
+    right: 0;
+    height: 100%;
+    width: var(--control-height);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-faint);
+}
+
+.loris-text-input-icon {
+    pointer-events: none;
+}
+
+.loris-text-input-clear {
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+.loris-text-input-clear:hover,
+.loris-text-input-clear:focus-visible {
+    color: var(--primary-strong);
+}
+
+.loris-text-input-label {
+    position: absolute;
+    left: var(--space-lg);
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    pointer-events: none;
+    transition: top var(--duration-fast) var(--ease),
+        font-size var(--duration-fast) var(--ease);
+    z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .loris-text-input-label {
+        transition: none;
+    }
+}
+
+/* Raised, it sits in the gap the legend leaves in the border, so it needs no
+   backdrop. */
+.loris-text-input-label.raised {
+    top: 0;
+    left: var(--space-sm);
+    padding: 0 var(--space-xs);
+    font-size: var(--font-size-xs);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+}
+
+/* The border comes from a fieldset behind the control. Its legend reserves the
+   width of the label, leaving a real gap in the border. */
+.loris-text-input-outline {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0 var(--space-sm);
+    border: 1px solid var(--field-border);
+    border-radius: var(--radius);
+    pointer-events: none;
+    min-width: 0;
+}
+
+.loris-text-input-outline legend {
+    width: auto;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+
+    /* The cut straddles the border. A legend's box starts inside the fieldset, so
+       without this the top sliver shows as a hairline through the label. */
+    height: 4px;
+    margin: -2px 0 0;
+    visibility: hidden;
+    font-size: var(--font-size-xs);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    white-space: nowrap;
+}
+
+/* Nothing is raised, so the border closes up. */
+.loris-text-input-outline legend.closed {
+    max-width: 0;
+}
+
+.loris-text-input-outline legend span {
+    display: inline-block;
+    padding: 0 var(--space-xs);
+}
