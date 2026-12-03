@@ -53,6 +53,15 @@ class DataDictRowProvisioner extends \LORIS\Data\ProvisionerInstance
             $module = $row['Module'];
             $cat    = $row['Category'];
 
+            $cohorts = $DB->pselectCol(
+                "SELECT DISTINCT c.title FROM test_names tn
+                JOIN test_battery tb ON tn.Test_name=tb.Test_name
+                JOIN cohort c ON tb.CohortID=c.CohortID
+                WHERE tn.Test_name=:tn
+            ORDER BY c.title",
+                ['tn' => $cat->getName()]
+            );
+
             foreach ($module->getQueryEngines() as $qe) {
 
                 foreach ($cat->getItems() as $item) {
@@ -68,15 +77,6 @@ class DataDictRowProvisioner extends \LORIS\Data\ProvisionerInstance
                     if ($desc == '') {
                         $status = 'Empty';
                     }
-
-                    $cohorts = $DB->pselectCol(
-                        "SELECT DISTINCT c.title FROM test_names tn
-                        JOIN test_battery tb ON tn.Test_name=tb.Test_name
-                        JOIN cohort c ON tb.CohortID=c.CohortID
-                        WHERE tn.Test_name=:tn
-                    ORDER BY c.title",
-                        ['tn' => $cat->getName()]
-                    );
 
                     $visits = $qe->getVisitList($cat, $item);
                     $dict[] = $this->getInstance(
