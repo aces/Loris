@@ -135,7 +135,7 @@ class Candidate_Profile extends \NDB_Page
                 ),
             );
         }
-        $candid = $this->candidate->getCandID();
+        $candid = $this->candidate->getCandID()->value;
         $pscid  = $this->candidate->getPSCID();
 
         return new \LORIS\BreadcrumbTrail(

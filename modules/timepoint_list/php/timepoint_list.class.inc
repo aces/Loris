@@ -15,8 +15,7 @@ namespace LORIS\timepoint_list;
 use \Psr\Http\Message\ServerRequestInterface;
 use \Psr\Http\Message\ResponseInterface;
 use \Psr\Http\Server\RequestHandlerInterface;
-
-use \LORIS\StudyEntities\Candidate\CandID;
+use LORIS\StudyEntities\Candidate\CandidateIdentifier;
 
 /**
  * The timepoint list menu
@@ -68,7 +67,7 @@ class Timepoint_List extends \NDB_Menu
     ) : ResponseInterface {
         // FIXME: At some point this class and related classes should use a
         // Candidate object rather than passing a CandID around.
-        $this->candID = new CandID($request->getAttribute('CandID'));
+        $this->candID = strval($request->getAttribute('CandID'));
         return parent::process($request, $handler);
     }
 
@@ -451,11 +450,11 @@ class Timepoint_List extends \NDB_Menu
      * Used by the NDB_caller class when loading a page.
      * Call the display function of the appropriate modules feedback panel.
      *
-     * @param CandID $candID candID
+     * @param CandidateIdentifier $candID candID
      *
      * @return string
      */
-    function getFeedbackPanel(CandID $candID): string
+    function getFeedbackPanel(CandidateIdentifier $candID): string
     {
         return (new \BVL_Feedback_Panel($candID))->display();
     }

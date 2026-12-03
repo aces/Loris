@@ -656,9 +656,18 @@ class NDB_BVL_Battery
         );
 
         $OtherInfo = $DB->pselectRow(
-            "SELECT CandID, c.PSCID, s.CohortID FROM session s
-                    JOIN candidate c ON c.ID = s.CandidateID
-                WHERE c.Active='Y' AND s.Active='Y' AND s.ID=:SID",
+            "SELECT candid.Value AS CandID,
+                    pscid.Value AS PSCID,
+                    s.CohortID
+            FROM session s
+            JOIN candidate c ON c.ID = s.CandidateID
+            JOIN candidate_identifier_types ct ON ct.Name='CandID'
+            JOIN candidate_identifiers candid ON (candid.CandidateID=c.ID
+                AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
+            JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+            JOIN candidate_identifiers pscid ON (pscid.CandidateID=c.ID
+                AND pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID)
+            WHERE c.Active='Y' AND s.Active='Y' AND s.ID=:SID",
             ['SID' => $SessionID]
         );
 

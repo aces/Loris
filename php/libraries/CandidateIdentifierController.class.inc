@@ -438,6 +438,30 @@ class CandidateIdentifierController
     }
 
     /**
+     * Validates an identifier value against its configured format.
+     *
+     * @param IdentifierType $identifierType Identifier type configuration
+     * @param string         $value          Identifier value
+     * @param string|null    $siteAlias      Candidate site alias
+     * @param string|null    $projectAlias   Candidate project alias
+     *
+     * @return bool Whether the identifier value matches its configured format
+     */
+    public function validateIdentifierValue(
+        IdentifierType $identifierType,
+        string $value,
+        ?string $siteAlias = null,
+        ?string $projectAlias = null
+    ): bool {
+        return IdentifierFormat::matches(
+            $identifierType->format,
+            $value,
+            $siteAlias,
+            $projectAlias
+        );
+    }
+
+    /**
      * Validates a candidate identifier against its type format
      *
      * Resolves the candidate's site and project aliases so that identifier
@@ -458,8 +482,8 @@ class CandidateIdentifierController
             $candidateIdentifier->candidateID
         );
 
-        if (!IdentifierFormat::matches(
-            $candidateIdentifier->type->format,
+        if (!$this->validateIdentifierValue(
+            $candidateIdentifier->type,
             $candidateIdentifier->value,
             $candidate['SiteAlias'],
             $candidate['ProjectAlias']

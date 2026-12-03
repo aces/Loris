@@ -71,8 +71,14 @@ $DB = \NDB_Factory::singleton()->database();
 
 $candExists = $DB->pselectOne(
     "SELECT COUNT(*)
-      FROM candidate
-      WHERE CandID = :cid AND PSCID = :pid AND Active ='Y'",
+    FROM candidate c
+    JOIN candidate_identifier_types ct ON ct.Name='CandID'
+    JOIN candidate_identifiers candid ON (candid.CandidateID=c.ID
+        AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
+    JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+    JOIN candidate_identifiers pscid ON (pscid.CandidateID=c.ID
+        AND pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID)
+    WHERE candid.Value=:cid AND pscid.Value=:pid AND c.Active='Y'",
     ['cid' => $CandID, 'pid' => $PSCID]
 );
 if ($candExists == 0) {
@@ -84,8 +90,10 @@ if ($candExists == 0) {
 if ($sessionID != null) {
     $sessionExists = $DB->pselectOne(
         "SELECT COUNT(*) FROM session s
-        JOIN candidate c ON c.ID = s.CandidateID
-        WHERE s.ID=:sid AND c.CandID=:cid AND s.Active ='Y'",
+        JOIN candidate_identifier_types ct ON ct.Name='CandID'
+        JOIN candidate_identifiers candid ON (candid.CandidateID=s.CandidateID
+            AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
+        WHERE s.ID=:sid AND candid.Value=:cid AND s.Active='Y'",
         ['sid' => $sessionID, 'cid' => $CandID]
     );
     if ($sessionExists == 0) {

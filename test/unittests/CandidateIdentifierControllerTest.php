@@ -93,13 +93,11 @@ class CandidateIdentifierControllerTest extends TestCase
             [
                 [
                     'ID'                    => 1,
-                    'CandID'                => 100001,
                     'RegistrationCenterID'  => 1,
                     'RegistrationProjectID' => 1,
                 ],
                 [
                     'ID'                    => 2,
-                    'CandID'                => 100002,
                     'RegistrationCenterID'  => 1,
                     'RegistrationProjectID' => 1,
                 ],
@@ -329,6 +327,46 @@ class CandidateIdentifierControllerTest extends TestCase
 
         $this->candidateIdentifierController
             ->createCandidateIdentifier($candidateIdentifier);
+    }
+
+    /**
+     * Tests numeric identifier validation against configured bounds.
+     *
+     * @return void
+     * @covers \LORIS\CandidateIdentifierController::validateIdentifierValue
+     */
+    public function testValidateIdentifierValueNumericBounds(): void
+    {
+        $this->DB->update(
+            'candidate_identifier_types',
+            [
+                'Format' => '{RANDOM:10,FORMAT:numeric,'
+                    . 'MIN:100000,MAX:4294967295}',
+            ],
+            ['CandidateIdentifierTypeID' => 1]
+        );
+
+        $identifierType = $this->identifierTypeController
+            ->getIdentifierTypeFromID(1);
+
+        $cases = [
+            ['99999', false],
+            ['100000', true],
+            ['300001', true],
+            ['4294967295', true],
+            ['4294967296', false],
+            ['ABC123', false],
+            ['', false],
+        ];
+
+        foreach ($cases as [$value, $expected]) {
+            $this->assertSame(
+                $expected,
+                $this->candidateIdentifierController
+                    ->validateIdentifierValue($identifierType, $value),
+                "Unexpected validation result for '$value'"
+            );
+        }
     }
 
     /**

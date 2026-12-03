@@ -233,7 +233,7 @@ class Dicoms extends Endpoint implements \LORIS\Middleware\ETagCalculator
         $data = json_decode($request_body['Json'], true);
 
         $input_candid = $data['CandID'] ?? null;
-        $visit_candid = $this->_visit->getCandID();
+        $visit_candid = $this->_visit->getCandID()->value;
         if ((string) $input_candid !== (string) $visit_candid) {
             return new \LORIS\Http\Response\JSON\BadRequest(
                 'CandID in POST data do not match URL.'

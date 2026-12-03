@@ -71,12 +71,19 @@ class Module extends \Module
 
             // Base query
             $query = "SELECT fbt.Name, fbe.Testdate, fbe.Comment, fbth.FieldName,
-                fbth.CommentID, fbth.SessionID, c.CandID, fbth.Feedback_level
+                fbth.CommentID, fbth.SessionID, candid.Value AS CandID,
+                fbth.Feedback_level
                 FROM feedback_bvl_entry fbe
                 JOIN feedback_bvl_thread fbth USING (FeedbackID)
                 JOIN feedback_bvl_type fbt USING (Feedback_type)
                 JOIN session s ON s.ID=fbth.SessionID
                 JOIN candidate c ON s.CandidateID=c.ID
+                LEFT JOIN candidate_identifier_types ct
+                    ON ct.Name='CandID'
+                LEFT JOIN candidate_identifiers candid
+                    ON candid.CandidateID = c.ID
+                    AND candid.CandidateIdentifierTypeID
+                    = ct.CandidateIdentifierTypeID
                 WHERE fbth.Status='opened' AND fbth.Active='Y'";
 
             // Add centerID restriction if needed

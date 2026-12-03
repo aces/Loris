@@ -12,7 +12,6 @@
  * @link     https://www.github.com/aces/Loris/
  */
 use PHPUnit\Framework\TestCase;
-use \LORIS\StudyEntities\Candidate\CandID;
 /**
  * Unit test for NDB_Config class
  *
@@ -237,9 +236,58 @@ class NDB_Factory_Test extends TestCase
     function testCandidate()
     {
         $mockdb = $this->getMockBuilder("\Database")->getMock();
+
+        $mockconfig = $this->getMockBuilder("\NDB_Config")->getMock();
+
+        $mockconfig->method('getSetting')
+            ->willReturn(null);
+
+        $mockdb->method('isConnected')
+            ->willReturn(true);
+
+        $mockdb->method('pselectOne')
+            ->willReturn('1');
+
         $mockdb
             ->method('pselectRow')
-            ->willReturn(['DCCID'=>'300001', 'RegistrationProjectID' => 1]);
+            ->willReturnOnConsecutiveCalls(
+                [
+                    'CandidateIdentifierTypeID' => 1,
+                    'Name'                      => 'CandID',
+                    'Format'                    => '{NUMERIC:6}',
+                    'IsRequired'                => 1,
+                    'IsUnique'                  => 1,
+                    'AutoGenerate'              => 1,
+                    'AllowMultiple'             => 0,
+                    'permID'                    => null,
+                ],
+                [
+                    'ID'                    => 1,
+                    'CandID'                => 1,
+                    'RegistrationProjectID' => 1,
+                ],
+                [
+                    'CandidateIdentifierID'     => 1,
+                    'CandidateID'               => 1,
+                    'CandidateIdentifierTypeID' => 1,
+                    'Value'                     => '300001',
+                    'DateAdded'                 => null,
+                    'DateEdited'                => null,
+                ],
+                [
+                    'CandidateIdentifierTypeID' => 1,
+                    'Name'                      => 'CandID',
+                    'Format'                    => '{NUMERIC:6}',
+                    'IsRequired'                => 1,
+                    'IsUnique'                  => 1,
+                    'AutoGenerate'              => 1,
+                    'AllowMultiple'             => 0,
+                    'permID'                    => null,
+                ]
+            );
+
+        $mockdb->method('pselectCol')
+            ->willReturn([]);
 
         // Mock call for Candidate->select()
         $resultMock = $this->getMockBuilder('\LORIS\Database\Query')
@@ -265,9 +313,10 @@ class NDB_Factory_Test extends TestCase
         $mockdb->method('pselect')->willReturn($resultMock);
         '@phan-var \Database $mockdb';
 
+        $this->_factory->setConfig($mockconfig);
         $this->_factory->setDatabase($mockdb);
 
-        $candID = new CandID("300001");
+        $candID = "300001";
         $this->assertEquals(
             Candidate::singleton($candID),
             $this->_factory->candidate($candID)
@@ -285,16 +334,40 @@ class NDB_Factory_Test extends TestCase
     {
         $mockdb     = $this->getMockBuilder("\Database")->getMock();
         $mockconfig = $this->getMockBuilder("\NDB_Config")->getMock();
-
+        $mockdb->method('isConnected')
+            ->willReturn(true);
+        $mockdb->method('pselectOne')
+            ->willReturn('1');
         $mockdb
             ->method('pselectRow')
-            ->willReturn(
+            ->willReturnOnConsecutiveCalls(
                 [
                     'SessionID' => '1',
                     'ProjectID' => 1,
-                    'CandID'    => 123456
+                    'CandID'    => 1,
+                ],
+                [
+                    'CandidateIdentifierID'     => 1,
+                    'CandidateID'               => 1,
+                    'CandidateIdentifierTypeID' => 1,
+                    'Value'                     => '123456',
+                    'DateAdded'                 => null,
+                    'DateEdited'                => null,
+                ],
+                [
+                    'CandidateIdentifierTypeID' => 1,
+                    'Name'                      => 'CandID',
+                    'Format'                    => '{NUMERIC:6}',
+                    'IsRequired'                => 1,
+                    'IsUnique'                  => 1,
+                    'AutoGenerate'              => 1,
+                    'AllowMultiple'             => 0,
+                    'permID'                    => null,
                 ]
             );
+
+        $mockdb->method('pselectCol')
+            ->willReturn([]);
 
         '@phan-var \NDB_Config $mockconfig';
         '@phan-var \Database $mockdb';

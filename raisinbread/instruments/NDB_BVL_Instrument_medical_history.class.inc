@@ -383,7 +383,13 @@ class NDB_BVL_Instrument_medical_history extends NDB_BVL_Instrument
     {
         $DB = \NDB_Factory::singleton()->database();
         return $DB->pselectOne(
-            "SELECT Sex from candidate WHERE CandID=:candID",
+            "SELECT c.Sex
+             FROM candidate c
+             JOIN candidate_identifiers ci ON ci.CandidateID = c.ID
+             JOIN candidate_identifier_types cit
+                 ON cit.CandidateIdentifierTypeID = ci.CandidateIdentifierTypeID
+             WHERE cit.Name = 'CandID'
+             AND ci.Value = :candID",
             array('candID' => $candID)
         ) == 'female';
     }
