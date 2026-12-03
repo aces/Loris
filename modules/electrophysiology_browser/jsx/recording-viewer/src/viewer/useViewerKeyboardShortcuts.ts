@@ -51,6 +51,11 @@ export function useViewerKeyboardShortcuts({
   useEffect(() => {
     /** Apply viewer shortcuts while respecting focused controls. */
     function handleKeyDown(event: KeyboardEvent) {
+      // Synthetic events may not include a keyboard code.
+      if (typeof event.code !== 'string') {
+        return;
+      }
+
       const cursorIsVisible = cursorRef.current !== null;
       const isHedSearchFocused = document.activeElement?.id === 'hed-search';
       const isArrow = event.code.startsWith('Arrow');
@@ -91,6 +96,11 @@ export function useViewerKeyboardShortcuts({
 
     /** Clear transient arrow-key state after the key is released. */
     function handleKeyUp(event: KeyboardEvent) {
+      // Synthetic events may not include a keyboard code.
+      if (typeof event.code !== 'string') {
+        return;
+      }
+
       if (event.code.startsWith('Arrow')) setPressedKey('');
     }
 
