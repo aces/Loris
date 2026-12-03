@@ -2262,4 +2262,172 @@ class NDB_BVL_Instrument_Test extends TestCase
             )
         );
     }
+
+    /**
+     * Test LegacyInstrumentTrait::getFullName returns the database Full_name
+     * when present and null when missing from test_names.
+     *
+     * @return void
+     */
+    public function testLegacyGetFullName(): void
+    {
+        $mockDB = $this->createMock(\Database::class);
+        $mockDB->method('pselectOne')
+            ->willReturnOnConsecutiveCalls('Medical History', null);
+
+        $loris = $this->createMock(\LORIS\LorisInstance::class);
+        $loris->method('getDatabaseConnection')->willReturn($mockDB);
+
+        $instrument = new class($loris) {
+            use \LegacyInstrumentTrait;
+
+            /**
+             * Constructor.
+             *
+             * @param \LORIS\LorisInstance $loris LORIS instance
+             */
+            public function __construct(\LORIS\LorisInstance $loris)
+            {
+                $this->loris    = $loris;
+                $this->testName = 'medical_history';
+            }
+        };
+
+        $this->assertSame('Medical History', $instrument->getFullName());
+        $this->assertNull($instrument->getFullName());
+    }
+
+    /**
+     * Test LegacyInstrumentTrait::getFullName returns a translated name when
+     * a translation exists in the instrument's gettext domain.
+     *
+     * @return void
+     */
+    public function testLegacyGetFullNameTranslated(): void
+    {
+        $locale = setlocale(
+            LC_MESSAGES,
+            'fr_FR.UTF-8',
+            'fr_FR.utf8',
+            'en_US.UTF-8',
+            'en_US.utf8'
+        );
+        if ($locale === false || trim((string) shell_exec('which msgfmt')) === '') {
+            $this->markTestSkipped(
+                'A non-C UTF-8 locale and msgfmt are required for gettext test.'
+            );
+        }
+
+        $tmpDir = sys_get_temp_dir() . '/loris_legacy_i18n_' . uniqid();
+        mkdir($tmpDir . '/fr/LC_MESSAGES', 0777, true);
+        $po  = "msgid \"\"\nmsgstr \"Content-Type: text/plain; charset=UTF-8\\n\"\n";
+        $po .= "msgid \"Medical History\"\nmsgstr \"Historique Medical\"\n";
+        file_put_contents($tmpDir . '/medical_history.po', $po);
+        exec(
+            'msgfmt -o '
+            . escapeshellarg($tmpDir . '/fr/LC_MESSAGES/medical_history.mo')
+            . ' ' . escapeshellarg($tmpDir . '/medical_history.po')
+        );
+
+        $origLang     = getenv('LANG');
+        $origLanguage = getenv('LANGUAGE');
+        try {
+            putenv('LANGUAGE=fr');
+            bindtextdomain('medical_history', $tmpDir);
+            bind_textdomain_codeset('medical_history', 'UTF-8');
+
+            $mockDB = $this->createMock(\Database::class);
+            $mockDB->method('pselectOne')->willReturn('Medical History');
+
+            $loris = $this->createMock(\LORIS\LorisInstance::class);
+            $loris->method('getDatabaseConnection')->willReturn($mockDB);
+
+            $instrument = new class($loris) {
+                use \LegacyInstrumentTrait;
+
+                /**
+                 * Constructor.
+                 *
+                 * @param \LORIS\LorisInstance $loris LORIS instance
+                 */
+                public function __construct(\LORIS\LorisInstance $loris)
+                {
+                    $this->loris    = $loris;
+                    $this->testName = 'medical_history';
+                }
+            };
+
+            $this->assertSame('Historique Medical', $instrument->getFullName());
+        } finally {
+            putenv($origLang !== false ? "LANG=$origLang" : 'LANG');
+            putenv($origLanguage !== false ? "LANGUAGE=$origLanguage" : 'LANGUAGE');
+            setlocale(LC_MESSAGES, '');
+            @unlink($tmpDir . '/fr/LC_MESSAGES/medical_history.mo');
+            @unlink($tmpDir . '/medical_history.po');
+            @rmdir($tmpDir . '/fr/LC_MESSAGES');
+            @rmdir($tmpDir . '/fr');
+            @rmdir($tmpDir);
+        }
+    }
+
+    /**
+     * Test NDB_BVL_Instrument::getInstrumentNamesList returns instrument full
+     * names and handles null full names safely.
+     *
+     * @covers NDB_BVL_Instrument::getInstrumentNamesList
+     * @return void
+     */
+    public function testGetInstrumentNamesList(): void
+    {
+        $tmpDir = sys_get_temp_dir() . '/loris_inst_list_' . uniqid();
+        mkdir($tmpDir . '/project/instruments', 0777, true);
+        file_put_contents(
+            $tmpDir . '/project/instruments/inst_alpha.linst',
+            "table{@}inst_alpha\ntitle{@}Alpha Instrument\n"
+        );
+        file_put_contents(
+            $tmpDir . '/project/instruments/inst_notitle.linst',
+            "table{@}inst_notitle\n"
+        );
+
+        $mockDB = $this->createMock(\Database::class);
+        $mockDB->method('pselectCol')->willReturn(['inst_alpha', 'inst_notitle']);
+
+        $mockConfig = $this->createMock(\NDB_Config::class);
+        $mockConfig->method('getSetting')
+            ->willReturnCallback(
+                function ($key) use ($tmpDir) {
+                    return $key === 'base' ? $tmpDir . '/' : null;
+                }
+            );
+
+        $factory = \NDB_Factory::singleton();
+        $factory->reset();
+        $factory->setConfig($mockConfig);
+        $factory->setDatabase($mockDB);
+
+        $loris = $this->createMock(\LORIS\LorisInstance::class);
+        $loris->method('getDatabaseConnection')->willReturn($mockDB);
+        $loris->method('getModule')->willReturn(
+            $this->createMock(\Module::class)
+        );
+
+        try {
+            $names = \NDB_BVL_Instrument::getInstrumentNamesList($loris);
+            $this->assertSame(
+                [
+                    'inst_notitle' => null,
+                    'inst_alpha'   => 'Alpha Instrument',
+                ],
+                $names
+            );
+        } finally {
+            $factory->reset();
+            @unlink($tmpDir . '/project/instruments/inst_alpha.linst');
+            @unlink($tmpDir . '/project/instruments/inst_notitle.linst');
+            @rmdir($tmpDir . '/project/instruments');
+            @rmdir($tmpDir . '/project');
+            @rmdir($tmpDir);
+        }
+    }
 }
