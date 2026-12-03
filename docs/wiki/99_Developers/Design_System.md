@@ -4,6 +4,10 @@ The colours, spacing, border radii and fonts used across LORIS are CSS custom
 properties in [`htdocs/css/tokens.css`](../../../htdocs/css/tokens.css), which
 the page layouts load.
 
+Each of these properties is a token: a named value that a component refers to
+rather than writing out the value itself. The value is set once, in
+`tokens.css`, and every component that uses the token picks it up from there.
+
 ```css
 .notice {
     background: var(--info-fill);
@@ -18,8 +22,9 @@ the page layouts load.
 Colours come in two layers.
 
 The scales are the palette: the brand navy, amber, sky, grey and the hues (red,
-orange, brown, yellow, green, teal, blue, purple and pink). Each scale has five
-steps, from `--<scale>-1`, the lightest, to `--<scale>-5`, the darkest.
+orange, brown, yellow, green, teal, blue, purple and pink). A scale is one colour
+in five shades, called steps, from `--<scale>-1`, the lightest, to `--<scale>-5`,
+the darkest. The scales were derived in OKLCH.
 
 ![The scales in tokens.css](../../images/palette.svg)
 
@@ -33,6 +38,9 @@ A colour the palette lacks is proposed as a change to `tokens.css`.
 
 ### Steps
 
+A step is a position on a scale, and each position has the same job on every
+scale: step 1 of red and step 1 of blue are both pale backgrounds.
+
 | Step | Used for |
 |---|---|
 | 1 | Backgrounds of notices and tags |
@@ -42,6 +50,9 @@ A colour the palette lacks is proposed as a change to `tokens.css`.
 | 5 | Coloured text, pressed states, a second chart series in the same hue |
 
 ### Roles
+
+A component asks for a role such as `--danger` instead of a particular red, and
+the role decides which red that is.
 
 | Role | Scale |
 |---|---|
@@ -56,6 +67,10 @@ Each role has the same tokens: `--<role>-fill` is step 1, `--<role>` and
 roles (`--text`, `--border` and their variants) are mostly grey steps.
 
 ## States
+
+A state is a condition a row or control is in, such as being pointed at,
+chosen or opened. Each state has its own background token, which a row in that
+state takes.
 
 | State | Token | Meaning |
 |---|---|---|
@@ -73,11 +88,17 @@ why it is disabled.
 
 ## Fonts
 
-`--font-family` is the operating system's interface font, used for all text.
-`--font-family-mono` is for identifiers someone might copy or type out, such as
-PSCIDs, visit labels and file paths.
+The font family tokens separate ordinary text from values that are read
+character by character.
+
+`--font-family` is the operating system's interface font, used for ordinary
+text. `--font-family-mono` is for identifiers someone might copy or type out,
+such as PSCIDs, visit labels and file paths.
 
 ## Where styles go
+
+A style lives next to the code it styles, and `tokens.css` holds only what
+components share.
 
 | What | Where |
 |---|---|
