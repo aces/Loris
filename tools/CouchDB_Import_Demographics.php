@@ -268,7 +268,7 @@ class CouchDBDemographicsImporter
                 $fieldsInQuery .= $consentFields;
                 $tablesToJoin  .= "
                                 LEFT JOIN candidate_consent_rel $cField
-                                ON ($cField.CandidateID=c.CandID)
+                                ON ($cField.CandidateID=c.ID)
                                 AND $cField.ConsentID=(SELECT ConsentID
                                 FROM consent
                                 WHERE Name='" . $consentName . "') ";
@@ -291,12 +291,12 @@ class CouchDBDemographicsImporter
                 $latestProjDx.Diagnosis AS $latestProjDx";
             $tablesToJoin  .= "
                 LEFT JOIN (
-                    SELECT c.CandID, Diagnosis
+                    SELECT c.CandID, c.ID as CandidateID, Diagnosis
                     FROM candidate_diagnosis_evolution_rel cde
                     JOIN diagnosis_evolution de USING (DxEvolutionID)
                     JOIN candidate c ON c.ID=cde.CandidateID
                     JOIN (
-                        SELECT c.CandID, MAX(OrderNumber) AS OrderNumber
+                        SELECT c.CandID, c.ID as CandidateID, MAX(OrderNumber) AS OrderNumber
                         FROM diagnosis_evolution de2
                         JOIN candidate_diagnosis_evolution_rel cde2
                         USING (DxEvolutionID)
@@ -432,7 +432,8 @@ class CouchDBDemographicsImporter
             if ($config_setting->getSetting("useFamilyID") === "true") {
                 $familyID = $this->SQLDB->pselectOne(
                     "SELECT FamilyID FROM family
-                                                          WHERE CandID=:cid",
+                        JOIN candidate c ON c.ID=family.CandidateID
+                        WHERE c.CandID=:cid",
                     ['cid' => $demographics['CandID']]
                 );
                 if (!empty($familyID)) {
@@ -442,9 +443,10 @@ class CouchDBDemographicsImporter
                     ];
                     $demographics['FamilyID']     = $familyID;
                     $familyFields = $this->SQLDB->pselect(
-                        "SELECT candID as Family_ID,
+                        "SELECT c.CandID as Family_ID,
                                     Relationship_type as Relationship_to_candidate
                                     FROM family
+                                    JOIN candidate c ON c.ID=family.CandidateID
                                     WHERE FamilyID=:fid AND CandID<>:cid",
                         [
                             'fid' => $familyID,
