@@ -297,4 +297,5 @@ DROP TABLE IF EXISTS `Project`;
 DROP TABLE IF EXISTS `cohort`;
 
 DROP TABLE IF EXISTS `bids_file`;
+DROP TABLE IF EXISTS `bids_file_entity`;
 DROP TABLE IF EXISTS `bids_dataset`;
