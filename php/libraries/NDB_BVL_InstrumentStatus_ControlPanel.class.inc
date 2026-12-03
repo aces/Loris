@@ -11,7 +11,6 @@
  * @license  http://www.gnu.org/licenses/gpl-3.0.txt GPLv3
  * @link     https://www.github.com/aces/Loris/
  */
-use LORIS\StudyEntities\Candidate\CandID;
 
 /**
  * Behavioural instrument status control panel class
@@ -32,7 +31,7 @@ class NDB_BVL_InstrumentStatus_ControlPanel extends NDB_BVL_InstrumentStatus
     public $ValidityRequired;
     protected $instrument;
 
-    protected CandID $candID;
+    protected string $candID;
     protected SessionID $sessionID;
 
     protected string $testname;
@@ -47,7 +46,7 @@ class NDB_BVL_InstrumentStatus_ControlPanel extends NDB_BVL_InstrumentStatus
      *                                        instrument
      * @param string               $testname  The instrument name being managed
      * @param string               $commentid The commentID being loaded
-     * @param CandID               $candid    The candidate who this
+     * @param string               $candid    The candidate who this
      *                                        instrument belongs to
      * @param SessionID            $sessionid The session at which the
      *                                        instrument took place
@@ -58,7 +57,7 @@ class NDB_BVL_InstrumentStatus_ControlPanel extends NDB_BVL_InstrumentStatus
         \LORIS\LorisInstance $loris,
         string $testname,
         string $commentid,
-        CandID $candid,
+        string $candid,
         SessionID $sessionid,
         ?string $subtest
     ) {

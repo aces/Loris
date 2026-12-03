@@ -75,17 +75,24 @@ class CouchDBIntegrityChecker
             "SELECT count(*) AS count
             FROM candidate c
             LEFT JOIN session s ON (s.CandidateID = c.ID)
-            WHERE s.Active='Y' 
-            AND c.Active='Y' AND c.PSCID=:PID and s.Visit_label=:VL"
+            JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+            JOIN candidate_identifiers pscid ON (pscid.CandidateID=c.ID
+                AND pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID)
+            WHERE s.Active='Y'
+            AND c.Active='Y' AND pscid.Value=:PID AND s.Visit_label=:VL"
         );
         foreach ($sessions as $row) {
             $pscid = $row['key'][0];
             $vl    = $row['key'][1];
             $sqlDB = $this->SQLDB->pselectRow(
-                "SELECT c.*, s.Visit_label, s.Active, c.Active as cActive
+                "SELECT pscid.Value AS PSCID, s.Visit_label,
+                    s.Active, c.Active AS cActive
                 FROM candidate c
                 LEFT JOIN session s ON (s.CandidateID = c.ID)
-                WHERE c.PSCID=:PID AND s.Visit_label=:VL",
+                JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+                JOIN candidate_identifiers pscid ON (pscid.CandidateID=c.ID
+                    AND pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID)
+                WHERE pscid.Value=:PID AND s.Visit_label=:VL",
                 [
                     "PID" => $pscid,
                     "VL"  => $vl,

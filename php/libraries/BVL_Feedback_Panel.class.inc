@@ -14,7 +14,6 @@
  * @license  GPLv3 <http://www.gnu.org/licenses/gpl-3.0.en.html>
  * @link     https://www.github.com/aces/Loris-Trunk/
  */
-use \Loris\StudyEntities\Candidate\CandID;
 
 /**
  * BVL_Feedback_Panel Class
@@ -49,12 +48,12 @@ class BVL_Feedback_Panel
      * Creates the feedback thread for the given combination of candID,
      * sessionID and commentID.
      *
-     * @param CandID      $candID    The candidate ID.
+     * @param string      $candID    The candidate ID.
      * @param ?SessionID  $sessionID The session ID for a given visit.
      * @param string|null $commentID The comment ID for a given instrument.
      */
     function __construct(
-        CandID $candID,
+        string $candID,
         ?SessionID $sessionID=null,
         ?string $commentID=null
     ) {
@@ -79,9 +78,13 @@ class BVL_Feedback_Panel
     function display(): string
     {
         $feedbackProfile = $this->feedbackThread->_feedbackCandidateProfileInfo;
-        $candidateID     = new CandID(strval($feedbackProfile["CandID"]));
+        $candidateID     = strval($feedbackProfile["CandID"]);
 
-        $this->tpl_data['candID'] = (string) $candidateID;
+        if (!\Candidate::validateCandID($candidateID)) {
+            throw new \DomainException('The value is not valid');
+        }
+
+        $this->tpl_data['candID'] = $candidateID;
 
         $candidateObject         = Candidate::singleton($candidateID);
         $this->tpl_data['pscid'] = $candidateObject->getPSCID();

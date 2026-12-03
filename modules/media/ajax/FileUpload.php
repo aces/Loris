@@ -165,9 +165,12 @@ function uploadFile()
     $userID = $user->getUsername();
 
     $sessionID = $db->pselectOne(
-        "SELECT s.ID as session_id FROM candidate c " .
-        "LEFT JOIN session s ON c.ID = s.CandidateID WHERE c.PSCID = :v_pscid AND " .
-        "s.Visit_label = :v_visit_label",
+        "SELECT s.ID AS session_id
+         FROM session s
+         JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+         JOIN candidate_identifiers pscid ON (pscid.CandidateID=s.CandidateID
+            AND pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID)
+         WHERE pscid.Value=:v_pscid AND s.Visit_label=:v_visit_label",
         [
             'v_pscid'       => $pscid,
             'v_visit_label' => $visit,
@@ -221,10 +224,12 @@ function uploadFile()
             $qparam = ['ID' => $sessionID];
             $result = iterator_to_array(
                 $db->pselect(
-                    'SELECT s.ID, c.CandID, s.CenterID, s.ProjectID, s.Visit_label
-                            FROM session s
-                            JOIN candidate c ON c.ID=s.CandidateID
-                        WHERE s.ID=:ID',
+                    'SELECT s.ID, candid.Value AS CandID, s.CenterID, s.ProjectID, s.Visit_label
+                     FROM session s
+                     JOIN candidate_identifier_types ct ON ct.Name="CandID"
+                     JOIN candidate_identifiers candid ON (candid.CandidateID=s.CandidateID
+                        AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
+                     WHERE s.ID=:ID',
                     $qparam
                 )
             )[0];
@@ -305,17 +310,20 @@ function getUploadFields()
     // Select only candidates that have had visit at user's sites
     $qparam       = [];
     $sessionQuery = "SELECT
-                      c.PSCID, s.Visit_label, s.CenterID, tn.Test_name, tn.Full_name
+                      pscid.Value AS PSCID, s.Visit_label, s.CenterID, tn.Test_name, tn.Full_name
                      FROM candidate c
+                      JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+                      JOIN candidate_identifiers pscid ON (pscid.CandidateID=c.ID
+                        AND pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID)
                       LEFT JOIN session s ON c.ID=s.CandidateID
                       LEFT JOIN flag f ON (s.ID=f.SessionID)
                       LEFT JOIN test_names tn ON (f.TestID=tn.ID)";
 
     if (!$user->hasPermission('access_all_profiles')) {
-        $sessionQuery .= " WHERE FIND_IN_SET(s.CenterID, :cid) ORDER BY c.PSCID ASC";
+        $sessionQuery .= " WHERE FIND_IN_SET(s.CenterID, :cid) ORDER BY pscid.Value ASC";
         $qparam['cid'] = implode(",", $user->getCenterIDs());
     } else {
-        $sessionQuery .= " ORDER BY c.PSCID ASC";
+        $sessionQuery .= " ORDER BY pscid.Value ASC";
     }
     $sessionRecords = iterator_to_array(
         $db->pselect(
@@ -392,7 +400,7 @@ function getUploadFields()
         $mediaData   = $db->pselectRow(
             "SELECT " .
             "m.session_id as sessionID, " .
-            "c.PSCID as pscid, " .
+            "pscid.Value AS pscid, " .
             "Visit_label as visitLabel, " .
             "instrument, " .
             "CenterID as forSite, " .
@@ -402,7 +410,9 @@ function getUploadFields()
             "hide_file as hideFile, " .
             "language_id as language," .
             "m.id FROM media m LEFT JOIN session s ON m.session_id = s.ID
-                LEFT JOIN candidate c ON (c.ID=s.CandidateID) " .
+                LEFT JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+                LEFT JOIN candidate_identifiers pscid ON (pscid.CandidateID=s.CandidateID
+                    AND pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID) " .
             "WHERE m.id = :mediaId",
             ['mediaId' => $idMediaFile]
         );

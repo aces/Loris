@@ -35,9 +35,15 @@ $db = \NDB_Factory::singleton()->database();
 
 
 $numCandidates = $db->pselectOne(
-    "SELECT COUNT(*) FROM candidate
-            WHERE PSCID=:v_PSCID
-            AND CandID=:v_CandID AND Active='Y'",
+    "SELECT COUNT(*) FROM candidate c
+            JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+            JOIN candidate_identifiers pscid ON (pscid.CandidateID=c.ID
+                AND pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID)
+            JOIN candidate_identifier_types ct ON ct.Name='CandID'
+            JOIN candidate_identifiers candid ON (candid.CandidateID=c.ID
+                AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
+            WHERE pscid.Value=:v_PSCID
+            AND candid.Value=:v_CandID AND c.Active='Y'",
     [
         'v_PSCID'  => $_REQUEST['pscid'],
         'v_CandID' => $_REQUEST['dccid'],
@@ -56,9 +62,11 @@ if ($numCandidates != 1) {
 
 $numSessions = $db->pselectOne(
     "SELECT COUNT(*) FROM session s
-            JOIN candidate c ON (c.ID=s.CandidateID)
-            WHERE c.CandID=:v_CandID
-            AND UPPER(Visit_label)=UPPER(:v_VL)
+            JOIN candidate_identifier_types ct ON ct.Name='CandID'
+            JOIN candidate_identifiers candid ON (candid.CandidateID=s.CandidateID
+                AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
+            WHERE candid.Value=:v_CandID
+            AND UPPER(s.Visit_label)=UPPER(:v_VL)
             AND s.Active='Y'",
     [
         'v_CandID' => $_REQUEST['dccid'],
@@ -87,9 +95,11 @@ if (empty($_REQUEST['TN'])) {
 $instrument_list = $db->pselect(
     "SELECT tn.Test_name FROM flag f
              JOIN session s on s.ID = f.SessionID
-             JOIN candidate c ON c.ID = s.CandidateID
+             JOIN candidate_identifier_types ct ON ct.Name='CandID'
+             JOIN candidate_identifiers candid ON (candid.CandidateID=s.CandidateID
+                 AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
              JOIN test_names tn ON tn.ID = f.TestID
-             WHERE c.CandID=:v_CandID
+             WHERE candid.Value=:v_CandID
              AND UPPER(s.Visit_label)=UPPER(:v_VL)
              AND s.Active='Y'",
     [

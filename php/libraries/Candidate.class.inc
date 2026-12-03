@@ -8,7 +8,6 @@
  */
 
 use LORIS\IdentifierTypeController;
-use LORIS\StudyEntities\Candidate\CandID;
 use LORIS\StudyEntities\Candidate\EntityType;
 use LORIS\StudyEntities\Candidate\Sex;
 
@@ -59,21 +58,22 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
      * candID, and will only ever instantiate one object in
      * the event that it's called multiple times.
      *
-     * @param CandID $candID A 6-10 digit Loris CandID that matches
-     *                       a candidate in the candidate table
+     * @param string $candID The configured CandID of a candidate
      *
      * @return Candidate the Candidate object
      * @static
      */
-    static public function &singleton(CandID $candID)
+    static public function &singleton(string $candID)
     {
-        $candidateList =& $GLOBALS['__candidateObjects'];
-        if (!isset($candidateList[strval($candID)])) {
-            $candidateList[strval($candID)] = new Candidate();
-            $candidateList[strval($candID)]->select($candID);
+        $candidateList = &$GLOBALS['__candidateObjects'];
+
+        if (!isset($candidateList[$candID])) {
+            $candidate = new Candidate();
+            $candidate->select($candID);
+            $candidateList[$candID] = $candidate;
         }
 
-        return $candidateList[strval($candID)];
+        return $candidateList[$candID];
     }
 
     /**
@@ -81,32 +81,45 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
      * information from the database and populating it into the
      * Candidate object. Used by singleton method.
      *
-     * @param CandID $candID The 6-10 digit Loris CandID
+     * @param string $candID The candidate identifier
      *
      * @return void As a side-effect loads candidate into current
      *              object
      * @throws DatabaseException | LorisException
      */
-    public function select(CandID $candID): void
+    public function select(string $candID): void
     {
+        if (!self::validateCandID($candID)) {
+            throw new \DomainException('The value is not valid');
+        }
+
         $factory = NDB_Factory::singleton();
         $config  = $factory->config();
 
-        $CandArray = ['Candidate' => (string) $candID];
+        $CandArray = ['Candidate' => $candID];
 
         // make a local reference to the Database object
         $db = $factory->database();
 
         // get candidate data from database
-        $query = "SELECT c.ID, c.RegistrationCenterID, c.CandID, c.PSCID, c.DoB,
+        $query = "SELECT c.ID, c.RegistrationCenterID,
+            candid.Value AS CandID, COALESCE(pscid.Value, '') AS PSCID, c.DoB,
             c.EDC, c.Sex, c.Entity_type,
             p.Name AS PSC, c.Ethnicity,
             c.Active, u1.Real_name as RegisteredBy,
             c.UserID, c.RegistrationProjectID, c.RegistrationCohortID
             FROM candidate as c
+            JOIN candidate_identifier_types ct ON ct.Name = 'CandID'
+            JOIN candidate_identifiers candid
+                ON candid.CandidateID = c.ID
+                AND candid.CandidateIdentifierTypeID = ct.CandidateIdentifierTypeID
+            LEFT JOIN candidate_identifier_types pt ON pt.Name = 'PSCID'
+            LEFT JOIN candidate_identifiers pscid
+                ON pscid.CandidateID = c.ID
+                AND pscid.CandidateIdentifierTypeID = pt.CandidateIdentifierTypeID
             LEFT JOIN psc as p ON (p.CenterID=c.RegistrationCenterID)
             LEFT JOIN users as u1 ON (u1.UserID = c.RegisteredBy)
-            WHERE c.CandID=:Candidate AND c.Active = 'Y'";
+            WHERE candid.Value=:Candidate AND c.Active = 'Y'";
 
         $row = $db->pselectRow($query, $CandArray);
 
@@ -142,7 +155,7 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
                 $this->candidateInfo[$key] = $registrationCenterID;
                 break;
             case 'CandID':
-                $this->candidateInfo[$key] = new CandID(strval($value));
+                $this->candidateInfo[$key] = strval($value);
                 break;
             case 'ID':
                 $this->candidateInfo[$key] = strval($value);
@@ -161,14 +174,13 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
             }
             foreach ($parameterCandSettings as $parameter_type) {
                 $row = $db->pselectRow(
-                    "SELECT Value, pt.Description
-                    FROM candidate c
-                    JOIN parameter_candidate pc ON (pc.CandidateID=c.ID)
+                    "SELECT pc.Value, pt.Description
+                    FROM parameter_candidate pc
                     LEFT JOIN parameter_type pt ON
                     (pc.ParameterTypeID=pt.ParameterTypeID)
-                    WHERE c.CandID=:Candidate AND pt.Name=:PTName",
+                    WHERE pc.CandidateID=:Candidate AND pt.Name=:PTName",
                     [
-                        'Candidate' => $candID,
+                        'Candidate' => $this->getID(),
                         'PTName'    => $parameter_type,
                     ]
                 );
@@ -206,12 +218,14 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
             }
         }
 
-        // get Time Point SessionIDs for the $candID
+        // get Time Point SessionIDs for the candidate
         $query = "SELECT s.ID, s.ProjectID, s.CenterID FROM session s
-            JOIN candidate c ON c.ID=s.CandidateID
-            WHERE c.CandID=:Candidate AND s.Active='Y'
+            WHERE s.CandidateID=:Candidate AND s.Active='Y'
             ORDER BY s.ID";
-        $row   = $db->pselect($query, $CandArray);
+        $row   = $db->pselect(
+            $query,
+            ['Candidate' => $this->getID()]
+        );
 
         // store user data in object property
         $timepoints = [];
@@ -235,29 +249,20 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
     }
 
     /**
-     * Creates a new candidate, assigning CandID and PSCID.
+     * Creates a new candidate metadata record.
      *
-     * FIXME Ideally the signature of this function should be changed so that
-     * $useEDC is the second-to-last parameter. This would add some clarity as
-     * it is an optional parameter based on configuration
-     * settings. However, this will not be backward compatiable.
+     * The caller is responsible for creating the candidate's identifiers
+     * and managing the transaction.
      *
-     * @param CenterID    $centerID              centerID of the site to which the
-     *                                           candidate will belong
-     * @param string|null $dateOfBirth           date of birth written as YYYY-MM-DD
-     * @param string|null $edc                   estimated date of confinement
-     *                                           written as YYYY-MM-DD. Value
-     *                                           should be null unless the
-     *                                           useEDC setting is configured
-     *                                           to be true.
-     * @param Sex         $sex                   An instance of the Sex class.
-     * @param string|null $PSCID                 PSCID specified by the user,
-     *                                           if available
-     * @param ?ProjectID  $registrationProjectID The project ID, if available
-     * @param ?int        $registrationCohortID  The cohort ID, if available
-     * @param bool        $useGenericIdentifiers Whether to use generic identifiers
+     * @param CenterID    $centerID              Center ID of the candidate's site
+     * @param string|null $dateOfBirth           Date of birth in YYYY-MM-DD format
+     * @param string|null $edc                   Estimated date of confinement
+     *                                           in YYYY-MM-DD format
+     * @param Sex         $sex                   An instance of the Sex class
+     * @param ProjectID   $registrationProjectID The registration project ID
+     * @param int|null    $registrationCohortID  The registration cohort ID
      *
-     * @return CandID   $candID      candidate id of the new candidate
+     * @return int Internal ID of the new candidate
      * @throws Exception
      * @static
      */
@@ -266,17 +271,11 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
         ?string $dateOfBirth,
         ?string $edc,
         Sex $sex,
-        ?string $PSCID = null,
-        ?ProjectID $registrationProjectID = null,
-        ?int $registrationCohortID = null,
-        bool $useGenericIdentifiers = false
-    ): CandID {
+        ProjectID $registrationProjectID,
+        ?int $registrationCohortID = null
+    ): int {
         $factory = NDB_Factory::singleton();
         $db      = $factory->database();
-
-        $site = \Site::singleton($centerID);
-
-        $project = \Project::getProjectFromID($registrationProjectID);
 
         if ($registrationCohortID !== null
             && !array_key_exists(
@@ -299,11 +298,7 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
             );
         }
 
-        // Get PSCID configuration from the database
         $config = $factory->config();
-
-        $identifierTypeController = new IdentifierTypeController($db);
-        $PSCIDType = $identifierTypeController->getIdentifierTypeFromName('PSCID');
 
         $useEDC = $config->getSetting('useEDC');
 
@@ -361,65 +356,9 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
             }
         }
 
-        if ($useGenericIdentifiers || !$PSCIDType->autoGenerate) {
-            // check pscid is specified
-            if (empty($PSCID)) {
-                throw new Exception(
-                    "PSCID must be specified",
-                    PSCID_NOT_SPECIFIED
-                );
-            }
-
-            // check pscid uniqueness
-            $existing = $db->pselectOne(
-                'SELECT
-                  COUNT(*)
-                 FROM candidate
-                 WHERE PSCID = :v_pscid
-                 GROUP BY
-                   PSCID
-                ',
-                ['v_pscid' => $PSCID]
-            );
-
-            if ($existing > 0) {
-                throw new \ConflictException(
-                    "PSCID must be unique",
-                    PSCID_NOT_UNIQUE
-                );
-            }
-
-            // check pscid structure
-            if (!Candidate::validatePSCID(
-                $PSCID,
-                $site->getSiteAlias(),
-                $project->getAlias()
-            )
-            ) {
-                $expected = Candidate::structureToPattern(
-                    $PSCIDType->format,
-                    $site->getSiteAlias(),
-                    $project->getAlias()
-                );
-
-                throw new LorisException(
-                    "PSCID has an invalid structure. Expected format: $expected",
-                    PSCID_INVALID_STRUCTURE
-                );
-            }
-
-        } else {
-            $PSCID = (new \PSCIDGenerator(
-                $site->getSiteAlias(),
-                $project->getAlias()
-            )
-            )->generate();
-        }
-
         // Insert the new candidate into the database if everything is fine.
         $setArray = [
             'RegistrationCenterID'  => $centerID,
-            'PSCID'                 => $PSCID,
             'DoB'                   => $dateOfBirth,
             'EDC'                   => $edc,
             'Sex'                   => $sex,
@@ -432,42 +371,9 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
             'UserID'                => $user->getUsername(),
         ];
 
-        if ($config->getSetting('useExternalID') === 'true') {
-            $externalID = (new \ExternalIDGenerator(
-                $site->getSiteAlias(),
-                $project->getAlias()
-            ))->generate();
-            $setArray['ExternalID'] = $externalID;
-        }
+        $db->insert('candidate', $setArray);
 
-        // Generate a new CandID and insert it into the database.
-        $generator = new \CandIDGenerator();
-        // declare the variable to avoid static analysis warnings
-        $attemptcount = 0;
-
-        $db = \NDB_Factory::singleton()->database();
-        do {
-            // Reset on each iteration
-            $invalidID = false;
-            // Generate candid and insert into setArray
-            $candID = $generator->generate();
-            $setArray['CandID'] = (string) $candID;
-            try {
-                $db->insert('candidate', $setArray);
-            } catch (\DatabaseException | \DomainException $e) {
-                // Occurs in the case of a race condition where another CandID
-                // with the same value has been inserted into the DB before this
-                // one.
-                $invalidID = true;
-                $attemptcount++;
-                if ($attemptcount > 2) {
-                    throw $e;
-                }
-            }
-        } while ($invalidID);
-
-        // Return the new CandID
-        return $candID;
+        return (int) $db->getLastInsertId();
     }
 
     /**
@@ -475,14 +381,17 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
      * Used to check that PSCID matches CandID when entered into the boxes
      * on the candidate_list form
      *
-     * @param CandID $candID 6-10 digit Loris CandID
+     * @param string $candID The candidate identifier
      * @param string $PSCID  project study center ID
      *
      * @return bool TRUE if candidate is found (in candidate table), FALSE otherwise
      * @throws DatabaseException
      */
-    static function candidateExists(CandID $candID, string $PSCID): bool
+    static function candidateExists(string $candID, string $PSCID): bool
     {
+        if (!self::validateCandID($candID)) {
+            throw new \DomainException('The value is not valid');
+        }
         // make a local reference to the Database object
         $factory = NDB_Factory::singleton();
         $db      = $factory->database();
@@ -493,10 +402,16 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
         ];
 
         // get candidate data from database
-        $query = "SELECT CandID
-            FROM candidate
-            WHERE CandID = :candidate_id AND PSCID = :pscid
-            AND Active = 'Y'";
+        $query = "SELECT candid.Value AS CandID
+            FROM candidate c
+            JOIN candidate_identifier_types ct ON ct.Name='CandID'
+            JOIN candidate_identifiers candid ON (candid.CandidateID=c.ID
+                AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
+            LEFT JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+            LEFT JOIN candidate_identifiers pscid ON (pscid.CandidateID=c.ID
+                AND pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID)
+            WHERE candid.Value=:candidate_id AND COALESCE(pscid.Value, '')=:pscid
+            AND c.Active='Y'";
 
         $row = $db->pselectRow($query, $candidateIDs);
 
@@ -586,7 +501,7 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
             'candidate',
             $newData,
             [
-                'CandID' => $this->getCandID(),
+                'ID' => $this->getID(),
             ]
         );
         return true;
@@ -643,9 +558,9 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
     /**
      * Returns the CandID of this candidate
      *
-     * @return CandID
+     * @return string
      */
-    function getCandID()
+    function getCandID(): string
     {
         return $this->candidateInfo["CandID"];
     }
@@ -818,16 +733,16 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
         //make sure it returns an array
         $visitLabelArray = [];
 
-        $candID = $this->getCandID();
+        $candidateID = $this->getID();
 
         // make a local reference to the Database object
         //
         $db = $factory->database();
 
-        $query  = "SELECT s.ID, Visit_label FROM session s
+        $query  = "SELECT s.ID, s.Visit_label FROM session s
             JOIN candidate c ON c.ID=s.CandidateID
-            WHERE c.CandID=:Candidate AND c.Active='Y' ORDER BY c.CandID";
-        $result = $db->pselect($query, ['Candidate' => $candID]);
+            WHERE c.ID=:Candidate AND c.Active='Y' ORDER BY c.ID";
+        $result = $db->pselect($query, ['Candidate' => $candidateID]);
 
         // map the array [VisitNo]=>Visit_label
         foreach ($result as $row) {
@@ -880,14 +795,13 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
         $factory = NDB_Factory::singleton();
         $db      = $factory->database();
 
-        $candID = $this->getCandID();
-        $query  = "SELECT CohortID, title FROM session s
-          LEFT JOIN cohort USING (CohortID)
-          JOIN candidate c ON c.ID=s.CandidateID
-          WHERE c.CandID=:cid AND Date_visit IS NOT NULL
-          ORDER BY Date_visit DESC LIMIT 1";
-        $where  = ['cid' => $candID];
-        $result = $db->pselectRow($query, $where);
+        $candidateID = $this->getID();
+        $query       = "SELECT CohortID, title FROM session s
+        LEFT JOIN cohort USING (CohortID)
+        WHERE s.CandidateID=:cid AND s.Date_visit IS NOT NULL
+        ORDER BY s.Date_visit DESC LIMIT 1";
+        $where       = ['cid' => $candidateID];
+        $result      = $db->pselectRow($query, $where);
 
         if (empty($result)) {
             return null;
@@ -906,11 +820,11 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
         $db      = $factory->database();
 
         $candID = $this->getCandID();
-        $query  = "SELECT Visit_label FROM session
-          LEFT JOIN candidate ON candidate.ID=session.CandidateID
-          WHERE CandID = :cid AND VisitNo = 1
-          AND Entity_type <> 'Scanner'";
-        $where  = ['cid' => $candID];
+        $query  = "SELECT s.Visit_label FROM session s
+        JOIN candidate c ON c.ID=s.CandidateID
+        WHERE s.CandidateID = :cid AND s.VisitNo = 1
+        AND c.Entity_type <> 'Scanner'";
+        $where  = ['cid' => $this->getID()];
         try {
             $result = $db->pselectOne($query, $where);
         } catch (DomainException $ex) {
@@ -936,8 +850,8 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
         $query  = "SELECT MAX(s.VisitNo)+1
                     FROM candidate AS c
                         LEFT JOIN session AS s ON c.ID=s.CandidateID
-                    WHERE c.CandID=:CaID AND s.Active='Y' AND c.Active='Y'";
-        $result = $db->pselectOne($query, ['CaID' => $this->getCandID()]);
+                    WHERE c.ID=:CaID AND s.Active='Y' AND c.Active='Y'";
+        $result = $db->pselectOne($query, ['CaID' => $this->getID()]);
 
         if ($result === null) {
             return 1;
@@ -1007,19 +921,42 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
         $factory = NDB_Factory::singleton();
         $db      = $factory->database();
 
-        $candID = $this->getCandID();
+        $candidateID = $this->getID();
 
         $query = "SELECT ConsentID, Name, Status, DateGiven, DateWithdrawn, Label
             FROM candidate_consent_rel cc
             JOIN consent c USING (ConsentID)
-            JOIN candidate ca ON ca.ID=cc.CandidateID
-            WHERE ca.CandID=:cid";
-        $where = ['cid' => $candID];
+            WHERE cc.CandidateID=:cid";
+        $where = ['cid' => $candidateID];
         $key   = "ConsentID";
 
         $consentList = $db->pselectWithIndexKey($query, $where, $key);
 
         return $consentList;
+    }
+
+    /**
+     * Validates a CandID against its configured identifier type.
+     *
+     * @param string $candID The candidate identifier value
+     *
+     * @return bool Whether the CandID is valid
+     */
+    static public function validateCandID(string $candID): bool
+    {
+        $DB = \NDB_Factory::singleton()->database();
+
+        $typeController = new IdentifierTypeController($DB);
+        $identifierType = $typeController->getIdentifierTypeFromName(
+            'CandID'
+        );
+
+        $identifierController = new \LORIS\CandidateIdentifierController($DB);
+
+        return $identifierController->validateIdentifierValue(
+            $identifierType,
+            $candID
+        );
     }
 
     /**
@@ -1187,7 +1124,7 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
         $latestDx = $DB->pselectRow(
             "SELECT DxEvolutionID,
                 ProjectID,
-                CandID,
+                candid.Value AS CandID,
                 Name,
                 Diagnosis,
                 Confirmed,
@@ -1195,22 +1132,23 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
                 OrderNumber
             FROM diagnosis_evolution
             JOIN candidate_diagnosis_evolution_rel cde USING (DxEvolutionID)
-            JOIN candidate c ON c.ID=cde.CandidateID
+            JOIN candidate_identifier_types ct ON ct.Name='CandID'
+            JOIN candidate_identifiers candid ON (candid.CandidateID=cde.CandidateID
+                AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
             WHERE OrderNumber IN (
                 SELECT MAX(orderNumber) AS OrderNumber
                 FROM diagnosis_evolution de2
                 JOIN candidate_diagnosis_evolution_rel cde USING (DxEvolutionID)
-                JOIN candidate c ON c.ID=cde.CandidateID
-                WHERE CandID=:candID
+                WHERE cde.CandidateID=:candidateID
                 AND ProjectID=:projID"
                 . $whereConfirmed .
             " )
-            AND CandID=:candID
+            AND cde.CandidateID=:candidateID
             AND ProjectID=:projID"
             . $whereConfirmed,
             [
-                'candID' => $this->getCandID(),
-                'projID' => $projectID
+                'candidateID' => $this->getID(),
+                'projID'      => $projectID
             ]
         );
 
@@ -1416,10 +1354,10 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
      *
      * @param \LORIS\LorisInstance $loris   The LORISInstance with a database
      *                                      connection to use
-     * @param CandID[]             $candIDs The CandIDs to be filtered
+     * @param string[]             $candIDs The CandIDs to be filtered
      * @param \User                $user    The user whose access should check.
      *
-     * @return Generator<CandID>
+     * @return Generator<string>
      */
     static public function filterInaccessibleCandIDs(
         \LORIS\LorisInstance $loris,
@@ -1433,34 +1371,43 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
         $DB->setBuffering(false);
 
         // Put candidates into a temporary table so that it can be used in a join
-        // clause. Directly using "c.CandID IN (candid1, candid2, candid3, etc)" is
-        // too slow to be useable.
+        // clause. Directly using "candid.Value IN (candid1, candid2, candid3, etc)"
+        // is too slow to be useable.
         $DB->run("DROP TEMPORARY TABLE IF EXISTS accesscandidates");
         $DB->run(
             "CREATE TEMPORARY TABLE accesscandidates(
-	    CandID int(10) unsigned NOT NULL,
-	    PRIMARY KEY(CandID)
-        );"
+            CandID VARCHAR(255) NOT NULL,
+            PRIMARY KEY(CandID)
+            );"
         );
 
         $DB->beginTransaction();
         foreach (array_chunk($candIDs, 2000) as $chunk) {
-            $insertstmt = "INSERT INTO accesscandidates VALUES"
-            . " (" . join('),(', $chunk) . ')';
-            $q          = $DB->prepare($insertstmt);
-            $q->execute([]);
+            $placeholders = implode(
+                ',',
+                array_fill(0, count($chunk), '(?)')
+            );
+            $insertstmt   = "INSERT INTO accesscandidates VALUES "
+                . $placeholders;
+            $q            = $DB->prepare($insertstmt);
+            $q->execute($chunk);
         }
         $DB->commit();
 
         // Get the data which affects accessibility in bulk.
         $rows      = $DB->pselect(
-            "SELECT c.CandID, c.RegistrationProjectID,
+            "SELECT candid.Value AS CandID, c.RegistrationProjectID,
                 c.RegistrationCenterID, s.ProjectID as SProjectID,
                 s.CenterID as SCenterID, s.ID as sessionID
-            FROM candidate c LEFT JOIN session s ON (s.CandidateID=c.ID)
+            FROM candidate c
+            JOIN candidate_identifier_types ct ON ct.Name='CandID'
+            JOIN candidate_identifiers candid ON (candid.CandidateID=c.ID
+                AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
+            JOIN accesscandidates ac ON ac.CandID=candid.Value
+            LEFT JOIN session s ON (s.CandidateID=c.ID)
             WHERE c.Active='Y' AND COALESCE(s.Active, 'Y')='Y'
-                AND c.CandID IN (SELECT CandID FROM accesscandidates)
-            ORDER BY c.CandID",
+            ORDER BY CAST(candid.Value AS UNSIGNED),
+            candid.Value",
             []
         );
         $curCandID = '';
@@ -1469,7 +1416,7 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
         // Foreach CandID, create the TimePointData object for all timepoints
         // that were returned.
         foreach ($rows as $row) {
-            if ($curCandID != $row['CandID']) {
+            if ($curCandID !== $row['CandID']) {
                 if ($canddata !== null) {
                      $candidate = new \Candidate($canddata);
                     if ($candidate->isAccessibleBy($user)) {
@@ -1477,7 +1424,7 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
                     }
                 }
                 $canddata  = new \CandidateData(
-                    candID: new CandID(strval($row['CandID'])),
+                    candID: strval($row['CandID']),
                     registrationProjectID: $row['RegistrationProjectID'] !== null
                     ? \ProjectID::singleton($row['RegistrationProjectID'])
                     : null,

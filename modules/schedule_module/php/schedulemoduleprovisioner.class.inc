@@ -67,8 +67,8 @@ class ScheduleModuleProvisioner extends \LORIS\Data\Provisioners\DBRowProvisione
     appointment.AppointmentTypeID,
     date(appointment.StartsAt) as day,
     time(appointment.StartsAt) as time,
-    candidate.PSCID,
-    candidate.CandID AS DCCID,
+    pscid.Value AS PSCID,
+    candid.Value AS DCCID,
     session.Visit_label,
     session.CenterID,
     session.CohortID,
@@ -93,6 +93,12 @@ JOIN
     candidate
 ON
     session.CandidateID = candidate.ID
+LEFT JOIN candidate_identifier_types ct ON ct.Name='CandID'
+LEFT JOIN candidate_identifiers candid ON (candid.CandidateID=candidate.ID
+    AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
+LEFT JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+LEFT JOIN candidate_identifiers pscid ON (pscid.CandidateID=candidate.ID
+    AND pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID)
 JOIN
     Project
 ON

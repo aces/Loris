@@ -95,10 +95,15 @@ $query = "SELECT v.PatientName, v.Project, v.Cohort, v.Site, v.TimeRun,
             LEFT JOIN violations_resolved
             ON (violations_resolved.ExtID=MRICandidateErrors.ID
             AND violations_resolved.TypeTable='MRICandidateErrors')
+            LEFT JOIN candidate_identifier_types pt
+            ON (pt.Name='PSCID')
+            LEFT JOIN candidate_identifiers pscid
+            ON (SUBSTRING_INDEX(MRICandidateErrors.PatientName,'_',1)=pscid.Value
+            AND pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID)
             LEFT JOIN candidate c
-            ON (SUBSTRING_INDEX(MRICandidateErrors.PatientName,'_',1)=c.PSCID)
+            ON (pscid.CandidateID=c.ID)
             LEFT JOIN session s
-            ON (c.CandID = s.CandidateID)
+            ON (c.ID = s.CandidateID)
             LEFT JOIN psc p
             ON (p.CenterID = s.CenterID)
             WHERE Resolved is NULL)

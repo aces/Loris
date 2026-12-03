@@ -13,7 +13,6 @@
  */
 
 namespace LORIS\create_timepoint;
-use \LORIS\StudyEntities\Candidate\CandID;
 
 /**
  * The forms for the new profile menu
@@ -45,7 +44,7 @@ class Create_Timepoint extends \NDB_Form
     #[\Override]
     public function isAccessibleBy(\User $user) : bool
     {
-        $this->candidate = \Candidate::singleton(new CandID($this->identifier));
+        $this->candidate = \Candidate::singleton($this->identifier);
 
         // check user permissions
         return (

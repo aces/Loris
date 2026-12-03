@@ -18,9 +18,8 @@ require "bvl_panel_ajax.php";
 $user     =& User::singleton();
 $username = $user->getUsername();
 
-try {
-    $candid = new \LORIS\StudyEntities\Candidate\CandID($_POST['candID'] ?? '');
-} catch (\DomainException $e) {
+$candid = $_POST['candID'] ?? '';
+if (!\Candidate::validateCandID($candid)) {
     header("HTTP/1.1 400 Bad Request");
     header("Content-Type: application/json");
     print json_encode(['error' => 'invalid candID']);

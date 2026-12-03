@@ -102,12 +102,11 @@ class Module extends \Module
                     COALESCE(fqc.QCStatus, '') as QC,
                     COUNT(*) as nfiles
                 FROM files f JOIN session s ON (s.ID=f.sessionID)
-                    JOIN candidate c ON c.ID=s.CandidateID
                     JOIN mri_scan_type mst ON (f.MriScanTypeID=mst.MriScanTypeID)
                     LEFT JOIN files_qcstatus fqc ON (fqc.FileID=f.FileID)
-                WHERE c.CandID=:cid AND f.OutputType='native'
+                WHERE s.CandidateID=:cid AND f.OutputType='native'
                 GROUP BY s.Visit_label, mst.MriScanTypeName, QC",
-                ['cid' => $candidate->getCandID()],
+                ['cid' => $candidate->getID()],
             );
 
             if (count($scansummary) === 0) {

@@ -254,8 +254,16 @@ class Genomicfile
                     INSERT IGNORE INTO
                         genomic_candidate_files_rel (CandidateID, GenomicFileID)
                     VALUES (
-                        (select ID from candidate where PSCID = :pscid),
-                        :genomic_file_id
+                        (SELECT c.ID
+                         FROM candidate c
+                         LEFT JOIN candidate_identifier_types pt
+                             ON pt.Name = 'PSCID'
+                         LEFT JOIN candidate_identifiers pscid
+                             ON pscid.CandidateID = c.ID
+                             AND pscid.CandidateIdentifierTypeID
+                             = pt.CandidateIdentifierTypeID
+                         WHERE COALESCE(pscid.Value, '') = :pscid),
+                         :genomic_file_id
                     )
                     "
                 );
@@ -427,7 +435,15 @@ class Genomicfile
                 genomic_sample_candidate_rel (sample_label, CandidateID)
             VALUES (
                 :sample_label,
-                (SELECT ID FROM candidate WHERE PSCID = :pscid)
+                (SELECT c.ID
+                 FROM candidate c
+                 LEFT JOIN candidate_identifier_types pt
+                     ON pt.Name = 'PSCID'
+                 LEFT JOIN candidate_identifiers pscid
+                     ON pscid.CandidateID = c.ID
+                     AND pscid.CandidateIdentifierTypeID
+                     = pt.CandidateIdentifierTypeID
+                 WHERE COALESCE(pscid.Value, '') = :pscid)
             )
             "
         );
@@ -464,11 +480,23 @@ class Genomicfile
         $DB = \NDB_Factory::singleton()->database();
 
         $CandID = $DB->pselectOne(
-            "SELECT CandID from candidate WHERE PSCID = :pscid",
+            "SELECT candid.Value
+            FROM candidate c
+            LEFT JOIN candidate_identifier_types pt
+                ON pt.Name = 'PSCID'
+            LEFT JOIN candidate_identifiers pscid
+                ON pscid.CandidateID = c.ID
+                AND pscid.CandidateIdentifierTypeID = pt.CandidateIdentifierTypeID
+            LEFT JOIN candidate_identifier_types ct
+                ON ct.Name = 'CandID'
+            LEFT JOIN candidate_identifiers candid
+                ON candid.CandidateID = c.ID
+                AND candid.CandidateIdentifierTypeID = ct.CandidateIdentifierTypeID
+            WHERE COALESCE(pscid.Value, '') = :pscid",
             ['pscid' => $pscid]
         );
 
-        return !empty($CandID);
+            return $CandID !== null && $CandID !== '';
     }
 
     /**

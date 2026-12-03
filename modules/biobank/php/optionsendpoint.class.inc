@@ -141,13 +141,23 @@ class OptionsEndpoint extends \NDB_Page implements RequestHandlerInterface
         // provide Candidate Objects.
         $query      = "
             SELECT
-                c.CandID as id,
-                PSCID as pscid,
-                Sex as sex,
+                candid.Value as id,
+                pscid.Value as pscid,
+                c.Sex as sex,
                 GROUP_CONCAT(DISTINCT DxEvolutionID) as diagnosisIds,
                 GROUP_CONCAT(DISTINCT s.ID) as sessionIds
             FROM
                 candidate c
+                LEFT JOIN candidate_identifier_types ct
+                  ON ct.Name = 'CandID'
+                LEFT JOIN candidate_identifiers candid
+                  ON candid.CandidateID = c.ID
+                  AND candid.CandidateIdentifierTypeID = ct.CandidateIdentifierTypeID
+                LEFT JOIN candidate_identifier_types pt
+                  ON pt.Name = 'PSCID'
+                LEFT JOIN candidate_identifiers pscid
+                  ON pscid.CandidateID = c.ID
+                  AND pscid.CandidateIdentifierTypeID = pt.CandidateIdentifierTypeID
                 LEFT JOIN session s
                   ON s.CandidateID=c.ID
                 LEFT JOIN candidate_diagnosis_evolution_rel cder
@@ -156,7 +166,7 @@ class OptionsEndpoint extends \NDB_Page implements RequestHandlerInterface
                 s.CenterID IN ($userCenters)
                 AND s.ProjectID IN ($userProjects)
             GROUP BY
-                CandID
+                c.ID, candid.Value, pscid.Value, c.Sex
         ";
         $candidates = $db->pselectWithIndexKey($query, [], 'id');
         foreach ($candidates as $id => $candidate) {

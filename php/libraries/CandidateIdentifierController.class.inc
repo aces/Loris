@@ -394,6 +394,67 @@ class CandidateIdentifierController
     }
 
     /**
+     * Validates an identifier value against its configured format.
+     *
+     * @param IdentifierType $identifierType Identifier type configuration
+     * @param string         $value          Identifier value
+     * @param string|null    $siteAlias      Candidate site alias
+     * @param string|null    $projectAlias   Candidate project alias
+     *
+     * @return bool Whether the identifier value matches its configured format
+     */
+    public function validateIdentifierValue(
+        IdentifierType $identifierType,
+        string $value,
+        ?string $siteAlias = null,
+        ?string $projectAlias = null
+    ): bool {
+        $pattern = \Candidate::structureToPCRE(
+            $identifierType->format,
+            $siteAlias,
+            $projectAlias
+        );
+
+        if (preg_match($pattern, $value) !== 1) {
+            return false;
+        }
+
+        if (preg_match(
+            '/^\{(SEQUENCE|RANDOM):(\d+)([^}]*)\}$/i',
+            $identifierType->format,
+            $generation
+        ) !== 1
+        ) {
+            return true;
+        }
+
+        $options = $generation[3];
+
+        if (preg_match('/(?:^|,)PADDING:/i', $options)
+            || preg_match(
+                '/(?:^|,)FORMAT:(alpha|alphanumeric)(?:,|$)/i',
+                $options
+            )
+        ) {
+            return true;
+        }
+
+        if (preg_match('/(?:^|,)MIN:(\d+)(?:,|$)/i', $options, $min)
+            && $value < $min[1]
+        ) {
+            return false;
+        }
+
+        if (preg_match('/(?:^|,)MAX:(\d+)(?:,|$)/i', $options, $max)
+            && $value > $max[1]
+        ) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
      * Validates a candidate identifier against its type format
      *
      * Resolves the candidate's site and project aliases so that identifier
@@ -414,13 +475,13 @@ class CandidateIdentifierController
             $candidateIdentifier->candidateID
         );
 
-        $pattern = \Candidate::structureToPCRE(
-            $candidateIdentifier->type->format,
+        if (!$this->validateIdentifierValue(
+            $candidateIdentifier->type,
+            $candidateIdentifier->value,
             $candidate['SiteAlias'],
             $candidate['ProjectAlias']
-        );
-
-        if (preg_match($pattern, $candidateIdentifier->value) !== 1) {
+        )
+        ) {
             $expected = \Candidate::structureToPattern(
                 $candidateIdentifier->type->format,
                 $candidate['SiteAlias'],

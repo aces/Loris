@@ -72,8 +72,8 @@ class CandidateIdentifierRowProvisioner extends
          */
         $sql = "
             SELECT
-                c.CandID,
-                c.PSCID,
+                candid.Value AS CandID,
+                pscid.Value AS PSCID,
                 cit.Name AS IdentifierType,
                 ci.Value AS IdentifierValue,
                 ci.DateAdded,
@@ -85,6 +85,18 @@ class CandidateIdentifierRowProvisioner extends
             FROM candidate_identifiers ci
                 JOIN candidate c
                     ON c.ID = ci.CandidateID
+                LEFT JOIN candidate_identifier_types ct
+                    ON ct.Name = 'CandID'
+                LEFT JOIN candidate_identifiers candid
+                    ON candid.CandidateID = c.ID
+                    AND candid.CandidateIdentifierTypeIDx
+                    = ct.CandidateIdentifierTypeID
+                LEFT JOIN candidate_identifier_types pt
+                    ON pt.Name = 'PSCID'
+                LEFT JOIN candidate_identifiers pscid
+                    ON pscid.CandidateID = c.ID
+                    AND pscid.CandidateIdentifierTypeID
+                    = pt.CandidateIdentifierTypeID
                 JOIN candidate_identifier_types cit
                     ON cit.CandidateIdentifierTypeID =
                         ci.CandidateIdentifierTypeID
@@ -106,7 +118,7 @@ class CandidateIdentifierRowProvisioner extends
                             AND citpr.ProjectID = c.RegistrationProjectID
                     )
                 )
-            ORDER BY c.PSCID ASC
+            ORDER BY pscid.Value ASC
         ";
 
         parent::__construct($this->loris, $sql, []);

@@ -12,7 +12,6 @@
  * @link     https://www.github.com/aces/Loris/
  */
 use PHPUnit\Framework\TestCase;
-use \LORIS\StudyEntities\Candidate\CandID;
 /**
  * Unit test for NDB_Config class
  *
@@ -237,9 +236,35 @@ class NDB_Factory_Test extends TestCase
     function testCandidate()
     {
         $mockdb = $this->getMockBuilder("\Database")->getMock();
+
+        $mockdb->method('isConnected')
+            ->willReturn(true);
+
+        $mockdb->method('pselectOne')
+            ->willReturn('1');
+
         $mockdb
             ->method('pselectRow')
-            ->willReturn(['DCCID'=>'300001', 'RegistrationProjectID' => 1]);
+            ->willReturnOnConsecutiveCalls(
+                [
+                    'CandidateIdentifierTypeID' => 1,
+                    'Name'                      => 'CandID',
+                    'Format'                    => '{NUMERIC:6}',
+                    'IsRequired'                => 1,
+                    'IsUnique'                  => 1,
+                    'AutoGenerate'              => 1,
+                    'AllowMultiple'             => 0,
+                    'permID'                    => null,
+                ],
+                [
+                    'ID'                    => 1,
+                    'CandID'                => '300001',
+                    'RegistrationProjectID' => 1,
+                ]
+            );
+
+        $mockdb->method('pselectCol')
+            ->willReturn([]);
 
         // Mock call for Candidate->select()
         $resultMock = $this->getMockBuilder('\LORIS\Database\Query')
@@ -267,7 +292,7 @@ class NDB_Factory_Test extends TestCase
 
         $this->_factory->setDatabase($mockdb);
 
-        $candID = new CandID("300001");
+        $candID = "300001";
         $this->assertEquals(
             Candidate::singleton($candID),
             $this->_factory->candidate($candID)

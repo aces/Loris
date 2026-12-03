@@ -5,8 +5,6 @@ namespace LORIS\dataquery\endpoints\queries\query\run;
 use \Psr\Http\Message\ServerRequestInterface;
 use \Psr\Http\Message\ResponseInterface;
 
-use LORIS\StudyEntities\Candidate\CandID;
-
 /**
  * Handles requests to queries under the /queries/{queryID}/run
  * endpoint of the dataquery module.
@@ -60,9 +58,13 @@ class Run extends \LORIS\Http\Endpoint
     {
         $db      = $this->loris->getDatabaseConnection();
         $candIDs = $db->pselectCol(
-            "SELECT c.CandID
+            "SELECT candid.Value AS CandID
                 FROM dataquery_run_results drr
-                JOIN candidate c on c.ID=drr.CandidateID
+                JOIN candidate_identifiers candid
+                    ON candid.CandidateID=drr.CandidateID
+                JOIN candidate_identifier_types ct
+                    ON ct.CandidateIdentifierTypeID=candid.CandidateIdentifierTypeID
+                    AND ct.Name='CandID'
                 WHERE drr.RunID=:rid",
             [
                 'rid' => $this->runID
@@ -71,12 +73,7 @@ class Run extends \LORIS\Http\Endpoint
         $candIDs = \iterator_to_array(
             \Candidate::filterInaccessibleCandIDs(
                 $this->loris,
-                array_map(
-                    function ($candID) {
-                        return new CandID(strval($candID));
-                    },
-                    $candIDs
-                ),
+                array_map('strval', $candIDs),
                 $user
             )
         );
@@ -87,9 +84,13 @@ class Run extends \LORIS\Http\Endpoint
             );
         }
         $results = $db->pselect(
-            "SELECT c.CandID, drr.RowData
+            "SELECT candid.Value AS CandID, drr.RowData
                 FROM dataquery_run_results drr
-                JOIN candidate c on c.ID=drr.CandidateID
+                JOIN candidate_identifiers candid
+                    ON candid.CandidateID=drr.CandidateID
+                JOIN candidate_identifier_types ct
+                    ON ct.CandidateIdentifierTypeID=candid.CandidateIdentifierTypeID
+                    AND ct.Name='CandID'
                 WHERE drr.RunID=:rid",
             [
                 'rid' => $this->runID

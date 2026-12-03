@@ -43,16 +43,21 @@ class IssueRowProvisioner extends \LORIS\Data\Provisioners\DBRowProvisioner
                i.status,
                i.priority,
                i.centerID AS centerId,
-               c.PSCID AS pscid,
+               pscid.Value AS pscid,
                s.Visit_label AS visitLabel,
                i.dateCreated,
                i.lastUpdate,
                s.ID AS sessionId,
-               c.CandID as dccid,
+               candid.Value AS dccid,
                w.userID AS userId
         FROM issues AS i
         LEFT JOIN modules m ON m.ID = i.module
-        LEFT JOIN candidate c ON (i.CandidateID=c.ID)
+        LEFT JOIN candidate_identifier_types ct ON ct.Name='CandID'
+        LEFT JOIN candidate_identifiers candid ON (candid.CandidateID=i.CandidateID
+            AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
+        LEFT JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+        LEFT JOIN candidate_identifiers pscid ON (pscid.CandidateID=i.CandidateID
+            AND pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID)
         LEFT JOIN session s ON i.sessionID = s.ID
         LEFT JOIN issues_watching w ON i.issueID = w.issueID AND w.userID = :username
         LEFT JOIN issues_comments ic ON i.issueID = ic.issueID

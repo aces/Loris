@@ -16,7 +16,6 @@ namespace LORIS\api\Endpoints\Candidate\Visit;
 use \Psr\Http\Message\ServerRequestInterface;
 use \Psr\Http\Message\ResponseInterface;
 use \LORIS\api\Endpoint;
-use \LORIS\StudyEntities\Candidate\CandID;
 
 
 /**
@@ -233,7 +232,7 @@ class Visit_0_0_4_Dev extends Endpoint implements \LORIS\Middleware\ETagCalculat
             );
         }
 
-        if (strval($data['CandID']) !== strval($this->_candidate->getCandID())) {
+        if (strval($data['CandID']) !== $this->_candidate->getCandID()) {
             return new \LORIS\Http\Response\JSON\BadRequest(
                 'The CandID field does not match this candidate'
             );
@@ -331,7 +330,7 @@ class Visit_0_0_4_Dev extends Endpoint implements \LORIS\Middleware\ETagCalculat
 
         try {
             \TimePoint::isValidVisitLabel(
-                new CandID($visitinfo['CandID']),
+                strval($visitinfo['CandID']),
                 $this->_project->getId(),
                 $cohortid,
                 $visitinfo['Visit']

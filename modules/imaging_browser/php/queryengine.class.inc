@@ -405,10 +405,20 @@ class QueryEngine extends \LORIS\Data\Query\SQLQueryEngine
 
         if ($item instanceof LocationDictionaryItem) {
             if ($field == 'url') {
+                $this->addTable(
+                    "LEFT JOIN candidate_identifier_types imaging_ct "
+                    . "ON imaging_ct.Name='CandID'"
+                );
+                $this->addTable(
+                    "LEFT JOIN candidate_identifiers imaging_candid "
+                    . "ON imaging_candid.CandidateID=c.ID "
+                    . "AND imaging_candid.CandidateIdentifierTypeID="
+                    . "imaging_ct.CandidateIdentifierTypeID"
+                );
                 return "(SELECT CONCAT(
                             \"$this->baseURL\",
                             \"/api/v0.0.3/candidates/\",
-                            c.CandID,
+                            imaging_candid.Value,
                             \"/\",
                             s.Visit_label,
                             \"/images/\",

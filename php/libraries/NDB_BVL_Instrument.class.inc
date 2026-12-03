@@ -4,7 +4,6 @@ use \Psr\Http\Message\ServerRequestInterface;
 use \Psr\Http\Server\RequestHandlerInterface;
 use \Psr\Http\Message\ResponseInterface;
 
-use \LORIS\StudyEntities\Candidate\CandID;
 use \LORIS\Data\Dictionary\DictionaryItem;
 
 /**
@@ -1114,9 +1113,13 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         $sessionID = $this->getSessionID();
 
         $project = $db->pselectOne(
-            "SELECT ProjectID FROM session s
-                 JOIN candidate c ON c.ID=s.CandidateID
-                 WHERE c.CandID=:cnd_id AND s.ID=:sid",
+            "SELECT s.ProjectID FROM session s
+                JOIN candidate_identifier_types ct ON ct.Name='CandID'
+                JOIN candidate_identifiers candid
+                    ON (candid.CandidateID=s.CandidateID
+                    AND candid.CandidateIdentifierTypeID
+                    =ct.CandidateIdentifierTypeID)
+                WHERE candid.Value=:cnd_id AND s.ID=:sid",
             [
                 'cnd_id' => $candID,
                 'sid'    => $sessionID,
@@ -2352,8 +2355,8 @@ abstract class NDB_BVL_Instrument extends NDB_Page
             $conditions   = ['tn.test_name=:tn'];
             $params['tn'] = $this->testName;
             if ($commentIDs !== null) {
-                $conditions[] = "CommentID IN
-			    (SELECT CommentID FROM load_comment_ids)";
+                $conditions[] = "flag.CommentID IN
+                    (SELECT CommentID FROM load_comment_ids)";
             }
             if ($condition !== null) {
                 $fname = substr(
@@ -2393,45 +2396,53 @@ abstract class NDB_BVL_Instrument extends NDB_Page
                     . ' ';
                 }
 
-                $conditions[] ="t.CommentID NOT LIKE 'DDE_%'";
+                $conditions[] = "flag.CommentID NOT LIKE 'DDE_%'";
             }
             $where = 'WHERE ' . join(' AND ', $conditions);
-            $query = "SELECT CandID,
-		    	SessionID,
-                        CommentID,
-                        session.Visit_label as VisitLabel,
-			flag.Administration,
-			flag.Data_entry as DataEntry,
-			flag.Validity,
-                        Data
-                    FROM flag
-                        JOIN session s ON (session.ID=flag.SessionID)
-                        JOIN candidate c ON c.ID=s.CandidateID
-                        JOIN instrument_data ON (flag.DataID=instrument_data.ID)
-			JOIN test_names tn ON (tn.ID=flag.TestID)
-			$where";
+            $query = "SELECT candid.Value AS CandID,
+                            flag.SessionID,
+                            flag.CommentID,
+                            s.Visit_label as VisitLabel,
+                            flag.Administration,
+                            flag.Data_entry,
+                            flag.Validity,
+                            Data
+                        FROM flag
+                            JOIN session s ON (s.ID=flag.SessionID)
+                            JOIN candidate_identifier_types ct ON ct.Name='CandID'
+                            JOIN candidate_identifiers candid
+                                ON (candid.CandidateID=s.CandidateID
+                                AND candid.CandidateIdentifierTypeID
+                                =ct.CandidateIdentifierTypeID)
+                            JOIN instrument_data ON (flag.DataID=instrument_data.ID)
+                            JOIN test_names tn ON (tn.ID=flag.TestID)
+                        $where";
             \Profiler::checkpoint("Running query (JSON data): " . $query);
             $jsondata = $db->pselect($query, $params);
             foreach ($jsondata as $row) {
-                    $newinst = clone $this;
+                $newinst = clone $this;
 
-                    $newinst->candID     = new CandID(strval($row['CandID']));
-                    $newinst->commentID  = $row['CommentID'];
-                    $newinst->visitLabel = $row['VisitLabel'];
-                    $newinst->sessionID  = new SessionID(
-                        strval($row['SessionID'])
-                    );
-                $newinst->flags          = new \InstrumentFlags(
+                $candID = strval($row['CandID']);
+                if (!\Candidate::validateCandID($candID)) {
+                    throw new \DomainException('The value is not valid');
+                }
+                $newinst->candID     = $candID;
+                $newinst->commentID  = $row['CommentID'];
+                $newinst->visitLabel = $row['VisitLabel'];
+                $newinst->sessionID  = new SessionID(
+                    strval($row['SessionID'])
+                );
+                $newinst->flags      = new \InstrumentFlags(
                     $row['Data_entry'],
                     $row['Administration'],
                     $row['Validity']
                 );
                 unset($row['Data_entry'], $row['Administration'], $row['Validity']);
-                    $newinst->instanceData = json_decode(
-                        $row['Data'] ?? '{}',
-                        true,
-                    ) ?? $this->defaultInstanceData();
-                    yield $newinst;
+                $newinst->instanceData = json_decode(
+                    $row['Data'] ?? '{}',
+                    true,
+                ) ?? $this->defaultInstanceData();
+                yield $newinst;
             }
             \Profiler::checkpoint("Finished query");
             return;
@@ -2488,30 +2499,38 @@ abstract class NDB_BVL_Instrument extends NDB_Page
             }
 
             $query = "SELECT
-                c.CandID as CandID,
+                candid.Value as CandID,
                 t.CommentID as CommentID,
                 s.Visit_label as VisitLabel,
                 f.Administration,
                 f.Data_entry,
                 f.Validity,
                 s.ID as SessionID, t.*
-                 FROM $this->table t
+                FROM $this->table t
                     JOIN flag f ON (t.CommentID=f.CommentID)
-		    JOIN test_names tn ON (tn.ID=f.TestID)
+                    JOIN test_names tn ON (tn.ID=f.TestID)
                     JOIN session s ON (f.SessionID=s.ID)
-                    JOIN candidate c ON (s.CandidateID=c.ID)
+                    JOIN candidate_identifier_types ct ON ct.Name='CandID'
+                    JOIN candidate_identifiers candid
+                        ON (candid.CandidateID=s.CandidateID
+                        AND candid.CandidateIdentifierTypeID
+                        =ct.CandidateIdentifierTypeID)
 
-		    $where";
+                    $where";
             \Profiler::checkpoint("Running query (table instrument): " . $query);
             $data = $db->pselect($query, $params);
             foreach ($data as $row) {
-                    $newinst = clone $this;
+                $newinst = clone $this;
 
-                $newinst->candID         = new CandID(strval($row['CandID']));
-                    $newinst->commentID  = $row['CommentID'];
-                    $newinst->visitLabel = $row['VisitLabel'];
-                    $newinst->sessionID  = new SessionID(strval($row['SessionID']));
-                    unset($row['CommentID'], $row['VisitLabel'], $row['SessionID']);
+                $candID = strval($row['CandID']);
+                if (!\Candidate::validateCandID($candID)) {
+                    throw new \DomainException('The value is not valid');
+                }
+                $newinst->candID     = $candID;
+                $newinst->commentID  = $row['CommentID'];
+                $newinst->visitLabel = $row['VisitLabel'];
+                $newinst->sessionID  = new SessionID(strval($row['SessionID']));
+                unset($row['CommentID'], $row['VisitLabel'], $row['SessionID']);
 
                 $newinst->flags = new \InstrumentFlags(
                     $row['Data_entry'],
@@ -2520,9 +2539,9 @@ abstract class NDB_BVL_Instrument extends NDB_Page
                 );
                 unset($row['Data_entry'], $row['Administration'], $row['Validity']);
 
-                    $newinst->instanceData = $row;
+                $newinst->instanceData = $row;
 
-                    yield $newinst;
+                yield $newinst;
             }
             \Profiler::checkpoint("Finished query");
             return;
@@ -2729,9 +2748,12 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         $CommentID = $this->getCommentID();
 
         $pscid = $db->pselectOne(
-            "SELECT c.PSCID FROM flag f
+            "SELECT COALESCE(pscid.Value, '') FROM flag f
             JOIN session s ON (f.SessionID=s.ID)
             JOIN candidate c ON c.ID=s.CandidateID
+            LEFT JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+            LEFT JOIN candidate_identifiers pscid ON (pscid.CandidateID=s.CandidateID
+                AND pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID)
             WHERE f.CommentID=:CID",
             ['CID' => $CommentID]
         );
@@ -2758,14 +2780,14 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         return $id;
     }
 
-    protected ?CandID $candID = null;
+    protected ?string $candID = null;
 
     /**
      * Get the candidate's CandID
      *
-     * @return ?CandID The candidate's CandID
+     * @return ?string The candidate's CandID
      */
-    function getCandID() : ?CandID
+    function getCandID() : ?string
     {
         if ($this->candID !== null) {
             return $this->candID;
@@ -2775,16 +2797,22 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         $CommentID = $this->getCommentID();
 
         $candIDVal = $db->pselectOne(
-            "SELECT c.CandID FROM flag f
+            "SELECT candid.Value FROM flag f
             JOIN session s ON (f.SessionID=s.ID)
-            JOIN candidate c ON c.ID=s.CandidateID
+            JOIN candidate_identifier_types ct ON ct.Name='CandID'
+            JOIN candidate_identifiers candid ON (candid.CandidateID=s.CandidateID
+                AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
             WHERE f.CommentID=:CID",
             ['CID' => $CommentID]
         );
         if ($candIDVal === null) {
             return null;
         }
-        $this->candID = new CandID(strval($candIDVal));
+        $candID = strval($candIDVal);
+        if (!\Candidate::validateCandID($candID)) {
+            throw new \DomainException('The value is not valid');
+        }
+        $this->candID = $candID;
         return $this->candID;
     }
 
@@ -2949,12 +2977,12 @@ abstract class NDB_BVL_Instrument extends NDB_Page
     /**
      * Function that displays the html the fetch feedback panel.
      *
-     * @param CandID    $candID    The candidate ID for the panel.
+     * @param string    $candID    The candidate ID for the panel.
      * @param SessionID $sessionID The session ID for the panel.
      *
      * @return string
      */
-    function getFeedbackPanel(CandID $candID, SessionID $sessionID): string
+    function getFeedbackPanel(string $candID, SessionID $sessionID): string
     {
 
         $commentID = $this->getCommentID();

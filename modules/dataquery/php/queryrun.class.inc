@@ -1,7 +1,6 @@
 <?php declare(strict_types=1);
 
 namespace LORIS\dataquery;
-use \LORIS\StudyEntities\Candidate\CandID;
 
 /**
  * A QueryRun represents a single run of a query in the Data Query
@@ -74,7 +73,7 @@ class QueryRun implements \LORIS\StudyEntities\AccessibleResource,
      *
      * @param \User $user The LORIS user to retrieve matching candidates for
      *
-     * @return CandID[]
+     * @return string[]
      */
     public function getCandidates($user) : array
     {

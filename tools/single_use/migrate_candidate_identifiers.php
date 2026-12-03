@@ -126,6 +126,17 @@ foreach ($identifierSettings as $name => $settings) {
     );
 
     if (!empty($existingID)) {
+        if ($name === 'ExternalID') {
+            $DB->update(
+                'candidate_identifier_types',
+                [
+                    'IsRequired' =>
+                        $config->getSetting('useExternalID') === 'true' ? 1 : 0,
+                ],
+                ['CandidateIdentifierTypeID' => $existingID]
+            );
+        }
+
         echo "Skipping existing identifier type: $name\n";
         continue;
     }
@@ -137,7 +148,9 @@ foreach ($identifierSettings as $name => $settings) {
         [
             'Name'          => $name,
             'Format'        => $format,
-            'IsRequired'    => $name === 'PSCID' ? 1 : 0,
+            'IsRequired'    => $name === 'PSCID'
+                || ($name === 'ExternalID'
+                    && $config->getSetting('useExternalID') === 'true') ? 1 : 0,
             'IsUnique'      => 1,
             'AutoGenerate'  => $settings['generation'] === 'user' ? 0 : 1,
             'AllowMultiple' => 0,

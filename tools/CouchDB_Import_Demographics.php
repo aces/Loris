@@ -173,8 +173,8 @@ class CouchDBDemographicsImporter
         $fieldsInQuery = "SELECT c.Date_registered,
                                 c.DoB,
                                 c.DoD,
-                                c.CandID,
-                                c.PSCID,
+                                candid.Value AS CandID,
+                                pscid.Value AS PSCID,
                                 s.Visit_label,
                                 s.CohortID,
                                 p.Alias as Site,
@@ -199,6 +199,12 @@ class CouchDBDemographicsImporter
 
         $tablesToJoin = " FROM session s
                             JOIN candidate c ON (c.ID = s.CandidateID)
+                            LEFT JOIN candidate_identifier_types ct ON ct.Name='CandID'
+                            LEFT JOIN candidate_identifiers candid ON (candid.CandidateID=c.ID
+                                AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
+                            LEFT JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+                            LEFT JOIN candidate_identifiers pscid ON (pscid.CandidateID=c.ID
+                                AND pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID)
                             LEFT JOIN psc p ON (p.CenterID=s.CenterID)
                             LEFT JOIN Project pr ON
                                 (pr.ProjectID=c.RegistrationProjectID)
@@ -222,8 +228,8 @@ class CouchDBDemographicsImporter
 
         $groupBy = " GROUP BY s.ID,
                         c.DoB,
-                        c.CandID,
-                        c.PSCID,
+                        candid.Value,
+                        pscid.Value,
                         s.Visit_label,
                         s.CohortID,
                         Site,
@@ -268,7 +274,7 @@ class CouchDBDemographicsImporter
                 $fieldsInQuery .= $consentFields;
                 $tablesToJoin  .= "
                                 LEFT JOIN candidate_consent_rel $cField
-                                ON ($cField.CandidateID=c.CandID)
+                                ON ($cField.CandidateID=c.ID)
                                 AND $cField.ConsentID=(SELECT ConsentID
                                 FROM consent
                                 WHERE Name='" . $consentName . "') ";
@@ -291,23 +297,21 @@ class CouchDBDemographicsImporter
                 $latestProjDx.Diagnosis AS $latestProjDx";
             $tablesToJoin  .= "
                 LEFT JOIN (
-                    SELECT c.CandID, Diagnosis
+                    SELECT cde.CandidateID, Diagnosis
                     FROM candidate_diagnosis_evolution_rel cde
                     JOIN diagnosis_evolution de USING (DxEvolutionID)
-                    JOIN candidate c ON c.ID=cde.CandidateID
                     JOIN (
-                        SELECT c.CandID, MAX(OrderNumber) AS OrderNumber
+                        SELECT cde2.CandidateID, MAX(OrderNumber) AS OrderNumber
                         FROM diagnosis_evolution de2
                         JOIN candidate_diagnosis_evolution_rel cde2
                         USING (DxEvolutionID)
-                        JOIN candidate c ON c.ID=cde2.CandidateID
                         WHERE de2.ProjectID=$projectID
-                        GROUP BY CandID
+                        GROUP BY cde2.CandidateID
                         ) AS maxOrderNumber ON (
                             maxOrderNumber.CandidateID=cde.CandidateID
                             AND maxOrderNumber.OrderNumber=de.OrderNumber
                         )
-                    WHERE ProjectID=$projectID
+                    WHERE de.ProjectID=$projectID
                 ) AS $latestProjDx ON ($latestProjDx.CandidateID=c.ID)";
             $groupBy       .= ", $latestProjDx.Diagnosis";
         }
@@ -431,8 +435,12 @@ class CouchDBDemographicsImporter
             }
             if ($config_setting->getSetting("useFamilyID") === "true") {
                 $familyID = $this->SQLDB->pselectOne(
-                    "SELECT FamilyID FROM family
-                                                          WHERE CandID=:cid",
+                    "SELECT f.FamilyID
+                    FROM family f
+                    JOIN candidate_identifier_types ct ON ct.Name='CandID'
+                    JOIN candidate_identifiers candid ON (candid.CandidateID=f.CandidateID
+                        AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
+                    WHERE candid.Value=:cid",
                     ['cid' => $demographics['CandID']]
                 );
                 if (!empty($familyID)) {
@@ -442,10 +450,13 @@ class CouchDBDemographicsImporter
                     ];
                     $demographics['FamilyID']     = $familyID;
                     $familyFields = $this->SQLDB->pselect(
-                        "SELECT candID as Family_ID,
-                                    Relationship_type as Relationship_to_candidate
-                                    FROM family
-                                    WHERE FamilyID=:fid AND CandID<>:cid",
+                        "SELECT candid.Value AS Family_ID,
+                            f.Relationship_type AS Relationship_to_candidate
+                        FROM family f
+                        JOIN candidate_identifier_types ct ON ct.Name='CandID'
+                        JOIN candidate_identifiers candid ON (candid.CandidateID=f.CandidateID
+                            AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
+                        WHERE f.FamilyID=:fid AND candid.Value<>:cid",
                         [
                             'fid' => $familyID,
                             'cid' => $demographics['CandID'],

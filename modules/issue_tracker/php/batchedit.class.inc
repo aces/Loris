@@ -181,10 +181,14 @@ class BatchEdit extends \NDB_Page implements ETagCalculator
          */
         $issues = iterator_to_array(
             $db->pselect(
-                "SELECT i.*, c.PSCID, s.Visit_label AS visitLabel
+                "SELECT i.*, pscid.Value AS PSCID, s.Visit_label AS visitLabel
                  FROM issues AS i
-                 LEFT JOIN candidate c ON i.CandidateID = c.ID
-                 LEFT JOIN session s ON i.sessionID = s.ID
+                 LEFT JOIN candidate_identifier_types pt ON pt.Name = 'PSCID'
+                    LEFT JOIN candidate_identifiers pscid
+                        ON (pscid.CandidateID=i.CandidateID
+                        AND pscid.CandidateIdentifierTypeID
+                        =pt.CandidateIdentifierTypeID)
+                 LEFT JOIN session s ON i.SessionID = s.ID
                  ORDER BY i.issueID DESC",
                 []
             )

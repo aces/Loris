@@ -25,7 +25,7 @@ class ProtocolViolationProvisioner extends \LORIS\Data\Provisioners\DBRowProvisi
         parent::__construct(
             $loris,
             "SELECT
-                c.CandID,
+                candid.Value AS CandID,
                 mpv.PSCID,
                 mpv.time_run,
                 mpv.series_description,
@@ -53,8 +53,9 @@ class ProtocolViolationProvisioner extends \LORIS\Data\Provisioners\DBRowProvisi
                  (mpg.MriProtocolGroupID=mpv.MriProtocolGroupID)
                 LEFT JOIN tarchive ON
                  (mpv.PatientName = tarchive.PatientName)
-                JOIN candidate c ON
-                 (mpv.CandidateID=c.ID)
+                JOIN candidate_identifier_types ct ON ct.Name='CandID'
+                JOIN candidate_identifiers candid ON (candid.CandidateID=mpv.CandidateID
+                    AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
             WHERE SeriesUID=:sid",
             ['sid' => $seriesUID]
         );

@@ -118,10 +118,9 @@ class Module extends \Module
                         COUNT(DISTINCT ic.issueCommentID) as comments
                 FROM issues i
                     LEFT JOIN issues_comments ic ON (i.issueID=ic.issueID)
-                    JOIN candidate c ON c.ID=i.CandidateID
-                WHERE status != 'closed' AND c.CandID=:cid
+                WHERE status != 'closed' AND i.CandidateID=:cid
                 GROUP BY i.issueID, i.Title",
-                [ 'cid' => $candidate->getCandID() ],
+                [ 'cid' => $candidate->getID() ],
             );
             if (count($issues) === 0) {
                 return [];

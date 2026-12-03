@@ -1,6 +1,5 @@
 <?php declare(strict_types=1);
 
-use LORIS\StudyEntities\Candidate\CandID;
 /**
  * A CandidateData object is a DTO (data transfer object) to
  * store a representation of data associated with a Candidate
@@ -26,7 +25,7 @@ use LORIS\StudyEntities\Candidate\CandID;
  */
 class CandidateData
 {
-    public CandID $CandID;
+    public string $CandID;
     public \ProjectID $registrationProjectID;
     public \CenterID $registrationCenterID;
 
@@ -35,14 +34,14 @@ class CandidateData
     /**
      * Construct a CandidateData object
      *
-     * @param ?CandID      $candID                The CandID for this candidate
+     * @param ?string      $candID                The CandID for this candidate
      * @param ?\ProjectID  $registrationProjectID The RegistrationProjectID
      * @param ?\CenterID   $registrationCenterID  The RegistrationCenterID
      * @param ?TimePoint[] $timepoints            TimePoint objects for each
      *                                            visit of the candidate
      */
     public function __construct(
-        ?CandID $candID=null,
+        ?string $candID=null,
         ?\ProjectID $registrationProjectID=null,
         ?\CenterID $registrationCenterID=null,
         ?array $timepoints=null,
