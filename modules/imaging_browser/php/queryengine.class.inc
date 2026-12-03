@@ -172,6 +172,11 @@ class QueryEngine extends \LORIS\Data\Query\SQLQueryEngine
     protected $baseURL;
 
     /**
+     * Cache of a scan type's visits for getVisitList
+     */
+    private array $visitcache = [];
+
+    /**
      * {@inheritDoc}
      *
      * @param \LORIS\LorisInstance $loris The LORIS instance being queried
@@ -339,6 +344,12 @@ class QueryEngine extends \LORIS\Data\Query\SQLQueryEngine
         }
 
         if ($item instanceof ImagingDictionaryItem) {
+            // All fields of a scan type have the same visit list, so cache
+            // the results to ensure it's only queried once per scan type.
+            $modality = $item->getModality();
+            if (isset($this->visitcache[$modality])) {
+                return $this->visitcache[$modality];
+            }
             $DB     = \NDB_Factory::singleton()->database();
             $visits = $DB->pselectCol(
                 "SELECT DISTINCT s.Visit_label
@@ -352,8 +363,9 @@ class QueryEngine extends \LORIS\Data\Query\SQLQueryEngine
                     mst.MriScanTypeName=:scantype AND
                     c.Entity_Type='Human'
                 ORDER BY s.Visit_label",
-                ['scantype' => $item->getModality()],
+                ['scantype' => $modality],
             );
+            $this->visitcache[$modality] = $visits;
             return $visits;
         }
 
