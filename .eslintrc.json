@@ -87,7 +87,7 @@
     "react/no-deprecated": "off",
     "react/no-direct-mutation-state": "off",
     "react/no-find-dom-node": "error",
-    "react/no-string-refs": "off",
+    "react/no-string-refs": "error",
     "react/no-unescaped-entities": "off",
     "react/no-unknown-property": "error",
     "react/prop-types": "error",

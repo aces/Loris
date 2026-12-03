@@ -211,7 +211,6 @@ class CandidateInfo extends Component {
               options={selectOptions}
               value={value}
               onUserInput={this.setFormData}
-              ref={name}
               disabled={disabled}
               required={required}
               key={key2}
@@ -225,7 +224,6 @@ class CandidateInfo extends Component {
               name={name}
               value={value}
               onUserInput={this.setFormData}
-              ref={name}
               disabled={disabled}
               required={required}
               key={key2}
@@ -239,7 +237,6 @@ class CandidateInfo extends Component {
               name={name}
               value={value}
               onUserInput={this.setFormData}
-              ref={name}
               disabled={disabled}
               required={required}
               key={key2}
@@ -253,7 +250,6 @@ class CandidateInfo extends Component {
               name={name}
               value={value}
               onUserInput={this.setFormData}
-              ref={name}
               disabled={disabled}
               required={required}
               key={key2}

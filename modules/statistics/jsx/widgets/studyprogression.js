@@ -106,7 +106,7 @@ const StudyProgression = ({
   });
 
   /**
-   * useEffect - modified to run when data updates.
+   * useEffect - sets up the charts when data updates.
    */
   useEffect(() => {
     if (json && Object.keys(json).length !== 0) {

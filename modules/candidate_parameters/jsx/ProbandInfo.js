@@ -268,7 +268,6 @@ class ProbandInfo extends Component {
               options={selectOptions}
               value={value}
               onUserInput={this.setFormData}
-              ref={name}
               disabled={disabled}
               key={key2}
             />
@@ -282,7 +281,6 @@ class ProbandInfo extends Component {
               name={name}
               value={value}
               onUserInput={this.setFormData}
-              ref={name}
               disabled={disabled}
               key={key2}
             />
@@ -295,7 +293,6 @@ class ProbandInfo extends Component {
               name={name}
               value={value}
               onUserInput={this.setFormData}
-              ref={name}
               disabled={disabled}
               key={key2}
             />
