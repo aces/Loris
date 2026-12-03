@@ -614,12 +614,14 @@ class ViewDataTabPane extends Component {
     }
     const queryTable = this.state.runQueryClicked ? (
       <DataTable
-        Headers={this.props.RowHeaders}
-        RowNumLabel='Identifiers'
-        Data={this.props.Data}
+        fields={(this.props.RowHeaders ?? []).map((header) => ({
+          label: header,
+          show: true,
+        }))}
+        rowNumLabel='Identifiers'
+        data={this.props.Data ?? []}
         getFormattedCell={this.formatColumn}
         RowNameMap={this.props.RowInfo}
-        DisableFilter={true}
       />
     ) : (
       <>
