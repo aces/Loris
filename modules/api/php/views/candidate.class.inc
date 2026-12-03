@@ -48,7 +48,7 @@ class Candidate
     public function toArray(): array
     {
         $meta = [
-            'CandID'  => $this->_candidate->getCandID(),
+            'CandID'  => $this->_candidate->getCandID()->value,
             'Project' => $this->_candidate->getProjectTitle(),
             'PSCID'   => $this->_candidate->getPSCID(),
             'Site'    => $this->_candidate->getCandidateSite(),

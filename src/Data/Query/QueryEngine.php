@@ -2,9 +2,9 @@
 
 namespace LORIS\Data\Query;
 
-use \LORIS\StudyEntities\Candidate\CandID;
 use \LORIS\Data\Dictionary\DictionaryItem;
 use \LORIS\Data\DataInstance;
+use LORIS\StudyEntities\Candidate\CandidateIdentifier;
 
 /**
  * A QueryEngine is an entity which represents a set of data and
@@ -33,6 +33,8 @@ interface QueryEngine
      *
      * If visitlist is provided, session scoped variables will match
      * if the criteria is met for at least one of those visit labels.
+     *
+     * @return iterable<CandidateIdentifier>
      */
     public function getCandidateMatches(
         QueryTerm $criteria,
@@ -48,9 +50,9 @@ interface QueryEngine
      *
      * If visits is declared, only include data for those visits labels.
      *
-     * @param DictionaryItem[] $items Data points to retrieve
-     * @param CandID[] $candidates    Candidates to retrieve data for
-     * @param ?string[] $visits       Visit labels to restrict data to
+     * @param DictionaryItem[]        $items      Data points to retrieve
+     * @param CandidateIdentifier[]   $candidates Candidates to retrieve data for
+     * @param ?string[]               $visits     Visit labels to restrict data to
      *
      * @return iterable<string, DataInstance>
      */

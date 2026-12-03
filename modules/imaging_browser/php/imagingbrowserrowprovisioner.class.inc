@@ -189,8 +189,8 @@ class ImagingBrowserRowProvisioner extends \LORIS\Data\Provisioners\DBRowProvisi
             $loris,
             "SELECT
               p.Name as Site,
-              c.PSCID as PSCID,
-              c.CandID as DCCID,
+              pscid.Value as PSCID,
+              candid.Value as DCCID,
               Project.Name as project,
               s.Visit_label as visitLabel,
               $PendingFailSubquery as Visit_QC_Status,
@@ -209,6 +209,14 @@ class ImagingBrowserRowProvisioner extends \LORIS\Data\Provisioners\DBRowProvisi
             FROM psc AS p
               JOIN session s ON (s.CenterID=p.CenterID)
               JOIN candidate c ON (c.ID=s.CandidateID)
+              LEFT JOIN candidate_identifier_types ct ON ct.Name='CandID'
+              LEFT JOIN candidate_identifiers candid
+                  ON candid.CandidateID=c.ID
+                  AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID
+              LEFT JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+              LEFT JOIN candidate_identifiers pscid
+                  ON pscid.CandidateID=c.ID
+                  AND pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID
               LEFT JOIN Project ON (s.ProjectID=Project.ProjectID)
               JOIN files f ON (f.SessionID=s.ID)
               LEFT JOIN files_qcstatus fqc ON (fqc.FileID=f.FileID)
@@ -219,7 +227,7 @@ class ImagingBrowserRowProvisioner extends \LORIS\Data\Provisioners\DBRowProvisi
               s.Active = 'Y' AND
               f.FileType IN ('mnc', 'nii')
             GROUP BY s.ID
-            ORDER BY c.PSCID, s.Visit_label
+            ORDER BY pscid.Value, s.Visit_label
             ",
             []
         );

@@ -146,7 +146,7 @@ class Qc extends Endpoint implements \LORIS\Middleware\ETagCalculator
         $data = json_decode((string) $request->getBody(), true);
 
         $inputcandid = $data['Meta']['CandID'] ?? null;
-        if ($inputcandid != $this->_visit->getCandID()) {
+        if ($inputcandid != $this->_visit->getCandID()->value) {
             return new \LORIS\Http\Response\JSON\BadRequest(
                 'Candidate from URL does not match JSON metadata.'
             );

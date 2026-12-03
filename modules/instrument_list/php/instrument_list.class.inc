@@ -22,8 +22,7 @@ namespace LORIS\instrument_list;
 use \Psr\Http\Message\ServerRequestInterface;
 use \Psr\Http\Server\RequestHandlerInterface;
 use \Psr\Http\Message\ResponseInterface;
-
-use \LORIS\StudyEntities\Candidate\CandID;
+use LORIS\StudyEntities\Candidate\CandidateIdentifier;
 
 /**
  * Instrument_List
@@ -188,10 +187,10 @@ class Instrument_List extends \NDB_Menu_Filter
 
         // set template data
         $this->tpl_data['candidate'] = $this->candidate;
-        $this->tpl_data['candID']    = $this->candidate->getCandID();
+        $this->tpl_data['candID']    = $this->candidate->getCandID()->value;
         $this->tpl_data['sessionID'] = $this->timePoint->getSessionID();
         $this->tpl_data['stage']     = \Utility::getStageUsingCandID(
-            new CandID(strval($this->tpl_data['candID']))
+            $this->candidate->getCandID()
         );
 
         // get behavioural battery for this visit (time point)
@@ -360,13 +359,15 @@ class Instrument_List extends \NDB_Menu_Filter
      * Used by the NDB_caller class when loading a page.
      * Call the display function of the appropriate modules feedback panel.
      *
-     * @param CandID      $candID    the value of candID
-     * @param ?\SessionID $sessionID the value of sessionID
+     * @param CandidateIdentifier $candID    the value of candID
+     * @param ?\SessionID         $sessionID the value of sessionID
      *
      * @return string
      */
-    function getFeedbackPanel(CandID $candID, ?\SessionID $sessionID): string
-    {
+    function getFeedbackPanel(
+        CandidateIdentifier $candID,
+        ?\SessionID $sessionID
+    ): string {
         $feedbackPanel = new \BVL_Feedback_Panel(
             $candID,
             $sessionID,
@@ -402,7 +403,7 @@ class Instrument_List extends \NDB_Menu_Filter
      */
     public function getBreadcrumbs(): \LORIS\BreadcrumbTrail
     {
-        $candid     = $this->candidate->getCandID();
+        $candid     = $this->candidate->getCandID()->value;
         $pscid      = $this->candidate->getPSCID();
         $sessionid  = $this->timePoint->getSessionID();
         $visitlabel = $this->timePoint->getVisitLabel();
@@ -439,9 +440,9 @@ class Instrument_List extends \NDB_Menu_Filter
         $gets      = $request->getQueryParams();
         $attribute = $request->getAttribute("CandID");
         if ($attribute !== null) {
-            $candidate = \Candidate::singleton(new CandID($attribute));
+            $candidate = \Candidate::singleton($attribute);
         } else {
-            $candidate = \Candidate::singleton(new CandID($gets['candID']));
+            $candidate = \Candidate::singleton($gets['candID']);
         }
 
         $attribute = $request->getAttribute("timePoint");

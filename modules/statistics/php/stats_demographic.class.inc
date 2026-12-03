@@ -343,7 +343,7 @@ class Stats_Demographic extends \NDB_Form
         **/
         $result = $db->pselect(
             "SELECT s.cohortid as rowid,
-                          count(DISTINCT(c.PSCID)) as val
+                          count(DISTINCT(c.ID)) as val
                       FROM candidate as c
                           LEFT JOIN session s ON (s.CandidateID=c.ID)
                       WHERE c.RegistrationCenterID <> '1'
@@ -371,7 +371,7 @@ class Stats_Demographic extends \NDB_Form
         //PARTICIPANT STATUS ACTIVE
         $result = $db->pselect(
             "SELECT s.cohortid as rowid,
-                          count(DISTINCT(c.PSCID)) as val
+                          count(DISTINCT(c.ID)) as val
                       FROM candidate as c
                           LEFT JOIN participant_status ps ON (ps.CandidateID=c.ID)
                           LEFT JOIN participant_status_options pso
@@ -404,7 +404,7 @@ class Stats_Demographic extends \NDB_Form
         //PARTICIPANT STATUS INACTIVE
         $result = $db->pselect(
             "SELECT s.cohortid as rowid,
-                          count(DISTINCT(c.PSCID)) as val
+                          count(DISTINCT(c.ID)) as val
                       FROM candidate as c
                           LEFT JOIN participant_status ps ON (ps.CandidateID=c.ID)
                           LEFT JOIN participant_status_options pso
@@ -432,7 +432,7 @@ class Stats_Demographic extends \NDB_Form
         //MALE
         $result = $db->pselect(
             "SELECT s.cohortid as rowid,
-                          count(DISTINCT(c.PSCID)) as val
+                          count(DISTINCT(c.ID)) as val
                       FROM candidate as c
                       	  LEFT JOIN participant_status ps ON (ps.CandidateID=c.ID)
                           LEFT JOIN session s ON (s.CandidateID=c.ID)
@@ -465,7 +465,7 @@ class Stats_Demographic extends \NDB_Form
         //FEMALE
         $result = $db->pselect(
             "SELECT s.cohortid as rowid,
-                          count(DISTINCT(c.PSCID)) as val
+                          count(DISTINCT(c.ID)) as val
                       FROM candidate as c
                       	  LEFT JOIN participant_status ps ON (ps.CandidateID=c.ID)
                           LEFT JOIN session s ON (s.CandidateID=c.ID)
@@ -500,7 +500,7 @@ class Stats_Demographic extends \NDB_Form
             $db->pselect(
                 "SELECT rowid, AVG(DATEDIFF(dr,dob)) as age
               FROM
-              (SELECT DISTINCT c.CandID, s.cohortid as rowid,
+              (SELECT DISTINCT c.ID, s.cohortid as rowid,
                           c.Date_registered as dr,c.DoB as dob
                       FROM candidate as c
                       	  LEFT JOIN participant_status ps ON (ps.CandidateID=c.ID)

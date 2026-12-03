@@ -18,7 +18,6 @@
 namespace LORIS\candidate_list;
 use \Psr\Http\Message\ServerRequestInterface;
 use \Psr\Http\Message\ResponseInterface;
-use \LORIS\StudyEntities\Candidate\CandID;
 
 /**
  * Implements the ValidateIDs endpoint
@@ -92,7 +91,7 @@ class ValidateIDs extends \NDB_Page
             // even if the CandID doesn't exist or match, the validateids
             // endpoint still exists and has a valid response.
             $exists = \Candidate::candidateExists(
-                new CandID($gets['CandID']),
+                $gets['CandID'],
                 $gets['PSCID']
             ) ? "1" : "0";
         } catch (\Exception $e) {

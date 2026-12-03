@@ -13,10 +13,9 @@
  * @license  Loris license
  * @link     https://github.com/aces/Loris-Trunk
  */
-use \LORIS\StudyEntities\Candidate\CandID;
 
 $user      = \NDB_Factory::singleton()->user();
-$candID    = new CandID($_GET['candID']);
+$candID    = $_GET['candID'];
 $candidate = \Candidate::singleton($candID);
 
 if (!$user->hasPermission('access_all_profiles')
@@ -76,7 +75,8 @@ default:
  */
 function getCandInfoFields()
 {
-    $candID = new CandID($_GET['candID']);
+    $candID      = $_GET['candID'];
+    $candidateID = \Candidate::singleton($candID)->getID();
 
     $db = \NDB_Factory::singleton()->database();
 
@@ -91,29 +91,34 @@ function getCandInfoFields()
     }
 
     $candidateInfo = $db->pselectRow(
-        'SELECT c.PSCID, p.Name AS RegistrationProject,
+        'SELECT ci.Value AS PSCID, p.Name AS RegistrationProject,
             ch.title AS RegistrationCohort
         FROM candidate c
+        LEFT JOIN candidate_identifier_types cit
+            ON cit.Name = "PSCID"
+        LEFT JOIN candidate_identifiers ci
+            ON ci.CandidateID = c.ID
+            AND ci.CandidateIdentifierTypeID = cit.CandidateIdentifierTypeID
         LEFT JOIN Project p ON p.ProjectID=c.RegistrationProjectID
         LEFT JOIN cohort ch ON ch.CohortID=c.RegistrationCohortID
-        WHERE c.CandID=:candid',
-        ['candid' => $candID]
+        WHERE c.ID=:candid',
+        ['candid' => $candidateID]
     );
     assert($candidateInfo !== null);
 
     $flag = $db->pselectOne(
-        'SELECT flagged_caveatemptor FROM candidate WHERE CandID = :candid',
-        ['candid' => $candID]
+        'SELECT flagged_caveatemptor FROM candidate WHERE ID = :candid',
+        ['candid' => $candidateID]
     );
 
     $reason = $db->pselectOne(
-        'SELECT flagged_reason FROM candidate WHERE CandID = :candid',
-        ['candid' => $candID]
+        'SELECT flagged_reason FROM candidate WHERE ID = :candid',
+        ['candid' => $candidateID]
     );
 
     $other = $db->pselectOne(
-        'SELECT flagged_other FROM candidate WHERE CandID = :candid',
-        ['candid' => $candID]
+        'SELECT flagged_other FROM candidate WHERE ID = :candid',
+        ['candid' => $candidateID]
     );
 
     $extra_parameters = iterator_to_array(
@@ -126,9 +131,9 @@ function getCandInfoFields()
             JOIN parameter_candidate_rules pcr USING (ParameterTypeID)
             JOIN candidate c ON c.RegistrationProjectID = pcr.ProjectID
             WHERE ptc.Name='Candidate Parameters'
-            AND c.CandID = :candid
+            AND c.ID = :candid
             ORDER BY pt.ParameterTypeID, pt.name ASC",
-            ['candid' => $candID]
+            ['candid' => $candidateID]
         )
     );
 
@@ -136,8 +141,8 @@ function getCandInfoFields()
         "SELECT CONCAT('PTID', ParameterTypeID) AS ParameterTypeID, Value
         FROM parameter_candidate pc
         JOIN candidate c ON c.ID=pc.CandidateID
-        WHERE c.CandID=:cid",
-        ['cid' => $candID]
+        WHERE c.ID=:cid",
+        ['cid' => $candidateID]
     );
 
     $parameter_values = [];
@@ -147,7 +152,7 @@ function getCandInfoFields()
 
     $result = [
         'pscid'                => $candidateInfo['PSCID'],
-        'candID'               => $candID->__toString(),
+        'candID'               => $candID,
         'registrationProject'  => dgettext(
             'Project',
             $candidateInfo['RegistrationProject'] ?? ''
@@ -176,24 +181,32 @@ function getCandInfoFields()
  */
 function getProbandInfoFields()
 {
-    $candID = new CandID($_GET['candID']);
+    $candID      = $_GET['candID'];
+    $candidateID = \Candidate::singleton($candID)->getID();
 
     $db = \NDB_Factory::singleton()->database();
 
     // get pscid
     $pscid = $db->pselectOne(
-        'SELECT PSCID FROM candidate WHERE CandID = :candid',
-        ['candid' => $candID]
+        "SELECT COALESCE(ci.Value, '')
+         FROM candidate c
+         LEFT JOIN candidate_identifier_types cit
+             ON cit.Name = 'PSCID'
+         LEFT JOIN candidate_identifiers ci
+             ON ci.CandidateID = c.ID
+             AND ci.CandidateIdentifierTypeID = cit.CandidateIdentifierTypeID
+         WHERE c.ID = :candid",
+        ['candid' => $candidateID]
     );
 
     $sex = $db->pselectOne(
-        'SELECT ProbandSex FROM candidate WHERE CandID = :candid',
-        ['candid' => $candID]
+        'SELECT ProbandSex FROM candidate WHERE ID = :candid',
+        ['candid' => $candidateID]
     );
 
     $dob = $db->pselectOne(
-        'SELECT ProbandDoB FROM candidate WHERE CandID = :candid',
-        ['candid' => $candID]
+        'SELECT ProbandDoB FROM candidate WHERE ID = :candid',
+        ['candid' => $candidateID]
     );
 
     $extra_parameters = $db->pselect(
@@ -211,8 +224,8 @@ function getProbandInfoFields()
         "SELECT CONCAT('PTID', ParameterTypeID) AS ParameterTypeID, Value
         FROM parameter_candidate pc
         JOIN candidate c ON c.ID=pc.CandidateID
-        WHERE c.CandID=:cid",
-        ['cid' => $candID]
+        WHERE c.ID=:cid",
+        ['cid' => $candidateID]
     );
 
     $parameter_values = [];
@@ -223,8 +236,8 @@ function getProbandInfoFields()
     // Calculate age difference
     $ageDifference = "Could not calculate age";
     $candidateDOB  = $db->pselectOne(
-        "SELECT DoB FROM candidate WHERE CandID=:CandidateID",
-        ['CandidateID' => $candID]
+        "SELECT DoB FROM candidate WHERE ID=:CandidateID",
+        ['CandidateID' => $candidateID]
     );
     if (!empty($candidateDOB) && !empty($dob)) {
         $age = \Utility::calculateAge($dob, $candidateDOB);
@@ -238,7 +251,7 @@ function getProbandInfoFields()
 
     $result = [
         'pscid'            => $pscid,
-        'candID'           => $candID->__toString(),
+        'candID'           => $candID,
         'ProbandSex'       => $sex,
         'ProbandDoB'       => $dob,
         'ageDifference'    => $ageDifference,
@@ -259,33 +272,51 @@ function getProbandInfoFields()
  */
 function getFamilyInfoFields()
 {
-    $candID = new CandID($_GET['candID']);
+    $candID      = $_GET['candID'];
+    $candidateID = \Candidate::singleton($candID)->getID();
 
     $db = \NDB_Factory::singleton()->database();
 
     // get pscid
     $pscid = $db->pselectOne(
-        'SELECT PSCID FROM candidate WHERE CandID = :candid',
-        ['candid' => $candID]
+        "SELECT COALESCE(ci.Value, '')
+         FROM candidate c
+         LEFT JOIN candidate_identifier_types cit
+             ON cit.Name = 'PSCID'
+         LEFT JOIN candidate_identifiers ci
+             ON ci.CandidateID = c.ID
+             AND ci.CandidateIdentifierTypeID = cit.CandidateIdentifierTypeID
+         WHERE c.ID = :candid",
+        ['candid' => $candidateID]
     );
 
     $candidatesList = iterator_to_array(
         $db->pselect(
-            "SELECT CandID FROM candidate ORDER BY CandID",
+            "SELECT ci.Value AS CandID
+             FROM candidate c
+             JOIN candidate_identifiers ci ON ci.CandidateID = c.ID
+             JOIN candidate_identifier_types cit
+                 ON cit.CandidateIdentifierTypeID = ci.CandidateIdentifierTypeID
+             WHERE cit.Name = 'CandID'
+             ORDER BY CAST(ci.Value AS UNSIGNED)",
             []
         )
     );
 
     $siblingsList = iterator_to_array(
         $db->pselect(
-            "SELECT c1.CandID
+            "SELECT ci.Value AS CandID
                 FROM family f1
                 JOIN family f2 ON f1.FamilyID=f2.FamilyID
                 JOIN candidate c1 ON f1.CandidateID=c1.ID
                 JOIN candidate c2 ON f2.CandidateID=c2.ID
-                WHERE c2.CandID=:candid
-                GROUP BY c1.CandID",
-            ['candid' => $candID]
+                JOIN candidate_identifiers ci ON ci.CandidateID = c1.ID
+                JOIN candidate_identifier_types cit
+                    ON cit.CandidateIdentifierTypeID = ci.CandidateIdentifierTypeID
+                WHERE c2.ID=:candid
+                    AND cit.Name = 'CandID'
+                GROUP BY ci.Value",
+            ['candid' => $candidateID]
         )
     );
 
@@ -300,7 +331,7 @@ function getFamilyInfoFields()
     // Remove own ID and sibling IDs from list of possible family members
     foreach ($candidatesList as $key => $candidate) {
         foreach ($candidate as $ID) {
-            if (new CandID(strval($ID)) === $candID
+            if ($ID === $candID
                 || in_array($ID, $siblings, true)
             ) {
                 unset($candidatesList[$key]);
@@ -312,23 +343,28 @@ function getFamilyInfoFields()
 
     $familyMembers = iterator_to_array(
         $db->pselect(
-            "SELECT c1.CandID as FamilyCandID, f1.Relationship_type
+            "SELECT ci.Value AS FamilyCandID,
+                f1.Relationship_type
             FROM family f1
             JOIN family f2 ON f1.FamilyID=f2.FamilyID
             JOIN candidate c1 ON f1.CandidateID=c1.ID
             JOIN candidate c2 ON f2.CandidateID=c2.ID
-            WHERE c2.CandID=:candid AND c1.CandID <> :candid2
-            ORDER BY c1.CandID",
+            JOIN candidate_identifiers ci ON ci.CandidateID = c1.ID
+            JOIN candidate_identifier_types cit
+                ON cit.CandidateIdentifierTypeID = ci.CandidateIdentifierTypeID
+            WHERE c2.ID=:candid AND c1.ID <> :candid2
+                AND cit.Name = 'CandID'
+            ORDER BY CAST(ci.Value AS UNSIGNED)",
             [
-                'candid'  => $candID,
-                'candid2' => $candID,
+                'candid'  => $candidateID,
+                'candid2' => $candidateID,
             ]
         )
     );
 
     $result = [
         'pscid'                 => $pscid,
-        'candID'                => $candID->__toString(),
+        'candID'                => $candID,
         'candidates'            => $candidates,
         'existingFamilyMembers' => $familyMembers,
     ];
@@ -348,14 +384,22 @@ function getParticipantStatusFields()
     global $loris;
 
     $loris->getModule('candidate_parameters')->registerAutoloader();
-    $candID = new CandID($_GET['candID']);
+    $candID      = $_GET['candID'];
+    $candidateID = \Candidate::singleton($candID)->getID();
 
     $db = \NDB_Factory::singleton()->database();
 
     // get pscid
     $pscid = $db->pselectOne(
-        'SELECT PSCID FROM candidate WHERE CandID = :candid',
-        ['candid' => $candID]
+        "SELECT COALESCE(ci.Value, '')
+         FROM candidate c
+         LEFT JOIN candidate_identifier_types cit
+             ON cit.Name = 'PSCID'
+         LEFT JOIN candidate_identifiers ci
+             ON ci.CandidateID = c.ID
+             AND ci.CandidateIdentifierTypeID = cit.CandidateIdentifierTypeID
+         WHERE c.ID = :candid",
+        ['candid' => $candidateID]
     );
 
     $statusOptions = \Candidate::getParticipantStatusOptions();
@@ -402,8 +446,8 @@ function getParticipantStatusFields()
     $query = "SELECT participant_status, participant_suboptions, reason_specify
         FROM participant_status ps
         JOIN candidate c ON c.ID=ps.CandidateID
-        WHERE c.CandID=:cid";
-    $row   = $db->pselectRow($query, ['cid' => $candID]);
+        WHERE c.ID=:cid";
+    $row   = $db->pselectRow($query, ['cid' => $candidateID]);
 
     $status    = !empty($row['participant_status']) ? $row['participant_status']
         : null;
@@ -415,7 +459,7 @@ function getParticipantStatusFields()
 
     $result = [
         'pscid'                 => $pscid,
-        'candID'                => $candID->__toString(),
+        'candID'                => $candID,
         'statusOptions'         => $statusOptions,
         'required'              => $required,
         'commentRequired'       => $commentRequired,
@@ -432,15 +476,16 @@ function getParticipantStatusFields()
 /**
  * Handles the fetching of Participant Status History
  *
- * @param CandID $candID current candidate's ID
+ * @param string $candID current candidate's ID
  *
  * @throws DatabaseException
  *
  * @return array
  */
-function getParticipantStatusHistory(CandID $candID)
+function getParticipantStatusHistory(string $candID)
 {
-    $db = \NDB_Factory::singleton()->database();
+    $candidateID = \Candidate::singleton($candID)->getID();
+    $db          = \NDB_Factory::singleton()->database();
     $unformattedComments = $db->pselect(
         "SELECT entry_staff, data_entry_date,
             (SELECT Description
@@ -451,8 +496,8 @@ function getParticipantStatusHistory(CandID $candID)
               AS suboption,  reason_specify
             FROM participant_status_history psh
             JOIN candidate c ON c.ID=psh.CandidateID
-            WHERE c.CandID=:cid",
-        ['cid' => $candID]
+            WHERE c.ID=:cid",
+        ['cid' => $candidateID]
     );
 
     return iterator_to_array($unformattedComments);
@@ -467,7 +512,7 @@ function getParticipantStatusHistory(CandID $candID)
  */
 function getConsentStatusFields()
 {
-    $candID = new CandID($_GET['candID']);
+    $candID = $_GET['candID'];
 
     $candidate = \Candidate::singleton($candID);
 
@@ -510,7 +555,7 @@ function getConsentStatusFields()
 
     $result = [
         'pscid'           => $pscid,
-        'candID'          => $candID->__toString(),
+        'candID'          => $candID,
         'consentStatuses' => $status,
         'consentDates'    => $date,
         'withdrawals'     => $withdrawalDate,
@@ -566,12 +611,20 @@ function getConsentStatusHistory($pscid)
  */
 function getDOBFields(): array
 {
-    $candID = new CandID($_GET['candID']);
-    $db     = \NDB_Factory::singleton()->database();
+    $candID      = $_GET['candID'];
+    $candidateID = \Candidate::singleton($candID)->getID();
+    $db          = \NDB_Factory::singleton()->database();
     // Get PSCID
     $candidateData = $db->pselectRow(
-        'SELECT PSCID,DoB FROM candidate where CandID =:candid',
-        ['candid' => $candID->__toString()]
+        "SELECT COALESCE(ci.Value, '') AS PSCID, c.DoB
+         FROM candidate c
+         LEFT JOIN candidate_identifier_types cit
+             ON cit.Name = 'PSCID'
+         LEFT JOIN candidate_identifiers ci
+             ON ci.CandidateID = c.ID
+             AND ci.CandidateIdentifierTypeID = cit.CandidateIdentifierTypeID
+         WHERE c.ID = :candid",
+        ['candid' => $candidateID]
     );
     $pscid         = $candidateData['PSCID'] ?? null;
     $dob           = $candidateData['DoB'] ?? null;
@@ -587,7 +640,7 @@ function getDOBFields(): array
 
     $result = [
         'pscid'     => $pscid,
-        'candID'    => $candID->__toString(),
+        'candID'    => $candID,
         'dob'       => $formattedDate,
         'dobFormat' => $dobFormat,
     ];
@@ -601,18 +654,24 @@ function getDOBFields(): array
  */
 function getDODFields(): array
 {
-    $candID = new CandID($_GET['candID']);
-    $db     = \NDB_Factory::singleton()->database();
+    $candID      = $_GET['candID'];
+    $candidateID = \Candidate::singleton($candID)->getID();
+    $db          = \NDB_Factory::singleton()->database();
 
     $candidateData = $db->pselectRow(
-        'SELECT
-            PSCID,
-            DoD,
-            DoD_precision,
-            DoB
-        FROM candidate
-        WHERE CandID =:candid',
-        ['candid' => $candID]
+        "SELECT
+            COALESCE(ci.Value, '') AS PSCID,
+            c.DoD,
+            c.DoD_precision,
+            c.DoB
+        FROM candidate c
+        LEFT JOIN candidate_identifier_types cit
+            ON cit.Name = 'PSCID'
+        LEFT JOIN candidate_identifiers ci
+            ON ci.CandidateID = c.ID
+            AND ci.CandidateIdentifierTypeID = cit.CandidateIdentifierTypeID
+        WHERE c.ID = :candid",
+        ['candid' => $candidateID]
     );
     if ($candidateData === null) {
         throw new \LorisException("Invalid candidate");
@@ -641,7 +700,7 @@ function getDODFields(): array
     );
     $result = [
         'pscid'         => $candidateData['PSCID'],
-        'candID'        => $candID->__toString(),
+        'candID'        => $candID,
         'dod'           => $dod,
         'dob'           => $dob,
         'dod_precision' => $candidateData['DoD_precision'],
@@ -657,13 +716,20 @@ function getDODFields(): array
  */
 function getDiagnosisEvolutionFields(): array
 {
-    $candID = new CandID($_GET['candID']);
-    $db     = \NDB_Factory::singleton()->database();
+    $candID      = $_GET['candID'];
+    $candidateID = \Candidate::singleton($candID)->getID();
+    $db          = \NDB_Factory::singleton()->database();
 
     $pscid = $db->pselectOne(
-        "SELECT PSCID FROM candidate
-        WHERE CandID=:candID",
-        ['candID' => $candID]
+        "SELECT COALESCE(ci.Value, '')
+         FROM candidate c
+         LEFT JOIN candidate_identifier_types cit
+             ON cit.Name = 'PSCID'
+         LEFT JOIN candidate_identifiers ci
+             ON ci.CandidateID = c.ID
+             AND ci.CandidateIdentifierTypeID = cit.CandidateIdentifierTypeID
+         WHERE c.ID=:candID",
+        ['candID' => $candidateID]
     );
 
     $candidateDiagnosisEvolution = iterator_to_array(
@@ -682,8 +748,8 @@ function getDiagnosisEvolutionFields(): array
             JOIN diagnosis_evolution de USING (DxEvolutionID)
             JOIN Project p USING (ProjectID)
             JOIN candidate c ON c.ID=cder.CandidateID
-            WHERE c.CandID=:candID",
-            ['candID' => $candID]
+            WHERE c.ID=:candID",
+            ['candID' => $candidateID]
         )
     );
 
@@ -694,8 +760,8 @@ function getDiagnosisEvolutionFields(): array
         "SELECT DISTINCT ProjectID
         FROM session s
         JOIN candidate c on c.ID=s.CandidateID
-        WHERE c.CandID=:candID",
-        ['candID' => $candID]
+        WHERE c.ID=:candID",
+        ['candID' => $candidateID]
     );
 
     $candProjects    = [];

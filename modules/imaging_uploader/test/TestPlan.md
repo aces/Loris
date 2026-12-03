@@ -39,9 +39,9 @@
     error messages are displayed under the relevant form elements.
 
     Set Phantom Scans to 'No' and try to upload a valid `.zip` file for each scenario below:
-    - A `CandID` that does not exist in the `candidate` table (e.g. try appending letters to an existing `CandID`)
-    - A `PSCID` that is invalid for a specific `CandID` in the `candidate` table
-    - A `Visit_label` that is invalid for a specific `CandID` in the `session` table
+    - A `CandID` that does not exist in the `candidate_identifiers` table for the `CandID` identifier type (e.g. try appending letters to an existing `CandID`)
+    - A `PSCID` that is invalid for a specific `CandID`, as associated through the `candidate_identifiers` table
+    - A `Visit_label` that is invalid for the candidate associated with a specific `CandID`, as linked through `session.CandidateID`
     - Set the `useAdvancedPermissions` (Use Advanced Permissions in the Imaging Modules tab) Configuration to NO.
         - Check that you can upload a scan to any site or project (including ones your user is not affiliated to)
     - Set the `useAdvancedPermissions` (Use Advanced Permissions in the Imaging Modules tab) Configuration to YES.
@@ -52,11 +52,11 @@
 
     _e.g. SQL command to set candidate associated with CandID X as inactive:_
 
-    `UPDATE candidate SET Active = 'N' WHERE CandID = X;`
+    `UPDATE candidate c JOIN candidate_identifiers ci ON ci.CandidateID = c.ID JOIN candidate_identifier_types cit ON cit.CandidateIdentifierTypeID = ci.CandidateIdentifierTypeID SET c.Active = 'N' WHERE cit.Name = 'CandID' AND ci.Value = 'X';`
 
     _e.g. SQL command to set session associated with CandID X and Visit Label Y as inactive:_
 
-    `UPDATE session s JOIN candidate c ON c.ID = s.CandidateID SET s.Active = 'N' WHERE c.CandID = X AND s.Visit_label = 'Y';`
+    `UPDATE session s JOIN candidate c ON c.ID = s.CandidateID JOIN candidate_identifiers ci ON ci.CandidateID = c.ID JOIN candidate_identifier_types cit ON cit.CandidateIdentifierTypeID = ci.CandidateIdentifierTypeID SET s.Active = 'N' WHERE cit.Name = 'CandID' AND ci.Value = 'X' AND s.Visit_label = 'Y';`
 
     [Manual Testing]
 

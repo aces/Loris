@@ -70,10 +70,8 @@ class MriViolationsTestIntegrationTest extends LorisIntegrationTest
             "candidate",
             [
                 'ID'                    => 1,
-                'CandID'                => '999888',
                 'RegistrationCenterID'  => '55',
                 'UserID'                => '1',
-                'PSCID'                 => '8888',
                 'RegistrationProjectID' => '7777',
             ]
         );
@@ -81,11 +79,41 @@ class MriViolationsTestIntegrationTest extends LorisIntegrationTest
             "candidate",
             [
                 'ID'                    => 2,
-                'CandID'                => '999777',
                 'RegistrationCenterID'  => '55',
                 'UserID'                => '2',
-                'PSCID'                 => '6666',
                 'RegistrationProjectID' => '7777',
+            ]
+        );
+        $this->DB->insert(
+            "candidate_identifiers",
+            [
+                'CandidateID'               => 1,
+                'CandidateIdentifierTypeID' => 2,
+                'Value'                     => '999888',
+            ]
+        );
+        $this->DB->insert(
+            "candidate_identifiers",
+            [
+                'CandidateID'               => 1,
+                'CandidateIdentifierTypeID' => 1,
+                'Value'                     => '8888',
+            ]
+        );
+        $this->DB->insert(
+            "candidate_identifiers",
+            [
+                'CandidateID'               => 2,
+                'CandidateIdentifierTypeID' => 2,
+                'Value'                     => '999777',
+            ]
+        );
+        $this->DB->insert(
+            "candidate_identifiers",
+            [
+                'CandidateID'               => 2,
+                'CandidateIdentifierTypeID' => 1,
+                'Value'                     => '6666',
             ]
         );
         $this->DB->insert(
@@ -258,16 +286,24 @@ class MriViolationsTestIntegrationTest extends LorisIntegrationTest
             ]
         );
         $this->DB->delete(
+            "candidate_identifiers",
+            ['CandidateID' => 1]
+        );
+        $this->DB->delete(
+            "candidate_identifiers",
+            ['CandidateID' => 2]
+        );
+        $this->DB->delete(
             "candidate",
             [
-                'CandID'               => '999888',
+                'ID'                   => 1,
                 'RegistrationCenterID' => '55',
             ]
         );
         $this->DB->delete(
             "candidate",
             [
-                'CandID'               => '999777',
+                'ID'                   => 2,
                 'RegistrationCenterID' => '55',
             ]
         );

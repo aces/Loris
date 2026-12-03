@@ -25,11 +25,11 @@ class ProfileProvisioner extends \LORIS\Data\Provisioners\DBObjectProvisioner
             "
             SELECT
                 psc.Name AS _PSC,
-                candidate.CandID AS _DCCID,
-                candidate.PSCID AS _PSCID,
+                candid.Value AS _DCCID,
+                pscid.Value AS _PSCID,
                 candidate.Sex AS _Sex,
                 subproj.title AS _Cohort,
-                candidate.ExternalID AS _externalID,
+                externalid.Value AS _externalID,
                 candidate.RegistrationCenterID as _centerID,
                 candidate.RegistrationProjectID as _projectID,
                 CASE WHEN EXISTS (
@@ -76,14 +76,27 @@ class ProfileProvisioner extends \LORIS\Data\Provisioners\DBObjectProvisioner
                 END AS _CPG
             FROM
                 candidate
+                LEFT JOIN candidate_identifier_types ct ON ct.Name='CandID'
+                LEFT JOIN candidate_identifiers candid
+                    ON candid.CandidateID=candidate.ID
+                    AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID
+                LEFT JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+                LEFT JOIN candidate_identifiers pscid
+                    ON pscid.CandidateID=candidate.ID
+                    AND pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID
+                LEFT JOIN candidate_identifier_types et ON et.Name='ExternalID'
+                LEFT JOIN candidate_identifiers externalid
+                    ON externalid.CandidateID=candidate.ID
+                    AND externalid.CandidateIdentifierTypeID
+                    =et.CandidateIdentifierTypeID
                 LEFT JOIN (
                     SELECT
-                        c.CandID,
+                        s.CandidateID,
                         min(s.cohortID) AS CohortID
                     FROM session s
-                    JOIN candidate c ON c.ID=s.CandidateID
                     GROUP BY
-                        c.CandID) AS cohort ON (cohort.CandID = candidate.CandID)
+                        s.CandidateID
+                ) AS cohort ON (cohort.CandidateID = candidate.ID)
                 LEFT JOIN cohort AS subproj
                     ON (cohort.CohortID = subproj.CohortID)
                 LEFT JOIN psc ON (psc.CenterID = candidate.RegistrationCenterID)

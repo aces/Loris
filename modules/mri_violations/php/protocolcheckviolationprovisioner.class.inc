@@ -24,7 +24,7 @@ class ProtocolCheckViolationProvisioner
             $loris,
             "SELECT
                 l.PatientName,
-                c.CandID,
+                candid.Value AS CandID,
                 l.Visit_label,
                 mst.MriScanTypeName AS ScanType,
                 mpcg.Name,
@@ -36,7 +36,11 @@ class ProtocolCheckViolationProvisioner
                 LEFT JOIN mri_scan_type mst ON (mst.MriScanTypeID=l.MriScanTypeID)
                 LEFT JOIN mri_protocol_checks_group mpcg
                     ON (mpcg.MriProtocolChecksGroupID = l.MriProtocolChecksGroupID)
-                LEFT JOIN candidate c ON (l.CandidateID=c.ID)
+                LEFT JOIN candidate_identifier_types ct ON ct.Name='CandID'
+                LEFT JOIN candidate_identifiers candid
+                    ON (candid.CandidateID=l.CandidateID
+                    AND candid.CandidateIdentifierTypeID
+                        =ct.CandidateIdentifierTypeID)
                 LEFT JOIN session s ON (
                   l.Visit_label = s.Visit_label AND l.CandidateID=s.CandidateID
                 )

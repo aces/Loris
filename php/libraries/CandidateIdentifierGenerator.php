@@ -188,15 +188,21 @@ class CandidateIdentifierGenerator extends IdentifierGenerator
             );
         }
 
-        return $this->database->pselectCol(
+        $ids = $this->database->pselectCol(
             "SELECT SUBSTRING(Value, LENGTH(:prefix) + 1)
-         FROM candidate_identifiers
-         WHERE CandidateIdentifierTypeID = :typeID
-           AND Value LIKE CONCAT(:prefix, '%')",
+            FROM candidate_identifiers
+            WHERE CandidateIdentifierTypeID = :typeID
+            AND Value LIKE CONCAT(:prefix, '%')",
             [
                 'typeID' => $this->identifierType->candidateIdentifierTypeID,
                 'prefix' => $this->prefix,
             ]
         );
+
+        if (empty(array_diff($this->alphabet, range('0', '9')))) {
+            return array_filter($ids, 'is_numeric');
+        }
+
+        return $ids;
     }
 }

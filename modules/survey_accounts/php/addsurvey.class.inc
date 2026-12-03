@@ -100,9 +100,15 @@ class AddSurvey extends \NDB_Form
         }
 
         $numCandidates = $db->pselectOne(
-            "SELECT COUNT(*) FROM candidate
-            WHERE PSCID=:v_PSCID
-            AND CandID=:v_CandID AND Active='Y'",
+            "SELECT COUNT(*) FROM candidate c
+            JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+            JOIN candidate_identifiers pscid ON (pscid.CandidateID=c.ID
+                AND pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID)
+            JOIN candidate_identifier_types ct ON ct.Name='CandID'
+            JOIN candidate_identifiers candid ON (candid.CandidateID=c.ID
+                AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
+            WHERE pscid.Value=:v_PSCID
+            AND candid.Value=:v_CandID AND c.Active='Y'",
             [
                 'v_PSCID'  => $values['PSCID'],
                 'v_CandID' => $values['CandID'],
@@ -127,9 +133,11 @@ class AddSurvey extends \NDB_Form
 
         $numSessions = $db->pselectOne(
             "SELECT COUNT(*) FROM session s
-            JOIN candidate c ON (c.ID=s.CandidateID)
-            WHERE CandID=:v_CandID
-            AND UPPER(Visit_label)=UPPER(:v_VL)
+            JOIN candidate_identifier_types ct ON ct.Name='CandID'
+            JOIN candidate_identifiers candid ON (candid.CandidateID=s.CandidateID
+                AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
+            WHERE candid.Value=:v_CandID
+            AND UPPER(s.Visit_label)=UPPER(:v_VL)
             AND s.Active='Y'",
             [
                 'v_CandID' => $values['CandID'],
@@ -149,10 +157,14 @@ class AddSurvey extends \NDB_Form
         }
 
         $projectID = $db->pselectOneInt(
-            "SELECT ProjectID FROM session s
-		JOIN candidate c ON (c.ID = s.CandidateID)
-            WHERE c.CandID=:v_CandID
-            AND Visit_Label=:v_VL",
+            "SELECT s.ProjectID FROM session s
+                JOIN candidate_identifier_types ct ON ct.Name='CandID'
+                JOIN candidate_identifiers candid
+                    ON (candid.CandidateID=s.CandidateID
+                    AND candid.CandidateIdentifierTypeID
+                    =ct.CandidateIdentifierTypeID)
+            WHERE candid.Value=:v_CandID
+            AND s.Visit_Label=:v_VL",
             [
                 'v_CandID' => $values['CandID'],
                 'v_VL'     => $values['VL']
@@ -171,12 +183,14 @@ class AddSurvey extends \NDB_Form
 
         $instrument_list = $db->pselect(
             "SELECT tn.Test_name FROM flag f
-             JOIN session s on s.ID = f.SessionID
-	     JOIN test_names tn ON tn.ID = f.TestID
-             JOIN candidate c ON (c.ID = s.CandidateID)
-             WHERE c.CandID=:v_CandID
-             AND UPPER(s.Visit_label)=UPPER(:v_VL)
-             AND s.Active='Y'",
+            JOIN session s on s.ID = f.SessionID
+            JOIN test_names tn ON tn.ID = f.TestID
+            JOIN candidate_identifier_types ct ON ct.Name='CandID'
+            JOIN candidate_identifiers candid ON (candid.CandidateID=s.CandidateID
+                AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
+            WHERE candid.Value=:v_CandID
+            AND UPPER(s.Visit_label)=UPPER(:v_VL)
+            AND s.Active='Y'",
             [
                 'v_CandID' => $values['CandID'],
                 'v_VL'     => $values['VL'],
@@ -240,9 +254,11 @@ class AddSurvey extends \NDB_Form
         $email = $values['Email'];
         unset($values['Email']);
         $SessionID = $db->pselectOne(
-            "SELECT s.ID FROM session s".
-            " JOIN candidate c ON c.ID=s.CandidateID".
-            " WHERE c.CandID=:v_CandID AND Visit_label=:v_VL",
+            "SELECT s.ID FROM session s
+            JOIN candidate_identifier_types ct ON ct.Name='CandID'
+            JOIN candidate_identifiers candid ON (candid.CandidateID=s.CandidateID
+                AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
+            WHERE candid.Value=:v_CandID AND s.Visit_label=:v_VL",
             [
                 'v_CandID' => $values['CandID'],
                 'v_VL'     => $values['VL'],

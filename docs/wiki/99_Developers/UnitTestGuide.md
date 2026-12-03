@@ -60,7 +60,7 @@ This command can be made more specific:
 
 *   To run a specific unit test:
 
-    `npm run tests:unit -- --filter Candidate::testValidatePSCID`
+    `npm run tests:unit -- --filter CandidateTest::testStructureToPCRE`
 
 
 *   To run the unit tests in debug mode:

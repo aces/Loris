@@ -144,13 +144,29 @@ class TimepointListIntegrationTest extends LorisIntegrationTestWithCandidate
             "candidate",
             [
                 'ID'                    => 2,
-                'CandID'                => '900001',
-                'PSCID'                 => 'TST0002',
                 'RegistrationCenterID'  => 1,
                 'RegistrationProjectID' => 1,
                 'Active'                => 'Y',
                 'UserID'                => 1,
                 'Entity_type'           => 'Human',
+            ]
+        );
+
+        $this->DB->insert(
+            'candidate_identifiers',
+            [
+                'CandidateID'               => 2,
+                'CandidateIdentifierTypeID' => 2,
+                'Value'                     => '900001',
+            ]
+        );
+
+        $this->DB->insert(
+            'candidate_identifiers',
+            [
+                'CandidateID'               => 2,
+                'CandidateIdentifierTypeID' => 1,
+                'Value'                     => 'TST0002',
             ]
         );
 
@@ -185,6 +201,7 @@ class TimepointListIntegrationTest extends LorisIntegrationTestWithCandidate
         $this->_validateSessionTableContents([self::$_TST0001_SESSION]);
         $this->DB->delete('session', ['ID' => '999997']);
         $this->DB->delete('session', ['ID' => '999998']);
-        $this->DB->delete('candidate', ['CandID' => 900001]);
+        $this->DB->delete('candidate_identifiers', ['CandidateID' => 2]);
+        $this->DB->delete('candidate', ['ID' => 2]);
     }
 }

@@ -29,14 +29,11 @@ class TestInstrumentTestIntegrationTest extends LorisIntegrationTest
             "candidate",
             [
                 'ID'                    => 1,
-                'CandID'                => '900000',
-                'PSCID'                 => 'TST0001',
                 'RegistrationCenterID'  => 1,
                 'RegistrationProjectID' => 1,
                 'Active'                => 'Y',
                 'UserID'                => 1,
                 'Entity_type'           => 'Human',
-                'ExternalID'            => null,
                 'DoB'                   => '2003-10-31',
                 'DoD'                   => null,
                 'EDC'                   => '2003-11-30',
@@ -56,6 +53,25 @@ class TestInstrumentTestIntegrationTest extends LorisIntegrationTest
                 'ProbandDoB'            => null
             ]
         );
+
+        $this->DB->insert(
+            'candidate_identifiers',
+            [
+                'CandidateID'               => 1,
+                'CandidateIdentifierTypeID' => 2,
+                'Value'                     => '900000',
+            ]
+        );
+
+        $this->DB->insert(
+            'candidate_identifiers',
+            [
+                'CandidateID'               => 1,
+                'CandidateIdentifierTypeID' => 1,
+                'Value'                     => 'TST0001',
+            ]
+        );
+
         $this->DB->insert(
             'session',
             [
@@ -106,7 +122,8 @@ class TestInstrumentTestIntegrationTest extends LorisIntegrationTest
     public function tearDown(): void
     {
         $this->DB->delete("session", ['ID' => '999999']);
-        $this->DB->delete("candidate", ['CandID' => '900000']);
+        $this->DB->delete("candidate_identifiers", ['CandidateID' => 1]);
+        $this->DB->delete("candidate", ['ID' => 1]);
         $this->DB->delete("flag", ['ID' => '999999']);
         $this->DB->delete("test_names", ['ID' => '999999']);
         $this->DB->delete("participant_accounts", ['ID' => '999999']);

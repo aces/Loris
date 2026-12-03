@@ -5,6 +5,7 @@ use \LORIS\Data\Scope;
 use \LORIS\Data\Cardinality;
 
 use \LORIS\Data\Types\Enumeration;
+use LORIS\StudyEntities\Candidate\CandidateIdentifier;
 
 /**
  * InstrumentQueryEngine implements a LORIS QueryEngine for querying
@@ -125,7 +126,7 @@ class InstrumentQueryEngine implements \LORIS\Data\Query\QueryEngine
      *                                               match for session scoped
      *                                               variables
      *
-     * @return iterable
+     * @return iterable<CandidateIdentifier>
      */
     public function getCandidateMatches(
         \LORIS\Data\Query\QueryTerm $term,
@@ -168,7 +169,9 @@ class InstrumentQueryEngine implements \LORIS\Data\Query\QueryEngine
         );
 
         foreach ($values as $match) {
-            yield $match->getCandID();
+            $candID = $match->getCandID();
+            assert($candID !== null);
+            yield $candID;
         }
         \Profiler::checkpoint("Finished bulk load for $testname");
         return;
@@ -220,9 +223,9 @@ class InstrumentQueryEngine implements \LORIS\Data\Query\QueryEngine
     /**
      * {inheritDoc}
      *
-     * @param array    $items      DictionaryItems for which to get data
-     * @param iterable $candidates Candidates whose data we want
-     * @param ?array   $visitlist  List of visits that we want data for
+     * @param array                         $items      Dictionary items
+     * @param iterable<CandidateIdentifier> $candidates Candidates to retrieve
+     * @param ?array                        $visitlist  Visits to retrieve
      *
      * @return iterable<string, \LORIS\Data\DataInstance>
      */
@@ -256,34 +259,42 @@ class InstrumentQueryEngine implements \LORIS\Data\Query\QueryEngine
         $DB = $this->loris->getDatabaseConnection();
 
         // Put candidates into a temporary table so that it can be used in a join
-        // clause. Directly using "c.CandID IN (candid1, candid2, candid3, etc)" is
-        // too slow.
+        // clause. Directly using "candid.Value IN (candid1, candid2, candid3, etc)"
+        // is too slow.
         $DB->run("DROP TEMPORARY TABLE IF EXISTS querycandidates");
         $DB->run(
             "CREATE TEMPORARY TABLE querycandidates (
-                 CandID int(10) UNSIGNED,
+                 CandID VARCHAR(255),
                  PRIMARY KEY (CandID)
-            );"
+            ) DEFAULT CHARSET=utf8mb4;"
         );
-        $insertstmt = "INSERT INTO querycandidates VALUES ("
-        /* see https://github.com/phan/phan/issues/4746
-         * @phan-suppress-next-line PhanParamSpecial1 */
-            . join('),(', $candidates)
-            . ')';
         if (is_array($candidates) && !empty($candidates)) {
-            $q = $DB->prepare($insertstmt);
-            $q->execute([]);
+            foreach (array_chunk($candidates, 2000) as $chunk) {
+                $insertstmt = "INSERT INTO querycandidates VALUES "
+                    . implode(',', array_fill(0, count($chunk), '(?)'));
+                $q          = $DB->prepare($insertstmt);
+                $q->execute(
+                    array_map(
+                        fn (CandidateIdentifier $candID): string => $candID->value,
+                        $chunk
+                    )
+                );
+            }
         }
         $rows = $DB->pselect(
-            "SELECT c.CandID, CommentID FROM flag f
-		JOIN test_names tn ON (f.TestID=tn.ID)
+            "SELECT candid.Value AS CandID, CommentID FROM flag f
+		        JOIN test_names tn ON (f.TestID=tn.ID)
                 JOIN session s ON (f.SessionID=s.ID)
                 JOIN candidate c ON (s.CandidateID=c.ID)
-             WHERE f.CommentID NOT LIKE 'DDE%'
-                AND c.CandID IN (SELECT CandID FROM querycandidates)
-                AND tn.Test_name IN ('" . join("', '", $instruments). "')
-                AND c.Active='Y' AND s.Active='Y'
-             ORDER BY c.CandID",
+                JOIN candidate_identifier_types ct ON ct.Name = 'CandID'
+                JOIN candidate_identifiers candid ON (candid.CandidateID=c.ID
+                    AND candid.CandidateIdentifierTypeID
+                    =ct.CandidateIdentifierTypeID)
+                WHERE f.CommentID NOT LIKE 'DDE%'
+                    AND candid.Value IN (SELECT CandID FROM querycandidates)
+                    AND tn.Test_name IN ('" . join("', '", $instruments). "')
+                    AND c.Active='Y' AND s.Active='Y'
+                ORDER BY CAST(candid.Value AS UNSIGNED), candid.Value",
             [],
         );
 
@@ -315,10 +326,8 @@ class InstrumentQueryEngine implements \LORIS\Data\Query\QueryEngine
      * Merge the iterators for each instrument into a single iterator for the
      * candidate.
      *
-     * @param iterable     $candidates The list of CandIDs that were expected to
-                                       be returned
-     * @param \Generator[] $iterators  An iterator for each instrument, may or
-     *                                 may not have every CandID
+     * @param iterable<CandidateIdentifier> $candidates Expected candidates
+     * @param \Generator[]                  $iterators  Instrument iterators
      *
      * @return \Generator
      */
@@ -328,7 +337,7 @@ class InstrumentQueryEngine implements \LORIS\Data\Query\QueryEngine
             // Go through each module, if it has data for this candidate
             // put it in the appropriate columns.
             $candidateData = [];
-            $candIDStr     = "$candID";
+            $candIDStr     = $candID->value;
             foreach ($iterators as $instrData) {
                 if (!$instrData->valid()) {
                     continue;
@@ -336,14 +345,11 @@ class InstrumentQueryEngine implements \LORIS\Data\Query\QueryEngine
                 $instCandidate = $instrData->key();
                 // The candidate data must have been sorted by
                 // CandID for our logic to work.
-                // Coerce to string for the comparison so that <=
-                // works. (We can't do a <= comparison on a CandID
-                // object)
                 assert($candIDStr <= $instCandidate);
 
                 // If the module has data for this candID, populate it,
                 // if not, don't advance the iterator.
-                while ($instCandidate == $candIDStr && $instrData->valid()) {
+                while ($instCandidate === $candIDStr && $instrData->valid()) {
                     // Go through each field and put the data in the right
                     // index if applicable.
                     $data = $instrData->current();

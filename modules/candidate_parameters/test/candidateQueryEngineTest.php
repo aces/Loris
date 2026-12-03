@@ -2,7 +2,6 @@
 
 use PHPUnit\Framework\TestCase;
 
-use LORIS\StudyEntities\Candidate\CandID;
 use LORIS\Data\Query\QueryTerm;
 
 use LORIS\Data\Query\Criteria\Equal;
@@ -20,6 +19,9 @@ use LORIS\Data\Query\Criteria\NotNull;
 use LORIS\Data\Query\Criteria\StartsWith;
 use LORIS\Data\Query\Criteria\EndsWith;
 use LORIS\Data\Query\Criteria\Substring;
+
+use LORIS\IdentifierType;
+use LORIS\StudyEntities\Candidate\CandidateIdentifier;
 
 /**
  * Tests all operations of the CandidateQueryEngine
@@ -63,8 +65,6 @@ class CandidateQueryEngineTest extends TestCase
             [
                 [
                     'ID'                    => 1,
-                    'CandID'                => "123456",
-                    'PSCID'                 => "test1",
                     'RegistrationProjectID' => '1',
                     'RegistrationCenterID'  => '1',
                     'Active'                => 'Y',
@@ -76,8 +76,6 @@ class CandidateQueryEngineTest extends TestCase
                 ],
                 [
                     'ID'                    => 2,
-                    'CandID'                => "123457",
-                    'PSCID'                 => "test2",
                     'RegistrationProjectID' => '1',
                     'RegistrationCenterID'  => '2',
                     'Active'                => 'Y',
@@ -89,8 +87,6 @@ class CandidateQueryEngineTest extends TestCase
                 ],
                 [
                     'ID'                    => 3,
-                    'CandID'                => "123458",
-                    'PSCID'                 => "test3",
                     'RegistrationProjectID' => '1',
                     'RegistrationCenterID'  => '3',
                     'Active'                => 'N',
@@ -98,6 +94,75 @@ class CandidateQueryEngineTest extends TestCase
                     'Sex'                   => 'Other',
                     'EDC'                   => '1930-04-01',
                     'Entity_type'           => 'Human',
+                ],
+            ]
+        );
+
+        $this->DB->setFakeTableData(
+            "candidate_identifier_types",
+            [
+                [
+                    'CandidateIdentifierTypeID' => 1,
+                    'Name'                      => 'PSCID',
+                    'Format'                    => '{SITE:ALIAS}'
+                        . '{SEQUENCE:4,FORMAT:alphanumeric,PADDING:0}',
+                    'AllowMultiple'             => 0,
+                    'permID'                    => null,
+                    'IsRequired'                => 1,
+                    'IsUnique'                  => 1,
+                    'AutoGenerate'              => 1,
+                ],
+                [
+                    'CandidateIdentifierTypeID' => 2,
+                    'Name'                      => 'CandID',
+                    'Format'                    => '{NUMERIC:6}',
+                    'AllowMultiple'             => 0,
+                    'permID'                    => null,
+                    'IsRequired'                => 1,
+                    'IsUnique'                  => 1,
+                    'AutoGenerate'              => 1,
+                ],
+            ]
+        );
+
+        $this->DB->setFakeTableData(
+            "candidate_identifiers",
+            [
+                [
+                    'CandidateIdentifierID'     => 1,
+                    'CandidateID'               => 1,
+                    'CandidateIdentifierTypeID' => 1,
+                    'Value'                     => 'test1',
+                ],
+                [
+                    'CandidateIdentifierID'     => 2,
+                    'CandidateID'               => 2,
+                    'CandidateIdentifierTypeID' => 1,
+                    'Value'                     => 'test2',
+                ],
+                [
+                    'CandidateIdentifierID'     => 3,
+                    'CandidateID'               => 3,
+                    'CandidateIdentifierTypeID' => 1,
+                    'Value'                     => 'test3',
+                ],
+                [
+                    'CandidateIdentifierID'     => 4,
+                    'CandidateID'               => 1,
+                    'CandidateIdentifierTypeID' => 2,
+                    'Value'                     => '123456',
+                ],
+                [
+                    'CandidateIdentifierID'     => 5,
+                    'CandidateID'               => 2,
+                    'CandidateIdentifierTypeID' => 2,
+                    'Value'                     => '123457',
+                ],
+                [
+                    'CandidateIdentifierID'     => 6,
+                    'CandidateID'               => 3,
+                    'CandidateIdentifierTypeID' => 2,
+                    'Value'                     => '123458',
                 ],
             ]
         );
@@ -127,275 +192,9 @@ class CandidateQueryEngineTest extends TestCase
      */
     function tearDown() : void
     {
+        $this->DB->run("DROP TEMPORARY TABLE IF EXISTS candidate_identifiers");
+        $this->DB->run("DROP TEMPORARY TABLE IF EXISTS candidate_identifier_types");
         $this->DB->run("DROP TEMPORARY TABLE IF EXISTS candidate");
-    }
-
-    /**
-     * Test that matching CandID fields matches the correct
-     * CandIDs.
-     *
-     * @return void
-     */
-    public function testCandIDMatches()
-    {
-        $candiddict = $this->_getDictItem("CandID");
-
-        $result = iterator_to_array(
-            $this->engine->getCandidateMatches(
-                new QueryTerm($candiddict, new Equal("123456"))
-            )
-        );
-        $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
-
-        // 123456 is equal, and 123458 is Active='N', so we should only get 123457
-        $result = iterator_to_array(
-            $this->engine->getCandidateMatches(
-                new QueryTerm($candiddict, new NotEqual("123456"))
-            )
-        );
-        $this->assertTrue(is_array($result));
-        assert(is_array($result)); // for phan to know the type
-        $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123457"));
-
-        $result = iterator_to_array(
-            $this->engine->getCandidateMatches(
-                new QueryTerm($candiddict, new In("123457"))
-            )
-        );
-        $this->assertTrue(is_array($result));
-        assert(is_array($result)); // for phan to know the type
-        $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123457"));
-
-        $result = iterator_to_array(
-            $this->engine->getCandidateMatches(
-                new QueryTerm($candiddict, new In("123457", "123456"))
-            )
-        );
-        $this->assertTrue(is_array($result));
-        assert(is_array($result)); // for phan to know the type
-        $this->assertEquals(2, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
-        $this->assertEquals($result[1], new CandID("123457"));
-
-        $result = iterator_to_array(
-            $this->engine->getCandidateMatches(
-                new QueryTerm($candiddict, new GreaterThanOrEqual("123456"))
-            )
-        );
-        $this->assertTrue(is_array($result));
-        assert(is_array($result)); // for phan to know the type
-        $this->assertEquals(2, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
-        $this->assertEquals($result[1], new CandID("123457"));
-
-        $result = iterator_to_array(
-            $this->engine->getCandidateMatches(
-                new QueryTerm($candiddict, new GreaterThan("123456"))
-            )
-        );
-        $this->assertTrue(is_array($result));
-        assert(is_array($result)); // for phan to know the type
-        $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123457"));
-
-        $result = iterator_to_array(
-            $this->engine->getCandidateMatches(
-                new QueryTerm($candiddict, new LessThanOrEqual("123457"))
-            )
-        );
-        $this->assertTrue(is_array($result));
-        assert(is_array($result)); // for phan to know the type
-        $this->assertEquals(2, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
-        $this->assertEquals($result[1], new CandID("123457"));
-
-        $result = iterator_to_array(
-            $this->engine->getCandidateMatches(
-                new QueryTerm($candiddict, new LessThan("123457"))
-            )
-        );
-        $this->assertTrue(is_array($result));
-        assert(is_array($result)); // for phan to know the type
-        $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
-
-        $result = iterator_to_array(
-            $this->engine->getCandidateMatches(
-                new QueryTerm($candiddict, new IsNull())
-            )
-        );
-        $this->assertTrue(is_array($result));
-        assert(is_array($result)); // for phan to know the type
-        $this->assertEquals(0, count($result));
-
-        $result = iterator_to_array(
-            $this->engine->getCandidateMatches(
-                new QueryTerm($candiddict, new NotNull())
-            )
-        );
-        $this->assertTrue(is_array($result));
-        assert(is_array($result)); // for phan to know the type
-        $this->assertEquals(2, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
-        $this->assertEquals($result[1], new CandID("123457"));
-
-        $result = iterator_to_array(
-            $this->engine->getCandidateMatches(
-                new QueryTerm($candiddict, new StartsWith("1"))
-            )
-        );
-        $this->assertTrue(is_array($result));
-        assert(is_array($result)); // for phan to know the type
-        $this->assertEquals(2, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
-        $this->assertEquals($result[1], new CandID("123457"));
-
-        $result = iterator_to_array(
-            $this->engine->getCandidateMatches(
-                new QueryTerm($candiddict, new StartsWith("2"))
-            )
-        );
-        $this->assertTrue(is_array($result));
-        assert(is_array($result)); // for phan to know the type
-        $this->assertEquals(0, count($result));
-
-        $result = iterator_to_array(
-            $this->engine->getCandidateMatches(
-                new QueryTerm($candiddict, new StartsWith("123456"))
-            )
-        );
-        $this->assertTrue(is_array($result));
-        assert(is_array($result)); // for phan to know the type
-        $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
-
-        $result = iterator_to_array(
-            $this->engine->getCandidateMatches(
-                new QueryTerm($candiddict, new EndsWith("6"))
-            )
-        );
-        $this->assertTrue(is_array($result));
-        assert(is_array($result)); // for phan to know the type
-        $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
-
-        // 123458 is inactive
-        $result = iterator_to_array(
-            $this->engine->getCandidateMatches(
-                new QueryTerm($candiddict, new EndsWith("8"))
-            )
-        );
-        $this->assertTrue(is_array($result));
-        assert(is_array($result)); // for phan to know the type
-        $this->assertEquals(0, count($result));
-
-        $result = iterator_to_array(
-            $this->engine->getCandidateMatches(
-                new QueryTerm($candiddict, new Substring("5"))
-            )
-        );
-        $this->assertTrue(is_array($result));
-        assert(is_array($result)); // for phan to know the type
-        $this->assertEquals(2, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
-        $this->assertEquals($result[1], new CandID("123457"));
-    }
-
-    /**
-     * Test that matching PSCID fields matches the correct
-     * CandIDs.
-     *
-     * @return void
-     */
-    public function testPSCIDMatches()
-    {
-        $candiddict = $this->_getDictItem("PSCID");
-        $result     = iterator_to_array(
-            $this->engine->getCandidateMatches(
-                new QueryTerm($candiddict, new Equal("test1"))
-            )
-        );
-        $this->assertTrue(is_array($result));
-        assert(is_array($result)); // for phan to know the type
-        $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
-
-        $result = iterator_to_array(
-            $this->engine->getCandidateMatches(
-                new QueryTerm($candiddict, new NotEqual("test1"))
-            )
-        );
-        $this->assertTrue(is_array($result));
-        assert(is_array($result)); // for phan to know the type
-        $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123457"));
-
-        $result = iterator_to_array(
-            $this->engine->getCandidateMatches(
-                new QueryTerm($candiddict, new In("test1"))
-            )
-        );
-        $this->assertTrue(is_array($result));
-        assert(is_array($result)); // for phan to know the type
-        $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
-
-        $result = iterator_to_array(
-            $this->engine->getCandidateMatches(
-                new QueryTerm($candiddict, new StartsWith("te"))
-            )
-        );
-        $this->assertTrue(is_array($result));
-        assert(is_array($result)); // for phan to know the type
-        $this->assertEquals(2, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
-        $this->assertEquals($result[1], new CandID("123457"));
-
-        $result = iterator_to_array(
-            $this->engine->getCandidateMatches(
-                new QueryTerm($candiddict, new EndsWith("t2"))
-            )
-        );
-        $this->assertTrue(is_array($result));
-        assert(is_array($result)); // for phan to know the type
-        $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123457"));
-
-        $result = iterator_to_array(
-            $this->engine->getCandidateMatches(
-                new QueryTerm($candiddict, new Substring("es"))
-            )
-        );
-        $this->assertTrue(is_array($result));
-        assert(is_array($result)); // for phan to know the type
-        $this->assertEquals(2, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
-        $this->assertEquals($result[1], new CandID("123457"));
-
-        $result = iterator_to_array(
-            $this->engine->getCandidateMatches(
-                new QueryTerm($candiddict, new IsNull())
-            )
-        );
-        $this->assertTrue(is_array($result));
-        assert(is_array($result)); // for phan to know the type
-        $this->assertEquals(0, count($result));
-
-        $result = iterator_to_array(
-            $this->engine->getCandidateMatches(
-                new QueryTerm($candiddict, new NotNull())
-            )
-        );
-        $this->assertTrue(is_array($result));
-        assert(is_array($result)); // for phan to know the type
-        $this->assertEquals(2, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
-        $this->assertEquals($result[1], new CandID("123457"));
-
-        // No LessThan/GreaterThan/etc since PSCID is a string
     }
 
     /**
@@ -415,7 +214,7 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         assert(is_array($result)); // for phan to know the type
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
+        $this->assertEquals($result[0]->value, "123456");
 
         $result = iterator_to_array(
             $this->engine->getCandidateMatches(
@@ -425,7 +224,7 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         assert(is_array($result)); // for phan to know the type
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123457"));
+        $this->assertEquals($result[0]->value, "123457");
 
         $result = iterator_to_array(
             $this->engine->getCandidateMatches(
@@ -435,7 +234,7 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         assert(is_array($result)); // for phan to know the type
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
+        $this->assertEquals($result[0]->value, "123456");
 
         $result = iterator_to_array(
             $this->engine->getCandidateMatches(
@@ -454,8 +253,8 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         assert(is_array($result)); // for phan to know the type
         $this->assertEquals(2, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
-        $this->assertEquals($result[1], new CandID("123457"));
+        $this->assertEquals($result[0]->value, "123456");
+        $this->assertEquals($result[1]->value, "123457");
 
         $result = iterator_to_array(
             $this->engine->getCandidateMatches(
@@ -465,8 +264,8 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         assert(is_array($result)); // for phan to know the type
         $this->assertEquals(2, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
-        $this->assertEquals($result[1], new CandID("123457"));
+        $this->assertEquals($result[0]->value, "123456");
+        $this->assertEquals($result[1]->value, "123457");
 
         $result = iterator_to_array(
             $this->engine->getCandidateMatches(
@@ -476,7 +275,7 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         assert(is_array($result)); // for phan to know the type
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
+        $this->assertEquals($result[0]->value, "123456");
 
         $result = iterator_to_array(
             $this->engine->getCandidateMatches(
@@ -486,7 +285,7 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         assert(is_array($result)); // for phan to know the type
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123457"));
+        $this->assertEquals($result[0]->value, "123457");
 
         $result = iterator_to_array(
             $this->engine->getCandidateMatches(
@@ -496,8 +295,8 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         assert(is_array($result)); // for phan to know the type
         $this->assertEquals(2, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
-        $this->assertEquals($result[1], new CandID("123457"));
+        $this->assertEquals($result[0]->value, "123456");
+        $this->assertEquals($result[1]->value, "123457");
 
         // No starts/ends/substring because it's a date
     }
@@ -519,7 +318,7 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         assert(is_array($result)); // for phan to know the type
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
+        $this->assertEquals($result[0]->value, "123456");
 
         // XXX: Is this what users expect? It's what SQL logic is, but it's
         // not clear that a user would expect of the DQT when a field is not
@@ -532,7 +331,7 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         $this->assertEquals(0, count($result));
         // $this->assertEquals(1, count($result));
-        // $this->assertEquals($result[0], new CandID("123457"));
+        // $this->assertEquals($result[0]->value, "123457");
 
         $result = iterator_to_array(
             $this->engine->getCandidateMatches(
@@ -542,7 +341,7 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         assert(is_array($result)); // for phan to know the type
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
+        $this->assertEquals($result[0]->value, "123456");
 
         $result = iterator_to_array(
             $this->engine->getCandidateMatches(
@@ -552,7 +351,7 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         assert(is_array($result)); // for phan to know the type
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123457"));
+        $this->assertEquals($result[0]->value, "123457");
 
         $result = iterator_to_array(
             $this->engine->getCandidateMatches(
@@ -562,7 +361,7 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         assert(is_array($result)); // for phan to know the type
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
+        $this->assertEquals($result[0]->value, "123456");
 
         $result = iterator_to_array(
             $this->engine->getCandidateMatches(
@@ -572,7 +371,7 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         assert(is_array($result)); // for phan to know the type
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
+        $this->assertEquals($result[0]->value, "123456");
 
         $result = iterator_to_array(
             $this->engine->getCandidateMatches(
@@ -582,7 +381,7 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         assert(is_array($result)); // for phan to know the type
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
+        $this->assertEquals($result[0]->value, "123456");
 
         $result = iterator_to_array(
             $this->engine->getCandidateMatches(
@@ -592,7 +391,7 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         assert(is_array($result)); // for phan to know the type
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
+        $this->assertEquals($result[0]->value, "123456");
 
         $result = iterator_to_array(
             $this->engine->getCandidateMatches(
@@ -602,7 +401,7 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         assert(is_array($result)); // for phan to know the type
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
+        $this->assertEquals($result[0]->value, "123456");
         // No starts/ends/substring because it's a date
     }
 
@@ -623,7 +422,7 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         assert(is_array($result)); // for phan to know the type
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
+        $this->assertEquals($result[0]->value, "123456");
 
         $result = iterator_to_array(
             $this->engine->getCandidateMatches(
@@ -633,7 +432,7 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         assert(is_array($result)); // for phan to know the type
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123457"));
+        $this->assertEquals($result[0]->value, "123457");
 
         $result = iterator_to_array(
             $this->engine->getCandidateMatches(
@@ -643,7 +442,7 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         assert(is_array($result)); // for phan to know the type
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123457"));
+        $this->assertEquals($result[0]->value, "123457");
 
         $result = iterator_to_array(
             $this->engine->getCandidateMatches(
@@ -661,8 +460,8 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         assert(is_array($result)); // for phan to know the type
         $this->assertEquals(2, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
-        $this->assertEquals($result[1], new CandID("123457"));
+        $this->assertEquals($result[0]->value, "123456");
+        $this->assertEquals($result[1]->value, "123457");
 
         $result = iterator_to_array(
             $this->engine->getCandidateMatches(
@@ -672,7 +471,7 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         assert(is_array($result)); // for phan to know the type
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123457"));
+        $this->assertEquals($result[0]->value, "123457");
 
         $result = iterator_to_array(
             $this->engine->getCandidateMatches(
@@ -682,8 +481,8 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         assert(is_array($result)); // for phan to know the type
         $this->assertEquals(2, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
-        $this->assertEquals($result[1], new CandID("123457"));
+        $this->assertEquals($result[0]->value, "123456");
+        $this->assertEquals($result[1]->value, "123457");
 
         $result = iterator_to_array(
             $this->engine->getCandidateMatches(
@@ -693,7 +492,7 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         assert(is_array($result)); // for phan to know the type
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123457"));
+        $this->assertEquals($result[0]->value, "123457");
         // No <, <=, >, >= because it's an enum.
     }
 
@@ -714,7 +513,7 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         assert(is_array($result)); // for phan to know the type
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123457"));
+        $this->assertEquals($result[0]->value, "123457");
 
         // XXX: It's not clear that this is what a user would expect from != when
         // a value is null. It's SQL logic.
@@ -726,7 +525,7 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         assert(is_array($result)); // for phan to know the type
         $this->assertEquals(0, count($result));
-        //$this->assertEquals($result[0], new CandID("123457"));
+        //$this->assertEquals($result[0]->value, "123457");
 
         $result = iterator_to_array(
             $this->engine->getCandidateMatches(
@@ -736,7 +535,7 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         assert(is_array($result)); // for phan to know the type
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123457"));
+        $this->assertEquals($result[0]->value, "123457");
 
         $result = iterator_to_array(
             $this->engine->getCandidateMatches(
@@ -746,7 +545,7 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         assert(is_array($result)); // for phan to know the type
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
+        $this->assertEquals($result[0]->value, "123456");
 
         $result = iterator_to_array(
             $this->engine->getCandidateMatches(
@@ -756,7 +555,7 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         assert(is_array($result)); // for phan to know the type
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123457"));
+        $this->assertEquals($result[0]->value, "123457");
 
         $result = iterator_to_array(
             $this->engine->getCandidateMatches(
@@ -766,7 +565,7 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         assert(is_array($result)); // for phan to know the type
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123457"));
+        $this->assertEquals($result[0]->value, "123457");
 
         $result = iterator_to_array(
             $this->engine->getCandidateMatches(
@@ -785,7 +584,7 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         assert(is_array($result)); // for phan to know the type
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123457"));
+        $this->assertEquals($result[0]->value, "123457");
 
         $result = iterator_to_array(
             $this->engine->getCandidateMatches(
@@ -795,7 +594,7 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertTrue(is_array($result));
         assert(is_array($result)); // for phan to know the type
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123457"));
+        $this->assertEquals($result[0]->value, "123457");
         // StartsWith/EndsWith/Substring not valid since it's a date.
     }
 
@@ -912,7 +711,7 @@ class CandidateQueryEngineTest extends TestCase
             )
         );
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
+        $this->assertEquals($result[0]->value, "123456");
 
         $result = iterator_to_array(
             $this->engine->getCandidateMatches(
@@ -920,7 +719,7 @@ class CandidateQueryEngineTest extends TestCase
             )
         );
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123457"));
+        $this->assertEquals($result[0]->value, "123457");
 
         $result = iterator_to_array(
             $this->engine->getCandidateMatches(
@@ -956,7 +755,7 @@ class CandidateQueryEngineTest extends TestCase
             )
         );
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123457"));
+        $this->assertEquals($result[0]->value, "123457");
 
         $result = iterator_to_array(
             $this->engine->getCandidateMatches(
@@ -1455,25 +1254,29 @@ class CandidateQueryEngineTest extends TestCase
      */
     function testGetCandidateData()
     {
-        // Test getting some candidate scoped data
-        $results = iterator_to_array(
-            $this->engine->getCandidateData(
-                [$this->_getDictItem("CandID")],
-                [new CandID("123456")],
-                null
-            )
+        $type = new IdentifierType(
+            candidateIdentifierTypeID: 2,
+            name: 'CandID',
+            format: '{NUMERIC:6}',
+            isRequired: true,
+            isUnique: true,
+            autoGenerate: true,
+            allowMultiple: false,
         );
-        $this->assertEquals(count($results), 1);
-        $this->assertEquals($results, [ '123456' => ["CandID" => "123456" ]]);
-        $results = iterator_to_array(
-            $this->engine->getCandidateData(
-                [$this->_getDictItem("PSCID")],
-                [new CandID("123456")],
-                null
-            )
+
+        $candID1 = new CandidateIdentifier(
+            candidateIdentifierID: 4,
+            candidateID: 1,
+            type: $type,
+            value: '123456',
         );
-        $this->assertEquals(count($results), 1);
-        $this->assertEquals($results, [ '123456' => ["PSCID" => "test1" ]]);
+
+        $candID2 = new CandidateIdentifier(
+            candidateIdentifierID: 5,
+            candidateID: 2,
+            type: $type,
+            value: '123457',
+        );
 
         // Get all candidate variables that don't require setup at once.
         // There are no sessions setup, so session scoped variables
@@ -1481,8 +1284,6 @@ class CandidateQueryEngineTest extends TestCase
         $results = iterator_to_array(
             $this->engine->getCandidateData(
                 [
-                    $this->_getDictItem("CandID"),
-                    $this->_getDictItem("PSCID"),
                     $this->_getDictItem("DoB"),
                     $this->_getDictItem("DoD"),
                     $this->_getDictItem("Sex"),
@@ -1493,7 +1294,7 @@ class CandidateQueryEngineTest extends TestCase
                     $this->_getDictItem("Cohort"),
                     $this->_getDictItem("Site"),
                 ],
-                [new CandID("123456")],
+                [$candID1],
                 null
             )
         );
@@ -1501,8 +1302,6 @@ class CandidateQueryEngineTest extends TestCase
         $this->assertEquals(
             $results,
             [ '123456' => [
-                "CandID"     => "123456",
-                "PSCID"      => "test1",
                 'DoB'        => '1920-01-30',
                 'DoD'        => '1950-11-16',
                 'Sex'        => 'Male',
@@ -1593,7 +1392,7 @@ class CandidateQueryEngineTest extends TestCase
                     $this->_getDictItem("RegistrationSite"),
                     $this->_getDictItem("Cohort"),
                 ],
-                [new CandID("123456")],
+                [$candID1],
                 null
             )
         );
@@ -1676,7 +1475,7 @@ class CandidateQueryEngineTest extends TestCase
                     $this->_getDictItem("Cohort"),
 
                 ],
-                [new CandID("123456")],
+                [$candID1],
                 null
             )
         );
@@ -1749,7 +1548,7 @@ class CandidateQueryEngineTest extends TestCase
                 ],
                 // Note: results should be ordered when returning
                 // them
-                [new CandID("123457"), new CandID("123456")],
+                [$candID2, $candID1],
                 null
             )
         );
@@ -1841,20 +1640,29 @@ class CandidateQueryEngineTest extends TestCase
     function testGetCandidateDataMemory()
     {
         $this->engine->useQueryBuffering(false);
-        $insert = $this->DB->prepare(
+        $insert           = $this->DB->prepare(
             "INSERT INTO candidate
-            (ID, CandID, PSCID, RegistrationProjectID, RegistrationCenterID,
+            (ID, RegistrationProjectID, RegistrationCenterID,
                 Active, DoB, DoD, Sex, EDC, Entity_type)
-            VALUES (?, ?, ?, '1', '1', 'Y', '1933-03-23', '1950-03-23',
+            VALUES (?, '1', '1', 'Y', '1933-03-23', '1950-03-23',
                 'Female', null, 'Human')"
         );
+        $insertIdentifier = $this->DB->prepare(
+            "INSERT INTO candidate_identifiers
+            (CandidateID, CandidateIdentifierTypeID, Value)
+            VALUES (?, ?, ?)"
+        );
 
+        $this->DB->run("DROP TEMPORARY TABLE IF EXISTS candidate_identifiers");
         $this->DB->run("DROP TEMPORARY TABLE IF EXISTS candidate");
         $this->DB->run("DROP TEMPORARY TABLE IF EXISTS session");
         $this->DB->setFakeTableData("candidate", []);
+        $this->DB->setFakeTableData("candidate_identifiers", []);
         $this->DB->setFakeTableData("session", []);
         for ($i = 100000; $i < 100010; $i++) {
-            $insert->execute([$i, $i, "Test$i"]);
+            $insert->execute([$i]);
+            $insertIdentifier->execute([$i, 1, "Test$i"]);
+            $insertIdentifier->execute([$i, 2, "$i"]);
         }
 
         $memory10 = memory_get_peak_usage();
@@ -1862,7 +1670,9 @@ class CandidateQueryEngineTest extends TestCase
         $bigSize = 20000;
 
         for ($i = 100010; $i < (100000 + $bigSize); $i++) {
-            $insert->execute([$i, $i, "Test$i"]);
+            $insert->execute([$i]);
+            $insertIdentifier->execute([$i, 1, "Test$i"]);
+            $insertIdentifier->execute([$i, 2, "$i"]);
         }
 
         $memoryBig = memory_get_peak_usage();
@@ -1876,22 +1686,44 @@ class CandidateQueryEngineTest extends TestCase
         $cand10  = [];
         $candBig = [];
 
+        $type = new IdentifierType(
+            candidateIdentifierTypeID: 2,
+            name: 'CandID',
+            format: '{NUMERIC:6}',
+            isRequired: true,
+            isUnique: true,
+            autoGenerate: true,
+            allowMultiple: false,
+        );
+
         // Allocate the CandID array for both tests upfront to
         // ensure we're measuring memory used by getCandidateData
         // and not the size of the arrays passed as arguments.
         for ($i = 100000; $i < 100010; $i++) {
-            $cand10[]  = new CandID("$i");
-            $candBig[] = new CandID("$i");
+            $candID = new CandidateIdentifier(
+                candidateIdentifierID: null,
+                candidateID: $i,
+                type: $type,
+                value: "$i",
+            );
+
+            $cand10[]  = $candID;
+            $candBig[] = $candID;
         }
         for ($i = 100010; $i < (100000 + $bigSize); $i++) {
-            $candBig[] = new CandID("$i");
+            $candBig[] = new CandidateIdentifier(
+                candidateIdentifierID: null,
+                candidateID: $i,
+                type: $type,
+                value: "$i",
+            );
         }
 
         $this->assertEquals(count($cand10), 10);
         $this->assertEquals(count($candBig), $bigSize);
 
         $results10 = $this->engine->getCandidateData(
-            [$this->_getDictItem("PSCID")],
+            [$this->_getDictItem("DoB")],
             $cand10,
             null,
         );
@@ -1903,7 +1735,7 @@ class CandidateQueryEngineTest extends TestCase
         $i = 100000;
         foreach ($results10 as $candid => $data) {
             $this->assertEquals($candid, $i);
-            // $this->assertEquals($data['PSCID'], "Test$i");
+            // $this->assertEquals($data['DoB'], "1933-03-23");
             $i++;
         }
 
@@ -1914,7 +1746,7 @@ class CandidateQueryEngineTest extends TestCase
         // Now see how much memory is used by iterating over
         // 200 candidates
         $resultsBig = $this->engine->getCandidateData(
-            [$this->_getDictItem("PSCID")],
+            [$this->_getDictItem("DoB")],
             $candBig,
             null,
         );
@@ -1923,7 +1755,7 @@ class CandidateQueryEngineTest extends TestCase
         $i = 100000;
         foreach ($resultsBig as $candid => $data) {
             $this->assertEquals($candid, $i);
-            // $this->assertEquals($data['PSCID'], "Test$i");
+            // $this->assertEquals($data['DoB'], "1933-03-23");
             $i++;
         }
 
@@ -1967,7 +1799,7 @@ class CandidateQueryEngineTest extends TestCase
         }
         $this->assertTrue(is_array($result));
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID($candid));
+        $this->assertEquals($result[0]->value, $candid);
     }
 
     /**
@@ -1984,8 +1816,8 @@ class CandidateQueryEngineTest extends TestCase
         }
         $this->assertTrue(is_array($result));
         $this->assertEquals(2, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
-        $this->assertEquals($result[1], new CandID("123457"));
+        $this->assertEquals($result[0]->value, "123456");
+        $this->assertEquals($result[1]->value, "123457");
     }
 
     /**

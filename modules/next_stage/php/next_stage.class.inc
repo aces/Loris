@@ -95,7 +95,7 @@ class Next_Stage extends \NDB_Form
 
         // create a new battery object && new battery
         $battery   = new \NDB_BVL_Battery;
-        $candidate =& \Candidate::singleton($timePoint->getCandID());
+        $candidate =& \Candidate::singleton($timePoint->getCandID()->value);
 
         $firstVisit = false;
          //get first visit for candidate
@@ -123,7 +123,7 @@ class Next_Stage extends \NDB_Form
 
         $this->tpl_data['success']   = true;
         $this->tpl_data['sessionID'] = $this->identifier;
-        $this->tpl_data['candID']    = $timePoint->getCandID();
+        $this->tpl_data['candID']    = $timePoint->getCandID()->value;
 
     }
 
@@ -138,7 +138,9 @@ class Next_Stage extends \NDB_Form
         parent::setup();
 
         $this->timepoint = \TimePoint::singleton(new \SessionID($this->identifier));
-        $this->candidate = \Candidate::singleton($this->timepoint->getCandID());
+        $this->candidate = \Candidate::singleton(
+            $this->timepoint->getCandID()->value
+        );
 
         $timePoint = $this->timepoint;
         $config    = \NDB_Config::singleton();
@@ -151,7 +153,7 @@ class Next_Stage extends \NDB_Form
             'maxYear'        => $config->getSetting('endYear'),
         ];
 
-        $this->addHidden('candID', $timePoint->getCandID()->__toString());
+        $this->addHidden('candID', $timePoint->getCandID()->value);
         $this->addHidden('sessionID', $timePoint->getSessionID()->__toString());
 
         $stage = $timePoint->getNextStage();
@@ -275,7 +277,7 @@ class Next_Stage extends \NDB_Form
      */
     public function getBreadcrumbs(): \LORIS\BreadcrumbTrail
     {
-        $candid     = $this->candidate->getCandID();
+        $candid     = $this->candidate->getCandID()->value;
         $pscid      = $this->candidate->getPSCID();
         $sessionid  = $this->timepoint->getSessionID();
         $visitlabel = $this->timepoint->getVisitLabel();
