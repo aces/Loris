@@ -512,6 +512,7 @@ svg:not(:root) {
 }
 
 .event-details > .event-label {
+  background-color: transparent;
   flex-grow: 1;
   padding-left: 15px;
   padding-right: 10px;
