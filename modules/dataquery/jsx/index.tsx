@@ -1,6 +1,6 @@
 import {createRoot} from 'react-dom/client';
 
-import {useState} from 'react';
+import {useEffect, useState} from 'react';
 
 import Welcome from './welcome';
 import DefineFilters from './definefilters';
@@ -14,7 +14,7 @@ import useVisits from './hooks/usevisits';
 import useQuery from './hooks/usequery';
 import {useSharedQueries, useLoadQueryFromURL} from './hooks/usesharedqueries';
 import {useDataDictionary, useCategories} from './hooks/usedatadictionary';
-import {ModuleDictionary, DictionaryCategory} from './types';
+import {ModuleDictionary, DictionaryCategory, APIQueryField} from './types';
 // @ts-ignore
 import i18n from 'I18nSetup';
 import {withTranslation} from 'react-i18next';
@@ -94,6 +94,32 @@ function DataQueryApp(props: {
   ] = useDataDictionary();
   const categories = useCategories();
 
+  const identifierFields =
+    fulldictionary['candidate_identifiers']?.['Identifiers'];
+
+  useEffect(() => {
+    if (categories?.categories['candidate_identifiers']?.['Identifiers']) {
+      fetchModuleDictionary('candidate_identifiers').catch(console.error);
+    }
+  }, [categories]);
+
+  const pscidField = Object.keys(identifierFields ?? {}).find(
+    (field) => identifierFields[field].description === 'PSCID',
+  );
+
+  const defaultFields: APIQueryField[] | null = !categories
+    ? null
+    : pscidField
+      ? [{
+        module: 'candidate_identifiers',
+        category: 'Identifiers',
+        field: pscidField,
+      }]
+      : identifierFields ||
+        !categories.categories['candidate_identifiers']?.['Identifiers']
+        ? []
+        : null;
+
   const activeCategory = useActiveCategory(
     fetchModuleDictionary,
   );
@@ -103,7 +129,7 @@ function DataQueryApp(props: {
     selectedFields,
     fieldActions,
     criteriaActions,
-  ] = useQuery();
+  ] = useQuery(defaultFields);
 
   useLoadQueryFromURL(loadQuery);
 

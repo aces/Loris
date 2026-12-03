@@ -1,7 +1,6 @@
 <?php declare(strict_types=1);
 
 namespace LORIS\dataquery;
-use \LORIS\StudyEntities\Candidate\CandID;
 use \LORIS\Data\Query\QueryTerm;
 use \LORIS\Data\Query\Criteria\Equal;
 use \LORIS\Data\Query\Criteria\NotEqual;
@@ -19,6 +18,8 @@ use \LORIS\Data\Query\Criteria\Substring;
 use \LORIS\Data\Query\Criteria\EndsWith;
 
 use \LORIS\Data\Dictionary\DictionaryItem;
+use LORIS\IdentifierTypeController;
+use LORIS\StudyEntities\Candidate\CandidateIdentifier;
 
 /**
  * A Query object represents a query run from the LORIS Data Query module
@@ -544,7 +545,7 @@ class Query implements \LORIS\StudyEntities\AccessibleResource,
      *
      * @param \User $user The user running the query.
      *
-     * @return iterable
+     * @return iterable<CandidateIdentifier>
      */
     public function matchCandidates(\User $user) : iterable
     {
@@ -559,122 +560,54 @@ class Query implements \LORIS\StudyEntities\AccessibleResource,
         }
         return \Candidate::filterInaccessibleCandIDs(
             $this->loris,
-            $candidates,
+            array_values($candidates),
             $user
         );
     }
 
     /**
-     * Filter CandIDs out of $candIDs which aren't accessible to $user
-     *
-     * @param CandID[] $candIDs The CandIDs to be filtered
-     * @param \User    $user    The user whose access should check.
-     *
-     * @return iterable
-     */
-    private function _filterInaccessibleCandidates(
-        array $candIDs,
-        \User $user,
-    ) : iterable {
-        \Profiler::checkpoint("Filtering inaccessible candidates");
-        if (count($candIDs) == 0) {
-            return [];
-        }
-        $DB = $this->loris->getNewDatabaseConnection();
-        $DB->setBuffering(false);
-
-        // Put candidates into a temporary table so that it can be used in a join
-        // clause. Directly using "c.CandID IN (candid1, candid2, candid3, etc)" is
-        // too slow to be useable.
-        $DB->run("DROP TEMPORARY TABLE IF EXISTS accesscandidates");
-        $DB->run(
-            "CREATE TEMPORARY TABLE accesscandidates(
-	    CandID int(6) NOT NULL,
-	    PRIMARY KEY(CandID)
-        );"
-        );
-        $insertstmt = "INSERT INTO accesscandidates VALUES"
-                . " (" . join('),(', $candIDs) . ')';
-        $q          = $DB->prepare($insertstmt);
-        $q->execute([]);
-
-        // Get the data which affects accessibility in bulk.
-        $rows      = $DB->pselect(
-            "SELECT c.CandID, c.RegistrationProjectID, c.RegistrationCenterID,
-                s.ProjectID as SProjectID, s.CenterID as SCenterID,
-                s.ID as sessionID
-            FROM candidate c LEFT JOIN session s ON (s.CandID=c.CandID)
-            WHERE c.Active='Y' AND COALESCE(s.Active, 'Y')='Y'
-                AND c.CandID IN (SELECT CandID FROM accesscandidates)
-            ORDER BY c.CandID",
-            []
-        );
-        $curCandID = '';
-        $canddata  = null;
-
-        // Foreach CandID, create the TimePointData object for all timepoints
-        // that were returned.
-        foreach ($rows as $row) {
-            if ($curCandID != $row['CandID']) {
-                if ($canddata !== null) {
-                     $candidate = new \Candidate($canddata);
-                    if ($candidate->isAccessibleBy($user)) {
-                        yield $canddata->CandID;
-                    }
-                }
-                $canddata  = new \CandidateData(
-                    candID: new CandID(strval($row['CandID'])),
-                    registrationProjectID: $row['RegistrationProjectID'] !== null
-                    ? \ProjectID::singleton($row['RegistrationProjectID'])
-                    : null,
-                    registrationCenterID: $row['RegistrationCenterID'] !== null
-                    ? \CenterID::singleton($row['RegistrationCenterID'])
-                    : null,
-                    timepoints: [],
-                );
-                $curCandID = $row['CandID'];
-            }
-            if ($row['sessionID'] !== null) {
-                $canddata->timepoints[] = new \TimePoint(
-                    new \TimePointData(
-                        new \SessionID(strval($row['sessionID'])),
-                        \ProjectID::singleton($row['SProjectID']),
-                        \CenterID::singleton($row['SCenterID']),
-                    )
-                );
-            }
-        }
-
-        // check the last candidate that wouldn't have entered the check in the
-        // loop
-        if ($canddata !== null) {
-            $candidate = new \Candidate($canddata);
-            if ($candidate->isAccessibleBy($user)) {
-                yield $canddata->CandID;
-            }
-        }
-        \Profiler::checkpoint("Finished filtering candidates");
-    }
-
-    /**
      * Get all candidates in this LORIS instance.
      *
-     * @return CandID[]
+     * @return CandidateIdentifier[]
      */
-    private function _allCandidates() : array
+    private function _allCandidates(): array
     {
-        $db      = $this->loris->getDatabaseConnection();
-        $results = $db->pselectCol(
-            "SELECT CandID FROM candidate WHERE Active='Y' ORDER BY CandID ",
+        $db = $this->loris->getDatabaseConnection();
+
+        $typeController = new IdentifierTypeController($db);
+        $type           = $typeController->getIdentifierTypeFromName('CandID');
+
+        $results = $db->pselect(
+            "SELECT candid.Value AS CandID,
+                    candid.CandidateIdentifierID,
+                    candid.CandidateID,
+                    candid.DateAdded,
+                    candid.DateEdited
+                FROM candidate c
+                JOIN candidate_identifiers candid
+                    ON (candid.CandidateID=c.ID)
+                JOIN candidate_identifier_types ct
+                    ON (ct.CandidateIdentifierTypeID
+                        =candid.CandidateIdentifierTypeID)
+                WHERE ct.Name='CandID' AND c.Active='Y'
+                ORDER BY CAST(candid.Value AS UNSIGNED),
+                candid.Value",
             [],
         );
 
-        return array_map(
-            function ($row) {
-                return new CandID(strval($row));
-            },
-            $results
-        );
+        $candidates = [];
+        foreach ($results as $row) {
+            $candidates[] = new CandidateIdentifier(
+                candidateIdentifierID: (int) $row['CandidateIdentifierID'],
+                candidateID: (int) $row['CandidateID'],
+                type: $type,
+                value: $row['CandID'],
+                dateAdded: $row['DateAdded'],
+                dateEdited: $row['DateEdited']
+            );
+        }
+
+        return $candidates;
     }
 
     /**
@@ -682,7 +615,7 @@ class Query implements \LORIS\StudyEntities\AccessibleResource,
      *
      * @param array $criteria A list of criteria to match
      *
-     * @return CandID[]
+     * @return CandidateIdentifier[]
      */
     private function _candidateMatches(array $criteria) : array
     {
@@ -695,12 +628,7 @@ class Query implements \LORIS\StudyEntities\AccessibleResource,
             \Profiler::checkpoint("Checking groups");
             if (isset($crit['group'])) {
                 \Profiler::checkpoint("Subgroup");
-                $subresults = $this->_candidateMatches($crit);
-                if (is_array($subresults)) {
-                    $results[] = $subresults;
-                } else {
-                    $results[] = iterator_to_array($subresults);
-                }
+                $results[] = $this->_candidateMatches($crit);
                 continue;
             }
             $modulename = $crit['module'];
@@ -764,12 +692,12 @@ class Query implements \LORIS\StudyEntities\AccessibleResource,
                 $visitlist = $crit['visits'] ?? null;
 
                 \Profiler::checkpoint("Calling engine get matches");
-                $matches = $engine->getCandidateMatches($term, $visitlist);
-                if (is_array($matches)) {
-                    $results[] = $matches;
-                } else {
-                    $results[] = iterator_to_array($matches);
+                $matches           = $engine->getCandidateMatches($term, $visitlist);
+                $matchedCandidates = [];
+                foreach ($matches as $candID) {
+                    $matchedCandidates[$candID->value] = $candID;
                 }
+                $results[] = $matchedCandidates;
                 \Profiler::checkpoint("Done group");
             }
         }
@@ -786,14 +714,13 @@ class Query implements \LORIS\StudyEntities\AccessibleResource,
             break;
         default:
             if ($criteria['operator'] == 'and') {
-                $combinedresult = array_intersect(...$results);
+                $combinedresult = array_intersect_key(...$results);
             } else if ($criteria['operator'] == 'or') {
-                $combinedresult = array_merge(...$results);
+                $combinedresult = array_replace(...$results);
             }
 
         }
-        $candidates = array_values(array_unique($combinedresult));
-        return $candidates;
+        return $combinedresult;
     }
 
     /**

@@ -70,7 +70,7 @@ class Instrument_List_ControlPanel extends \TimePoint
         $factory = \NDB_Factory::singleton();
         $this->tpl_data['baseurl'] = $factory->settings()->getBaseURL();
 
-        $this->tpl_data['candID']    = $this->getCandID();
+        $this->tpl_data['candID']    = $this->getCandID()->value;
         $this->tpl_data['sessionID'] = $this->getSessionID();
 
         // start next stage

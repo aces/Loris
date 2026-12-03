@@ -105,9 +105,9 @@ class Imaging_QC extends \NDB_Menu_Filter
         $userSites    = implode(',', array_keys($user->getStudySites()));
         $userProjects = implode(',', array_values($user->getProjectIDs()));
         $select       = " SELECT DISTINCT
-           c.PSCID,
+           pscid.Value as PSCID,
            s.ID as SessionID,
-           c.CandID as cand_id,
+           candid.Value as cand_id,
            (SELECT name FROM psc WHERE CenterID=s.CenterID) as site,
            s.Visit_label as visit_label,
            '".$scan_type."' as scan_type,
@@ -156,6 +156,12 @@ class Imaging_QC extends \NDB_Menu_Filter
         JOIN session s ON (f.SessionID=s.ID)
         JOIN test_names tn ON tn.ID = f.TestID
         JOIN candidate c ON (s.CandidateID=c.ID)
+        LEFT JOIN candidate_identifier_types ct ON ct.Name = 'CandID'
+        LEFT JOIN candidate_identifiers candid ON (candid.CandidateID=c.ID
+            AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
+        LEFT JOIN candidate_identifier_types pt ON pt.Name = 'PSCID'
+        LEFT JOIN candidate_identifiers pscid ON (pscid.CandidateID=c.ID
+            AND pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID)
         LEFT JOIN mri_parameter_form m ON (m.CommentID=f.CommentID)
         LEFT JOIN tarchive t ON (t.SessionID=s.ID)
         LEFT JOIN files fi ON (fi.SessionID=s.ID AND

@@ -14,7 +14,8 @@
  * @license  GPLv3 <http://www.gnu.org/licenses/gpl-3.0.en.html>
  * @link     https://www.github.com/aces/Loris-Trunk/
  */
-use \Loris\StudyEntities\Candidate\CandID;
+
+use LORIS\StudyEntities\Candidate\CandidateIdentifier;
 
 /**
  * BVL_Feedback_Panel Class
@@ -49,12 +50,12 @@ class BVL_Feedback_Panel
      * Creates the feedback thread for the given combination of candID,
      * sessionID and commentID.
      *
-     * @param CandID      $candID    The candidate ID.
-     * @param ?SessionID  $sessionID The session ID for a given visit.
-     * @param string|null $commentID The comment ID for a given instrument.
+     * @param CandidateIdentifier $candID    The candidate ID.
+     * @param ?SessionID          $sessionID The session ID for a given visit.
+     * @param string|null         $commentID The comment ID for a given instrument.
      */
     function __construct(
-        CandID $candID,
+        CandidateIdentifier $candID,
         ?SessionID $sessionID=null,
         ?string $commentID=null
     ) {
@@ -79,11 +80,11 @@ class BVL_Feedback_Panel
     function display(): string
     {
         $feedbackProfile = $this->feedbackThread->_feedbackCandidateProfileInfo;
-        $candidateID     = new CandID(strval($feedbackProfile["CandID"]));
+        $candID          = $feedbackProfile['CandID'];
 
-        $this->tpl_data['candID'] = (string) $candidateID;
+        $this->tpl_data['candID'] = $candID->value;
 
-        $candidateObject         = Candidate::singleton($candidateID);
+        $candidateObject         = Candidate::singleton($candID->value);
         $this->tpl_data['pscid'] = $candidateObject->getPSCID();
 
         $this->tpl_data['sessionID'] = isset($feedbackProfile["SessionID"]) ?

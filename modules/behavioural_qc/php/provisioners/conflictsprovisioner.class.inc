@@ -25,8 +25,8 @@ class ConflictsProvisioner extends \LORIS\Data\Provisioners\DBObjectProvisioner
         parent::__construct(
             "
             SELECT DISTINCT
-  	          ca.CandID AS _candID,
-  	          ca.PSCID AS _pscID,
+  	          candid.Value AS _candID,
+  	          pscid.Value AS _pscID,
   	          c.FieldName AS _fieldName,
   	          c.TestName AS _testName,
   	          t.full_name AS _test_name_display,
@@ -42,6 +42,16 @@ class ConflictsProvisioner extends \LORIS\Data\Provisioners\DBObjectProvisioner
 	          LEFT JOIN flag f ON (c.CommentId1 = f.CommentID)
 	          LEFT JOIN session s ON (f.SessionID = s.ID)
 	          LEFT JOIN candidate ca ON (ca.ID = s.CandidateID)
+              LEFT JOIN candidate_identifier_types ct
+                ON ct.Name = 'CandID'
+            LEFT JOIN candidate_identifiers candid
+                ON candid.CandidateID = ca.ID
+                AND candid.CandidateIdentifierTypeID = ct.CandidateIdentifierTypeID
+            LEFT JOIN candidate_identifier_types pt
+                ON pt.Name = 'PSCID'
+            LEFT JOIN candidate_identifiers pscid
+                ON pscid.CandidateID = ca.ID
+                AND pscid.CandidateIdentifierTypeID = pt.CandidateIdentifierTypeID
 	          JOIN test_names t ON (t.ID = f.TestID)
 	          JOIN psc ON (s.CenterID = psc.CenterID)
             WHERE

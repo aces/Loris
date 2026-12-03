@@ -50,7 +50,7 @@ class MediaFileProvisioner extends \LORIS\Data\Provisioners\DBRowProvisioner
             $loris,
             "SELECT m.file_name as fileName,
                     m.instrument as testName,
-                    c.PSCID as pscid,
+                    pscid.Value AS pscid,
                     s.Visit_label as visitLabel,
                     l.language_label as languageLabel,
                     (SELECT Full_name FROM test_names
@@ -62,7 +62,7 @@ class MediaFileProvisioner extends \LORIS\Data\Provisioners\DBRowProvisioner
                		substring(m.comments, 1, 50) as comments,
                     m.last_modified as lastModified,
                		m.file_type as fileType,
-               		c.CandID as candidateId,
+               		candid.Value as candidateId,
                		s.ID as sessionId,
                     CASE
                         WHEN m.hide_file = 0 THEN 'visible'
@@ -72,6 +72,12 @@ class MediaFileProvisioner extends \LORIS\Data\Provisioners\DBRowProvisioner
              FROM media m
              INNER JOIN session s ON m.session_id = s.ID
              INNER JOIN candidate c ON c.ID=s.CandidateID
+             LEFT JOIN candidate_identifier_types ct ON ct.Name='CandID'
+             LEFT JOIN candidate_identifiers candid ON (candid.CandidateID=c.ID
+                AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
+             LEFT JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+             LEFT JOIN candidate_identifiers pscid ON (pscid.CandidateID=c.ID
+                AND pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID)
              LEFT JOIN language l USING (language_id)
              WHERE s.Active='Y' and c.Active='Y'",
             []

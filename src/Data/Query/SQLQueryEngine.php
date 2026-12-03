@@ -2,8 +2,6 @@
 
 namespace LORIS\Data\Query;
 
-use LORIS\StudyEntities\Candidate\CandID;
-
 use LORIS\Data\DataInstance;
 use LORIS\Data\Dictionary\DictionaryItem;
 
@@ -23,6 +21,9 @@ use LORIS\Data\Query\Criteria\IsNull;
 use LORIS\Data\Query\Criteria\StartsWith;
 use LORIS\Data\Query\Criteria\Substring;
 use LORIS\Data\Query\Criteria\EndsWith;
+
+use LORIS\IdentifierTypeController;
+use LORIS\StudyEntities\Candidate\CandidateIdentifier;
 
 /**
  * An SQLQueryEngine is a type of QueryEngine which queries
@@ -105,7 +106,7 @@ abstract class SQLQueryEngine implements QueryEngine
      * @param ?string[]                   $visitlist The optional list of visits
      *                                               to match at.
      *
-     * @return \Generator<CandID>
+     * @return \Generator<CandidateIdentifier>
      */
     public function getCandidateMatches(
         \LORIS\Data\Query\QueryTerm $term,
@@ -113,32 +114,52 @@ abstract class SQLQueryEngine implements QueryEngine
     ) : iterable {
         $this->resetEngineState();
         $this->addTable('candidate c');
+        $this->addTable("JOIN candidate_identifier_types ct ON ct.Name='CandID'");
+        $this->addTable(
+            "JOIN candidate_identifiers candid ON (candid.CandidateID=c.ID
+                AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)"
+        );
         $this->addWhereClause("c.Active='Y'");
         $prepbindings = [];
 
         $this->buildQueryFromCriteria($term, $prepbindings, $visitlist);
 
-        $query = 'SELECT DISTINCT c.CandID FROM';
+        $query = 'SELECT DISTINCT candid.CandidateIdentifierID,
+            candid.CandidateID,
+            candid.Value AS CandID,
+            candid.DateAdded,
+            candid.DateEdited FROM';
 
         $query .= ' ' . $this->getTableJoins();
 
         $query .= ' WHERE ';
         $query .= $this->getWhereConditions();
-        $query .= ' ORDER BY c.CandID';
+        $query .= ' ORDER BY CAST(CandID AS UNSIGNED), CandID';
 
-        $DB   = $this->loris->getDatabaseConnection();
-        $rows = $DB->pselectCol($query, $prepbindings);
-        foreach ($rows as $candID) {
-            yield new CandID(strval($candID));
+        $DB = $this->loris->getDatabaseConnection();
+
+        $typeController = new IdentifierTypeController($DB);
+        $type           = $typeController->getIdentifierTypeFromName('CandID');
+
+        $rows = $DB->pselect($query, $prepbindings);
+        foreach ($rows as $row) {
+            yield new CandidateIdentifier(
+                candidateIdentifierID: (int) $row['CandidateIdentifierID'],
+                candidateID: (int) $row['CandidateID'],
+                type: $type,
+                value: $row['CandID'],
+                dateAdded: $row['DateAdded'],
+                dateEdited: $row['DateEdited']
+            );
         }
     }
 
     /**
      * {@inheritDoc}
      *
-     * @param DictionaryItem[] $items      Items to get data for
-     * @param iterable         $candidates CandIDs to get data for
-     * @param ?string[]        $visitlist  Possible list of visits
+     * @param DictionaryItem[]        $items      Items to get data for
+     * @param CandidateIdentifier[]   $candidates CandIDs to get data for
+     * @param ?string[]               $visitlist  Possible list of visits
      *
      * @return iterable<string, DataInstance>
      */
@@ -153,9 +174,14 @@ abstract class SQLQueryEngine implements QueryEngine
         $this->resetEngineState();
 
         $this->addTable('candidate c');
+        $this->addTable("JOIN candidate_identifier_types ct ON ct.Name='CandID'");
+        $this->addTable(
+            "JOIN candidate_identifiers candid ON (candid.CandidateID=c.ID
+                AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)"
+        );
 
         // Always required for candidateCombine
-        $fields = ['c.CandID'];
+        $fields = ['candid.Value AS CandID'];
 
         $DB = $this->loris->getDatabaseConnection();
 
@@ -197,7 +223,7 @@ abstract class SQLQueryEngine implements QueryEngine
         $query .= ' ' . $this->getTableJoins();
 
         $prepbindings = [];
-        $query       .= ' WHERE c.CandID IN (SELECT CandID from searchcandidates)';
+        $query       .= ' WHERE candid.Value IN (SELECT CandID from searchcandidates)';
 
         if ($visitlist != null) {
             $inset = [];
@@ -207,13 +233,13 @@ abstract class SQLQueryEngine implements QueryEngine
                 $inset[]  = $prepname;
                 $prepbindings[$prepname] = $vl;
             }
-            $query .= 'AND s.Visit_label IN (' . join(",", $inset) . ')';
+            $query .= ' AND s.Visit_label IN (' . join(",", $inset) . ')';
         }
         $whereCond = $this->getWhereConditions();
         if (!empty($whereCond)) {
             $query .= ' AND ' . $this->getWhereConditions();
         }
-        $query .= ' ORDER BY c.CandID';
+        $query .= ' ORDER BY CAST(candid.Value AS UNSIGNED), candid.Value';
         $rows   = $DB->prepare($query);
 
         $result = $rows->execute($prepbindings);
@@ -407,8 +433,8 @@ abstract class SQLQueryEngine implements QueryEngine
      * The DataInstance returned is an array where the i'th index is
      * the Candidate's value of item i from $items.
      *
-     * @param DictionaryItem[] $items      Items to get data for
-     * @param iterable         $candidates CandIDs to get data for
+     * @param DictionaryItem[]              $items      Items to get data for
+     * @param iterable<CandidateIdentifier> $candidates CandIDs to get data for
      *
      * @return <string,DataInstance>
      */
@@ -548,20 +574,26 @@ abstract class SQLQueryEngine implements QueryEngine
     protected function createTemporaryCandIDTable(\Database $DB, string $tablename, array &$candidates)
     {
         // Put candidates into a temporary table so that it can be used in a join
-        // clause. Directly using "c.CandID IN (candid1, candid2, candid3, etc)" is
-        // too slow.
+        // clause. Directly using "candid.Value IN (candid1, candid2, candid3, etc)"
+        // is too slow.
         $DB->run("DROP TEMPORARY TABLE IF EXISTS $tablename");
         $DB->run(
             "CREATE TEMPORARY TABLE $tablename (
-            CandID int(10) unsigned
-        );"
+            CandID VARCHAR(255) NOT NULL
+        ) DEFAULT CHARSET=utf8mb4;"
         );
 
-
-        $insertstmt = "INSERT INTO $tablename VALUES"
-                . " (" . join('),(', $candidates) . ')';
-        $q          = $DB->prepare($insertstmt);
-        $q->execute([]);
+        foreach (array_chunk($candidates, 2000) as $chunk) {
+            $insertstmt = "INSERT INTO $tablename VALUES "
+                . implode(',', array_fill(0, count($chunk), '(?)'));
+            $q          = $DB->prepare($insertstmt);
+            $q->execute(
+                array_map(
+                    fn (CandidateIdentifier $candID): string => $candID->value,
+                    $chunk
+                )
+            );
+        }
     }
 
     protected $useBufferedQuery = true;

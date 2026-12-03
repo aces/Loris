@@ -75,7 +75,7 @@ class Summary
      */
     private function _formatMeta(): array
     {
-        $candid     = $this->_visit->getCandID();
+        $candid     = $this->_visit->getCandID()->value;
         $visitlabel = $this->_visit->getVisitLabel();
         $filename   = $this->_image->getFileInfo()->getFilename();
 

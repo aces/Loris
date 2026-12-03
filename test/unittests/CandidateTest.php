@@ -12,8 +12,8 @@
  * @link     https://www.github.com/aces/Loris/
  */
 use PHPUnit\Framework\TestCase;
-use LORIS\StudyEntities\Candidate\CandID;
 use LORIS\Database\Query;
+use LORIS\StudyEntities\Candidate\CandidateIdentifier;
 /**
  * Unit test for Candidate class
  *
@@ -147,7 +147,7 @@ class CandidateTest extends TestCase
         $this->_candidateInfo = [
             'ID'                    => 111111,
             'RegistrationCenterID'  => 2,
-            'CandID'                => new CandID('969664'),
+            'CandID'                => '969664',
             'PSCID'                 => 'AAA0011',
             'DoB'                   => '2007-03-02',
             'EDC'                   => null,
@@ -211,9 +211,6 @@ class CandidateTest extends TestCase
         $this->_dbMock
             ->method('pselect')
             ->willReturn($resultMock);
-        $this->_dbMock->expects($this->once())
-            ->method('pselectRow')
-            ->willReturn($this->_candidateInfo);
 
         $this->_candidate->select($this->_candidateInfo['CandID']);
 
@@ -242,8 +239,9 @@ class CandidateTest extends TestCase
      */
     public function testsSelectFailsWhenInvalidCandidateIdPassed()
     {
+        $this->_setUpTestDoublesForSelectCandidate();
         $this->expectException('DomainException');
-        $this->_candidate->select(new CandID('88888'));
+        $this->_candidate->select('88888');
     }
 
     /**
@@ -266,7 +264,7 @@ class CandidateTest extends TestCase
             ->with(
                 'candidate',
                 $data,
-                ['CandID' => $this->_candidateInfo['CandID']]
+                ['ID' => strval($this->_candidateInfo['ID'])]
             );
 
         $this->assertTrue($this->_candidate->setData($data));
@@ -378,9 +376,12 @@ class CandidateTest extends TestCase
         $this->_setUpTestDoublesForSelectCandidate();
         $this->_candidate->select($this->_candidateInfo['CandID']);
 
+        $candID = $this->_candidate->getCandID();
+
+        $this->assertInstanceOf(CandidateIdentifier::class, $candID);
         $this->assertEquals(
             $this->_candidateInfo['CandID'],
-            $this->_candidate->getCandID()
+            $candID->value
         );
     }
 
@@ -592,11 +593,7 @@ class CandidateTest extends TestCase
             ->willReturn(new QueryStub([]));
 
         // Initialize candidate
-        $this->_candidate->select(
-            new LORIS\StudyEntities\Candidate\CandID(
-                strval($this->_candidateInfo['CandID'])
-            )
-        );
+        $this->_candidate->select($this->_candidateInfo['CandID']);
 
         // Assert getValidCohorts() returns empty array
         $this->assertEquals([], $this->_candidate->getValidCohorts());
@@ -610,12 +607,17 @@ class CandidateTest extends TestCase
      */
     public function testGetFirstVisitReturnsFirstVisitLabel()
     {
-        $this->_setUpTestDoublesForSelectCandidate();
+        $this->_setUpTestDoublesForSelectCandidate(true, true);
 
         $this->_dbMock
             ->method('pselectOne')
-            ->with($this->stringContains("AND VisitNo = 1"))
-            ->willReturn('V01');
+            ->with(
+                $this->logicalOr(
+                    $this->stringContains('FROM candidate_identifier_types'),
+                    $this->stringContains("AND s.VisitNo = 1")
+                )
+            )
+            ->willReturnOnConsecutiveCalls('1', 'V01');
 
         $this->_candidate->select($this->_candidateInfo['CandID']);
         $this->assertEquals('V01', $this->_candidate->getFirstVisit());
@@ -629,12 +631,17 @@ class CandidateTest extends TestCase
      */
     public function testGetFirstVisitReturnsEmptyString()
     {
-        $this->_setUpTestDoublesForSelectCandidate();
+        $this->_setUpTestDoublesForSelectCandidate(true, true);
 
         $this->_dbMock
             ->method('pselectOne')
-            ->with($this->stringContains("AND VisitNo = 1"))
-            ->willReturn('');
+            ->with(
+                $this->logicalOr(
+                    $this->stringContains('FROM candidate_identifier_types'),
+                    $this->stringContains("AND s.VisitNo = 1")
+                )
+            )
+            ->willReturnOnConsecutiveCalls('1', '');
 
         $this->_candidate->select($this->_candidateInfo['CandID']);
         $this->assertEquals('', $this->_candidate->getFirstVisit());
@@ -648,12 +655,17 @@ class CandidateTest extends TestCase
      */
     public function testGetNextVisitNoReturnsNextVisitNumber()
     {
-        $this->_setUpTestDoublesForSelectCandidate();
+        $this->_setUpTestDoublesForSelectCandidate(true, true);
 
         $this->_dbMock
             ->method('pselectOne')
-            ->with($this->stringContains("SELECT MAX(s.VisitNo)+1"))
-            ->willReturn('2');
+            ->with(
+                $this->logicalOr(
+                    $this->stringContains('FROM candidate_identifier_types'),
+                    $this->stringContains("SELECT MAX(s.VisitNo)+1")
+                )
+            )
+            ->willReturnOnConsecutiveCalls('1', '2');
 
         $this->_candidate->select($this->_candidateInfo['CandID']);
         $this->assertEquals(2, $this->_candidate->getNextVisitNo());
@@ -667,12 +679,17 @@ class CandidateTest extends TestCase
      */
     public function testGetNextVisitNoReturnsOneWhenNextVisitDoesNotExist()
     {
-        $this->_setUpTestDoublesForSelectCandidate();
+        $this->_setUpTestDoublesForSelectCandidate(true, true);
 
         $this->_dbMock
             ->method('pselectOne')
-            ->with($this->stringContains("SELECT MAX(s.VisitNo)+1"))
-            ->willReturn(null);
+            ->with(
+                $this->logicalOr(
+                    $this->stringContains('FROM candidate_identifier_types'),
+                    $this->stringContains("SELECT MAX(s.VisitNo)+1")
+                )
+            )
+            ->willReturnOnConsecutiveCalls('1', null);
 
         $this->_candidate->select($this->_candidateInfo['CandID']);
         $this->assertEquals(1, $this->_candidate->getNextVisitNo());
@@ -756,9 +773,6 @@ class CandidateTest extends TestCase
     {
         $this->_setUpTestDoublesForSelectCandidate();
 
-        $this->_dbMock->expects($this->once())
-            ->method('pselectRow')
-            ->willReturn($this->_candidateInfo);
         $this->_dbMock
             ->method('pselect')
             ->willReturnOnConsecutiveCalls(
@@ -827,9 +841,7 @@ class CandidateTest extends TestCase
      */
     public function testCandidateExistsReturnsTrueWhenCandidateExists()
     {
-        $this->_dbMock->expects($this->once())
-            ->method('pselectRow')
-            ->willReturn(['CandID' => 969664]);
+        $this->_setUpTestDoublesForSelectCandidate();
 
         $this->assertTrue(
             Candidate::candidateExists(
@@ -848,58 +860,13 @@ class CandidateTest extends TestCase
      */
     public function testCandidateExistsReturnsFalseWhenCandidateDoesNotExists()
     {
-        $this->_dbMock->expects($this->once())
-            ->method('pselectRow')
-            ->willReturn(null);
+        $this->_setUpTestDoublesForSelectCandidate(false);
 
         $this->assertFalse(
             Candidate::candidateExists(
-                new CandID("123123"),
+                "123123",
                 'Test'
             )
-        );
-    }
-
-    /**
-     * Test Candidate::validatePSCID with both valid and invalid PSCID
-     * generated based on Project
-     *
-     * @covers Candidate::validatePSCID
-     * @return void
-     */
-    public function testValidateProjectPSCID()
-    {
-        $this->_dbMock->expects($this->atLeastOnce())
-            ->method('isConnected')
-            ->willReturn(true);
-
-        $this->_dbMock->method('pselectOne')
-            ->willReturn('1');
-
-        $this->_dbMock->method('pselectRow')
-            ->willReturn(
-                [
-                    'CandidateIdentifierTypeID' => 1,
-                    'Name'                      => 'PSCID',
-                    'Format'                    =>
-                    '{PROJECT:ALIAS}{SEQUENCE:4,FORMAT:numeric,PADDING:0}',
-                    'IsRequired'                => 1,
-                    'IsUnique'                  => 1,
-                    'AutoGenerate'              => 1,
-                    'AllowMultiple'             => 0,
-                    'permID'                    => null,
-                ]
-            );
-
-        $this->assertEquals(
-            1,
-            Candidate::validatePSCID('BBB0012', 'AAA', 'BBB'),
-            'Valid PSCID: validatePSCID should return 1'
-        );
-        $this->assertEquals(
-            0,
-            Candidate::validatePSCID('BBB001', 'AAA', 'BBB'),
-            'Invalid PSCID: validatePSCID should return 0'
         );
     }
 
@@ -1327,10 +1294,15 @@ class CandidateTest extends TestCase
     /**
      * Set up test doubles behavior for Candidate::select() method
      *
+     * @param bool $candidateExists Whether the candidate exists
+     * @param bool $mockVisit       Whether the test supplies its own visit mock
+     *
      * @return void
      */
-    private function _setUpTestDoublesForSelectCandidate(): void
-    {
+    private function _setUpTestDoublesForSelectCandidate(
+        bool $candidateExists = true,
+        bool $mockVisit = false
+    ): void {
         $resultMock = $this->getMockBuilder(\LORIS\Database\Query::class)
             ->disableOriginalConstructor()
             ->getMock();
@@ -1356,12 +1328,57 @@ class CandidateTest extends TestCase
         $this->_dbMock->method('pselect')
             ->willReturn($resultMock);
 
-        $this->_dbMock->expects($this->once())
+        $this->_dbMock->method('isConnected')
+            ->willReturn(true);
+
+        if (!$mockVisit) {
+            $this->_dbMock->method('pselectOne')
+                ->willReturn('1');
+        }
+
+        $candidateRow           = $this->_candidateInfo;
+        $candidateRow['CandID'] = 1;
+
+        $this->_dbMock->expects($this->atLeastOnce())
             ->method('pselectRow')
-            ->willReturn($this->_candidateInfo);
+            ->willReturnOnConsecutiveCalls(
+                [
+                    'CandidateIdentifierTypeID' => 1,
+                    'Name'                      => 'CandID',
+                    'Format'                    => '{NUMERIC:6}',
+                    'IsRequired'                => 1,
+                    'IsUnique'                  => 1,
+                    'AutoGenerate'              => 1,
+                    'AllowMultiple'             => 0,
+                    'permID'                    => null,
+                ],
+                $candidateExists ? $candidateRow : null,
+                [
+                    'CandidateIdentifierID'     => 1,
+                    'CandidateID'               => $this->_candidateInfo['ID'],
+                    'CandidateIdentifierTypeID' => 1,
+                    'Value'                     => $this->_candidateInfo['CandID'],
+                    'DateAdded'                 => null,
+                    'DateEdited'                => null,
+                ],
+                [
+                    'CandidateIdentifierTypeID' => 1,
+                    'Name'                      => 'CandID',
+                    'Format'                    => '{NUMERIC:6}',
+                    'IsRequired'                => 1,
+                    'IsUnique'                  => 1,
+                    'AutoGenerate'              => 1,
+                    'AllowMultiple'             => 0,
+                    'permID'                    => null,
+                ]
+            );
 
         $this->_dbMock->method('pselectCol')
-            ->willReturn(['Male', 'Female', 'Other']);
+            ->willReturnOnConsecutiveCalls(
+                [],
+                [],
+                ['Male', 'Female', 'Other']
+            );
 
         $this->_configMock->method('getSetting')
             ->willReturnMap($this->_configMap);

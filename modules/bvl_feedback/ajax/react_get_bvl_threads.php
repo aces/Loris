@@ -12,7 +12,6 @@
  * @link     https://www.github.com/aces/Loris-Trunk/
  */
 namespace LORIS\bvl_feedback;
-use \LORIS\StudyEntities\Candidate\CandID;
 header("content-type:application/json");
 ini_set('default_charset', 'utf-8');
 
@@ -27,7 +26,7 @@ $username = \User::singleton()->getUsername();
 $data     = \Utility::parseFormData($_POST);
 
 if (isset($data['candID']) && !empty($data['candID'])) {
-    $candID    = new CandID($data['candID']);
+    $candID    = $data['candID'];
     $sessionID = null;
     $commentID = null;
 
@@ -41,7 +40,7 @@ if (isset($data['candID']) && !empty($data['candID'])) {
 
     $feedbackThread =& \NDB_BVL_Feedback::Singleton(
         $username,
-        $candID,
+        \Candidate::singleton($candID)->getCandID(),
         $sessionID,
         $commentID
     );

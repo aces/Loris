@@ -157,8 +157,8 @@ class Module extends \Module
                 co.Description
              FROM candidate c
                 JOIN caveat_options co ON (co.ID=c.flagged_reason)
-             WHERE CandID=:cid",
-            ['cid' => $candidate->getCandID()],
+             WHERE c.ID=:cid",
+            ['cid' => $candidate->getID()],
         );
 
         if ($caveat === null || $caveat['flagged_caveatemptor'] !== 'true') {
@@ -195,9 +195,8 @@ class Module extends \Module
                 JOIN parameter_candidate pc USING (ParameterTypeID)
                 JOIN parameter_type_category_rel ptcr USING (ParameterTypeID)
                 JOIN parameter_type_category ptc USING (ParameterTypeCategoryID)
-                JOIN candidate c ON c.ID=pc.CandidateID
-             WHERE ptc.Name='Candidate Parameters' AND c.CandID=:cid",
-            ['cid' => $candidate->getCandID()]
+             WHERE ptc.Name='Candidate Parameters' AND pc.CandidateID=:cid",
+            ['cid' => $candidate->getID()]
         );
 
         $entries = [];

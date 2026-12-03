@@ -2,7 +2,6 @@
 
 namespace LORIS\create_timepoint;
 
-use LORIS\StudyEntities\Candidate\CandID;
 use LORIS\VisitController;
 use \Psr\Http\Message\ServerRequestInterface;
 use \Psr\Http\Message\ResponseInterface;
@@ -111,16 +110,16 @@ class Timepoint extends \NDB_Page implements ETagCalculator
             unset($values['psc']);
         } else {
             // Suggested site is the site of the last registered visit
-            $DB = $this->loris->getDatabaseConnection();
+            $DB        = $this->loris->getDatabaseConnection();
+            $candidate = \Candidate::singleton($values['identifier']);
 
             $query  = "
                 SELECT CenterID
                 FROM session s
-                JOIN candidate c ON c.ID=s.CandidateID
-                WHERE c.CandID=:cid AND Date_visit IS NOT NULL
+                WHERE s.CandidateID=:cid AND Date_visit IS NOT NULL
                 ORDER BY Date_visit DESC LIMIT 1
             ";
-            $where  = ['cid' => $values['identifier']];
+            $where  = ['cid' => $candidate->getID()];
             $result = iterator_to_array($DB->pselect($query, $where));
 
             $values['defaultpsc'] = $result[0]['CenterID'];
@@ -191,7 +190,7 @@ class Timepoint extends \NDB_Page implements ETagCalculator
         ))->getVisitFromVisitID(intval($values['visit']))->getName();
 
         \TimePoint::createNew(
-            \Candidate::singleton(new CandID($values['candID'])),
+            \Candidate::singleton($values['candID']),
             intval($values['cohort']),
             $visitName,
             $site,
@@ -214,7 +213,7 @@ class Timepoint extends \NDB_Page implements ETagCalculator
         string $identifier
     ) : bool {
         $user      = $request->getAttribute('user');
-        $candidate = \Candidate::singleton(new CandID($identifier));
+        $candidate = \Candidate::singleton($identifier);
         return (
             $user->hasPermission('data_entry') &&
             $user->hasCenter($candidate->getCenterID())
@@ -238,7 +237,7 @@ class Timepoint extends \NDB_Page implements ETagCalculator
             return $values;
         }
         $values['identifier'] = isset($values['identifier']) ?
-            intval($values['identifier']) : null;
+            $values['identifier'] : null;
         $values['psc']        = empty($values['psc']) ?
             null : $values['psc'];
 
@@ -288,7 +287,7 @@ class Timepoint extends \NDB_Page implements ETagCalculator
 
         try {
             \TimePoint::isValidVisitLabel(
-                new CandID($candid),
+                \Candidate::singleton($candid)->getCandID(),
                 $projectID,
                 $cohortID,
                 $visitName,

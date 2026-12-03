@@ -67,12 +67,21 @@ class Filterbuilder extends \NDB_Page
 
         $result        = $DB->pselect(
             "SELECT
-                        candidate.CandID,
-                        PSCID,
+                        candid.Value AS CandID,
+                        pscid.Value AS PSCID,
                         s.Visit_label
-                    FROM
-                        candidate
-                        JOIN session s ON candidate.CandID = s.CandID",
+                    FROM candidate c
+                    JOIN session s ON (c.ID=s.CandidateID)
+                    JOIN candidate_identifier_types ct ON (ct.Name='CandID')
+                    JOIN candidate_identifiers candid
+                        ON (candid.CandidateID=c.ID
+                        AND candid.CandidateIdentifierTypeID
+                        =ct.CandidateIdentifierTypeID)
+                    JOIN candidate_identifier_types pt ON (pt.Name='PSCID')
+                    JOIN candidate_identifiers pscid
+                        ON (pscid.CandidateID=c.ID
+                        AND pscid.CandidateIdentifierTypeID
+                        =pt.CandidateIdentifierTypeID)",
             []
         );
         $data          = [];

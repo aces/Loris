@@ -21,7 +21,6 @@
 
 require_once __DIR__ . "/../../../vendor/autoload.php";
 require_once __DIR__ . "/../../generic_includes.php";
-use \LORIS\StudyEntities\Candidate\CandID;
 
 /**
  * This script deletes the specified candidate information.
@@ -52,8 +51,11 @@ if (count($argv) < MIN_NUMBER_OF_ARGS
 }
 
 // set default arguments
-$action  = $argv[1];
-$CandID  = new CandID($argv[2]);
+$action = $argv[1];
+$CandID = $argv[2];
+if (!\Candidate::validateCandID($CandID)) {
+    throw new \DomainException('The value is not valid');
+}
 $PSCID   = $argv[3];
 $confirm = false;
 
@@ -84,8 +86,20 @@ $DB = \NDB_Factory::singleton()->database();
 
 $candExists = $DB->pselectOne(
     "SELECT COUNT(*)
-      FROM candidate
-      WHERE CandID = :cid AND PSCID = :pid AND Active ='Y'",
+     FROM candidate c
+     JOIN candidate_identifier_types ct
+         ON ct.Name = 'CandID'
+     JOIN candidate_identifiers candid
+         ON candid.CandidateID = c.ID
+         AND candid.CandidateIdentifierTypeID = ct.CandidateIdentifierTypeID
+     LEFT JOIN candidate_identifier_types pt
+         ON pt.Name = 'PSCID'
+     LEFT JOIN candidate_identifiers pscid
+         ON pscid.CandidateID = c.ID
+         AND pscid.CandidateIdentifierTypeID = pt.CandidateIdentifierTypeID
+     WHERE candid.Value = :cid
+         AND COALESCE(pscid.Value, '') = :pid
+         AND c.Active = 'Y'",
     [
         'cid' => $CandID,
         'pid' => $PSCID,
@@ -97,9 +111,21 @@ if ($candExists == 0) {
     die();
 }
 $entityType = $DB->pselectOne(
-    "SELECT Entity_type
-      FROM candidate
-      WHERE CandID = :cid AND PSCID = :pid AND Active ='Y'",
+    "SELECT c.Entity_type
+     FROM candidate c
+     JOIN candidate_identifier_types ct
+         ON ct.Name = 'CandID'
+     JOIN candidate_identifiers candid
+         ON candid.CandidateID = c.ID
+         AND candid.CandidateIdentifierTypeID = ct.CandidateIdentifierTypeID
+     LEFT JOIN candidate_identifier_types pt
+         ON pt.Name = 'PSCID'
+     LEFT JOIN candidate_identifiers pscid
+         ON pscid.CandidateID = c.ID
+         AND pscid.CandidateIdentifierTypeID = pt.CandidateIdentifierTypeID
+     WHERE candid.Value = :cid
+         AND COALESCE(pscid.Value, '') = :pid
+         AND c.Active = 'Y'",
     [
         'cid' => $CandID,
         'pid' => $PSCID,
@@ -148,7 +174,7 @@ USAGE;
  * (second-level relations) should have actions on delete specified in the
  * database schema
  *
- * @param CandID   $CandID     Identifying the candidate
+ * @param string   $CandID     Identifying the candidate
  * @param string   $PSCID      Identifying the candidate
  * @param string   $confirm    Whether to execute the script
  * @param string   $printToSQL Whether to print the results
@@ -189,7 +215,7 @@ function deleteCandidate($CandID, $PSCID, $confirm, $printToSQL, $DB, &$output)
             $retVal = null;
             exec(
                 "php ".__DIR__."/delete_timepoint.php delete_timepoint".
-                " $CandID $PSCID $sid $subOutputType",
+                " " . escapeshellarg($CandID) . " $PSCID $sid $subOutputType",
                 $out,
                 $retVal
             );

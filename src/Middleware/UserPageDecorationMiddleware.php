@@ -7,8 +7,6 @@ use \Psr\Http\Message\ResponseInterface;
 use \Psr\Http\Server\MiddlewareInterface;
 use \Psr\Http\Server\RequestHandlerInterface;
 
-use LORIS\StudyEntities\Candidate\CandID;
-
 class UserPageDecorationMiddleware implements MiddlewareInterface
 {
     protected $JSFiles;
@@ -116,8 +114,8 @@ class UserPageDecorationMiddleware implements MiddlewareInterface
         if ($candID == null && !empty($get['candID'])) {
             $candID = $get['candID'];
         }
+        $candidate = null;
         if ($candID != null) {
-            $candID    = new CandID($candID);
             $candidate = \Candidate::singleton($candID);
 
             $tpl_data['candidate'] = $candidate->getData();
@@ -141,7 +139,7 @@ class UserPageDecorationMiddleware implements MiddlewareInterface
             && method_exists($page, 'getFeedbackPanel')
             && $loris->hasModule("bvl_feedback")
             && $user->hasPermission('bvl_feedback')
-            && $candID !== null
+            && $candidate !== null
         ) {
             $sessionID = null;
             if (isset($get['sessionID'])) {
@@ -149,7 +147,7 @@ class UserPageDecorationMiddleware implements MiddlewareInterface
             }
 
             $tpl_data['feedback_panel'] = $page->getFeedbackPanel(
-                $candID,
+                $candidate->getCandID(),
                 $sessionID
             );
 

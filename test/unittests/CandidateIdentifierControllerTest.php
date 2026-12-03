@@ -98,13 +98,11 @@ class CandidateIdentifierControllerTest extends TestCase
             [
                 [
                     'ID'                    => 1,
-                    'CandID'                => 100001,
                     'RegistrationCenterID'  => 1,
                     'RegistrationProjectID' => 1,
                 ],
                 [
                     'ID'                    => 2,
-                    'CandID'                => 100002,
                     'RegistrationCenterID'  => 1,
                     'RegistrationProjectID' => 1,
                 ],

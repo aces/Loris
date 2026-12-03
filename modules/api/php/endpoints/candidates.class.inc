@@ -18,7 +18,6 @@ use \Psr\Http\Message\ServerRequestInterface;
 use \Psr\Http\Message\ResponseInterface;
 use \LORIS\api\Endpoint;
 use \LORIS\Data\Filters\HasAnyPermissionOrUserSiteMatch;
-use \LORIS\StudyEntities\Candidate\CandID;
 use LORIS\StudyEntities\Candidate\CandidateIdentifier;
 
 /**
@@ -120,9 +119,8 @@ class Candidates extends Endpoint implements \LORIS\Middleware\ETagCalculator
         }
 
         // Delegate to candidate specific endpoint.
-        try {
-            $candID = new CandID($pathparts[1]);
-        } catch (\DomainException $e) {
+        $candID = $pathparts[1];
+        if (!\Candidate::validateCandID($candID)) {
             $apiversion = $request->getAttribute("LORIS-API-Version") ?? "unknown";
             if ($apiversion != "v0.0.4-dev") {
                 return new \LORIS\Http\Response\JSON\NotFound('Candidate not found');
@@ -131,7 +129,16 @@ class Candidates extends Endpoint implements \LORIS\Middleware\ETagCalculator
             $loris  = $request->getAttribute('loris');
             $db     = $loris->getDatabaseConnection();
             $pscids = $db->pselect(
-                "SELECT CandID FROM candidate WHERE PSCID=:pscid",
+                "SELECT candid.Value AS CandID
+                FROM candidate_identifiers pscid
+                JOIN candidate_identifier_types pt
+                    ON pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID
+                JOIN candidate_identifiers candid
+                    ON candid.CandidateID=pscid.CandidateID
+                JOIN candidate_identifier_types ct
+                    ON candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID
+                WHERE pt.Name='PSCID' AND ct.Name='CandID'
+                    AND pscid.Value=:pscid",
                 ["pscid" => $pathparts[1]]
             );
 
@@ -148,7 +155,10 @@ class Candidates extends Endpoint implements \LORIS\Middleware\ETagCalculator
             // something goes wrong at this point we should definitely
             // propagate an exception..
             assert($pscids instanceof \LORIS\Database\Query);
-            $candID = new CandID(strval($pscids->getFirstRow()["CandID"]));
+            $candID = strval($pscids->getFirstRow()["CandID"]);
+            if (!\Candidate::validateCandID($candID)) {
+                throw new \DomainException('The value is not valid');
+            }
         }
 
         try {
@@ -551,63 +561,45 @@ class Candidates extends Endpoint implements \LORIS\Middleware\ETagCalculator
         $db = \NDB_Factory::singleton()->database();
         try {
             $db->beginTransaction();
-            $pscidType = null;
+
+            $requiredTypes = [];
 
             foreach ($identifierTypes as $type) {
-                if ($type->name === 'PSCID') {
-                    $pscidType = $type;
-                    break;
+                if (in_array($type->name, ['CandID', 'PSCID'], true)) {
+                    $requiredTypes[$type->name] = $type;
                 }
             }
 
-            if ($pscidType === null) {
-                throw new \InvalidArgumentException(
-                    'PSCID identifier type is not configured'
-                );
-            }
-
-            if ($pscidType->autoGenerate) {
-                $site = \Site::singleton(\CenterID::singleton($centerid));
-
-                $pscid = (new \CandidateIdentifierGenerator(
-                    $db,
-                    $pscidType,
-                    $site->getSiteAlias(),
-                    $project->getAlias()
-                ))->generate();
-            } else {
-                $submittedPSCID = array_values(
-                    array_filter(
-                        $identifiers,
-                        fn($identifier) =>
-                        $identifier['CandidateIdentifierTypeID']
-                            === $pscidType->candidateIdentifierTypeID
-                    )
-                );
-
-                if (count($submittedPSCID) !== 1) {
+            foreach (['CandID', 'PSCID'] as $name) {
+                if (!isset($requiredTypes[$name])) {
                     throw new \InvalidArgumentException(
-                        'Exactly one manual PSCID must be provided'
+                        "$name identifier type is not configured for this project"
                     );
                 }
 
-                $pscid = $submittedPSCID[0]['Value'];
+                if (!$requiredTypes[$name]->isRequired
+                    || !$requiredTypes[$name]->isUnique
+                    || $requiredTypes[$name]->allowMultiple
+                ) {
+                    throw new \InvalidArgumentException(
+                        "$name must be configured as a required, "
+                        . "unique, single identifier"
+                    );
+                }
             }
-            $candid = \Candidate::createNew(
+
+            $candidateID = \Candidate::createNew(
                 \CenterID::singleton($centerid),
                 $data['Candidate']['DoB'] ?? null,
                 $data['Candidate']['EDC'] ?? null,
                 $sex,
-                $pscid,
                 $project->getId(),
-                $registrationCohortID,
-                true
+                $registrationCohortID
             );
 
-            $candidate   = \NDB_Factory::singleton()->candidate($candid);
-            $candidateID = (int) $candidate->getID();
-
             $identifierController = new \LORIS\CandidateIdentifierController($db);
+
+            $candid = null;
 
             foreach ($identifierTypes as $type) {
                 $submittedIdentifiers = array_filter(
@@ -619,40 +611,40 @@ class Candidates extends Endpoint implements \LORIS\Middleware\ETagCalculator
 
                 if ($type->autoGenerate) {
                     if ($type->isRequired || !empty($submittedIdentifiers)) {
-                        if ($type->name === 'PSCID') {
-                            $candidateIdentifier
-                                = new CandidateIdentifier(
-                                    candidateIdentifierID: null,
-                                    candidateID: $candidateID,
-                                    type: $type,
-                                    value: $pscid
-                                );
-
-                            $identifierController->createCandidateIdentifier(
-                                $candidateIdentifier
-                            );
-                        } else {
-                            $identifierController->generateCandidateIdentifier(
+                        $candidateIdentifier
+                            = $identifierController->generateCandidateIdentifier(
                                 $candidateID,
                                 $type
                             );
+
+                        if ($type->name === 'CandID') {
+                            $candid = $candidateIdentifier->value;
                         }
                     }
                 } else {
                     foreach ($submittedIdentifiers as $identifier) {
-                        $candidateIdentifier
-                            = new CandidateIdentifier(
-                                candidateIdentifierID: null,
-                                candidateID: $candidateID,
-                                type: $type,
-                                value: $identifier['Value']
-                            );
+                        $candidateIdentifier = new CandidateIdentifier(
+                            candidateIdentifierID: null,
+                            candidateID: $candidateID,
+                            type: $type,
+                            value: $identifier['Value']
+                        );
 
                         $identifierController->createCandidateIdentifier(
                             $candidateIdentifier
                         );
+
+                        if ($type->name === 'CandID') {
+                            $candid = $candidateIdentifier->value;
+                        }
                     }
                 }
+            }
+
+            if ($candid === null) {
+                throw new \InvalidArgumentException(
+                    'CandID identifier was not created'
+                );
             }
 
             if (!empty($parameters)) {
@@ -660,7 +652,7 @@ class Candidates extends Endpoint implements \LORIS\Middleware\ETagCalculator
                     $db->insert(
                         'parameter_candidate',
                         [
-                            'CandidateID'     => $candidate->getID(),
+                            'CandidateID'     => $candidateID,
                             'ParameterTypeID' => $parameterTypeID,
                             'Value'           => $value,
                             'InsertTime'      => time(),

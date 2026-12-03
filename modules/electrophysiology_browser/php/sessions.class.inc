@@ -199,11 +199,11 @@ class Sessions extends \NDB_Page
     {
         $subjectData = [];
         $candidate   = \NDB_Factory::singleton()->candidate(
-            $this->timepoint->getCandID()
+            $this->timepoint->getCandID()->value
         );
 
         $subjectData['pscid']       = $candidate->getPSCID();
-        $subjectData['dccid']       = $candidate->getCandID();
+        $subjectData['dccid']       = $candidate->getCandID()->value;
         $subjectData['visit_label'] = $this->timepoint->getVisitLabel();
         $subjectData['sessionID']   = $this->timepoint->getSessionID();
         $subjectData['site']        = $this->timepoint->getPSC();

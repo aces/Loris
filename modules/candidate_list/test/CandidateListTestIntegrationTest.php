@@ -129,7 +129,7 @@ class CandidateListTestIntegrationTest extends LorisIntegrationTestWithCandidate
         $this->DB->update(
             'candidate',
             ['RegistrationCohortID' => 1],
-            ['CandID' => '900000']
+            ['ID' => 1]
         );
         $this->DB->delete('session', ['CandidateID' => 1]);
 

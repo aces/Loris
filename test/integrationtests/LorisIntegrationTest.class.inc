@@ -449,18 +449,6 @@ abstract class LorisIntegrationTest extends TestCase
     }
 
     /**
-     * Helper function to delete candidate
-     *
-     * @param string $pscid The PSCID of teh candiate to delete
-     *
-     * @return void
-     */
-    function deleteCandidate($pscid)
-    {
-        $this->DB->delete("candidate", ["PSCID" => $pscid]);
-    }
-
-    /**
      * Helper function to click on a element and wait for the new page to be
      * loaded.
      * When the DOM is reloaded, the elements of the previous page become stale.

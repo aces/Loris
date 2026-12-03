@@ -138,10 +138,15 @@ if ($mode === VISIT_EXPORT) {
     );
 
     $query = "SELECT " .
-        "c.PSCID,$columnQuery " .
+        "COALESCE(pscid.Value, '') AS PSCID,$columnQuery " .
         "FROM session s " .
         "INNER JOIN candidate c " .
         "ON (c.ID = s.CandidateID) " .
+        "LEFT JOIN candidate_identifier_types pt " .
+        "ON pt.Name = 'PSCID' " .
+        "LEFT JOIN candidate_identifiers pscid " .
+        "ON (pscid.CandidateID = c.ID " .
+        "AND pscid.CandidateIdentifierTypeID = pt.CandidateIdentifierTypeID) " .
         "WHERE Visit NOT IN ('Failure', 'Withdrawal') " .
         "AND Current_stage != 'Recycling Bin' " .
         "AND DATE(Date_visit) < :cutoffDate";
@@ -194,7 +199,63 @@ if ($mode === VISIT_EXPORT) {
         $headers = array_merge(['PSCID'], explode(',', $column));
 
         // Build basic SQL query info.
-        $query  = "SELECT PSCID,$column from $table";
+        if ($table === 'candidate' || $table === '`candidate`') {
+            $candidateColumns = $DB->pselectCol(
+                "SELECT COLUMN_NAME
+                 FROM INFORMATION_SCHEMA.COLUMNS
+                 WHERE TABLE_SCHEMA = DATABASE()
+                     AND TABLE_NAME = 'candidate'
+                 ORDER BY ORDINAL_POSITION",
+                []
+            );
+
+            $selectColumns = [];
+            foreach ($candidateColumns as $candidateColumn) {
+                if (!in_array(
+                    strtolower($candidateColumn),
+                    ['candid', 'pscid', 'externalid'],
+                    true
+                )
+                ) {
+                    $selectColumns[] = "c.`$candidateColumn`";
+                }
+            }
+
+            array_splice(
+                $selectColumns,
+                1,
+                0,
+                [
+                    'candid.Value AS CandID',
+                    "COALESCE(pscid.Value, '') AS PSCID",
+                    'externalid.Value AS ExternalID',
+                ]
+            );
+
+            $candidateQuery = implode(', ', $selectColumns);
+
+            $query = <<<QUERY
+SELECT PSCID,$column
+FROM (
+    SELECT $candidateQuery
+    FROM candidate c
+    LEFT JOIN candidate_identifier_types pt ON pt.Name = 'PSCID'
+    LEFT JOIN candidate_identifiers pscid
+        ON pscid.CandidateID = c.ID
+        AND pscid.CandidateIdentifierTypeID = pt.CandidateIdentifierTypeID
+    LEFT JOIN candidate_identifier_types ct ON ct.Name = 'CandID'
+    LEFT JOIN candidate_identifiers candid
+        ON candid.CandidateID = c.ID
+        AND candid.CandidateIdentifierTypeID = ct.CandidateIdentifierTypeID
+    LEFT JOIN candidate_identifier_types et ON et.Name = 'ExternalID'
+    LEFT JOIN candidate_identifiers externalid
+        ON externalid.CandidateID = c.ID
+        AND externalid.CandidateIdentifierTypeID = et.CandidateIdentifierTypeID
+) AS candidate
+QUERY;
+        } else {
+            $query = "SELECT PSCID,$column from $table";
+        }
         $params = [];
     } else if ($mode === INSTRUMENT_EXPORT) {
         // Query whether a tabel has the `Date taken` column.
@@ -220,11 +281,16 @@ if ($mode === VISIT_EXPORT) {
         $columnQuery = implode(',', prependTableAbbreviation($headers, 't'));
 
         $query = <<<QUERY
-SELECT c.PSCID, s.Visit_label, f.Data_entry, f.Administration, $columnQuery
+SELECT COALESCE(pscid.Value, '') AS PSCID,
+    s.Visit_label, f.Data_entry, f.Administration, $columnQuery
 FROM candidate c
 INNER JOIN session s ON (c.ID = s.CandidateID)
 INNER JOIN flag f ON f.SessionID = s.ID
 INNER JOIN $table t ON t.CommentID = f.CommentID
+LEFT JOIN candidate_identifier_types pt ON pt.Name = 'PSCID'
+LEFT JOIN candidate_identifiers pscid
+    ON pscid.CandidateID = c.ID
+    AND pscid.CandidateIdentifierTypeID = pt.CandidateIdentifierTypeID
 WHERE DATE(t.Date_taken) < :cutoffDate
 AND f.CommentID NOT LIKE "DDE%";
 QUERY;
