@@ -3,6 +3,7 @@ import React, {useEffect, useState} from 'react';
 import PropTypes from 'prop-types';
 import Recruitment from './widgets/recruitment';
 import StudyProgression from './widgets/studyprogression';
+import Electrophysiology from './widgets/electrophysiology';
 import {fetchData} from './Fetch';
 import Modal from 'Modal';
 import Loader from 'Loader';
@@ -39,6 +40,7 @@ const emptyState = (t) => (
 const WidgetIndex = (props) => {
   const [recruitmentData, setRecruitmentData] = useState({});
   const [studyProgressionData, setStudyProgressionData] = useState({});
+  const [electrophysiologyData, setElectrophysiologyData] = useState({});
   const [widgetsLoaded, setWidgetsLoaded] = useState(false);
   const [modalChart, setModalChart] = useState(null);
   const {t, i18n} = useTranslation();
@@ -292,6 +294,7 @@ const WidgetIndex = (props) => {
         );
         setRecruitmentData(data);
         setStudyProgressionData(data);
+        setElectrophysiologyData(data);
         setWidgetsLoaded(true);
       };
       setup().catch(
@@ -401,6 +404,12 @@ const WidgetIndex = (props) => {
           />
           <StudyProgression
             data ={studyProgressionData}
+            baseURL ={props.baseURL}
+            showChart ={showChart}
+            updateFilters ={updateFilters}
+          />
+          <Electrophysiology
+            data ={electrophysiologyData}
             baseURL ={props.baseURL}
             showChart ={showChart}
             updateFilters ={updateFilters}
