@@ -214,7 +214,6 @@ class ManageFileForm extends Component {
                     selectedUserToRemove: value,
                   });
                 }}
-                ref='userid'
                 hasError={this.state.hasError.selectedUserToRemove}
                 errorMessage={this.state.errorMessage.selectedUserToRemove}
                 required={true}

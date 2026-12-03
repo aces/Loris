@@ -951,6 +951,9 @@ class InstrumentBuilderApp extends Component {
     this.state = {
 
     };
+    this.loadPaneRef = React.createRef();
+    this.buildPaneRef = React.createRef();
+    this.savePaneRef = React.createRef();
     this.saveInstrument = this.saveInstrument.bind(this);
     this.loadCallback = this.loadCallback.bind(this);
   }
@@ -962,8 +965,8 @@ class InstrumentBuilderApp extends Component {
     // Call to external function, passing it the save information and the elements
     // to save
     Instrument.save(
-      this.refs.savePane.state,
-      this.refs.buildPane.state.Elements
+      this.savePaneRef.current.state,
+      this.buildPaneRef.current.state.Elements
     );
   }
 
@@ -975,11 +978,11 @@ class InstrumentBuilderApp extends Component {
    */
   loadCallback(elements, info) {
     // Set the savePane state to that extracted from the file
-    this.refs.savePane.loadState(info);
+    this.savePaneRef.current.loadState(info);
     // Set the buildPane elements to the rendered elements
-    this.refs.buildPane.loadElements(elements);
+    this.buildPaneRef.current.loadElements(elements);
     // Set the alert state to success in the loadPane
-    this.refs.loadPane.setAlert('success');
+    this.loadPaneRef.current.setAlert('success');
   }
 
   /**
@@ -993,7 +996,7 @@ class InstrumentBuilderApp extends Component {
     tabs.push(
       <LoadPane
         TabId='Load'
-        ref='loadPane'
+        ref={this.loadPaneRef}
         loadCallback={this.loadCallback}
         t={t}
         key={1}
@@ -1002,7 +1005,7 @@ class InstrumentBuilderApp extends Component {
     tabs.push(
       <BuildPane
         TabId='Build'
-        ref='buildPane'
+        ref={this.buildPaneRef}
         t={t}
         key={2}
       />
@@ -1010,7 +1013,7 @@ class InstrumentBuilderApp extends Component {
     tabs.push(
       <SavePane
         TabId='Save'
-        ref='savePane'
+        ref={this.savePaneRef}
         save={this.saveInstrument}
         t={t}
         key={3}

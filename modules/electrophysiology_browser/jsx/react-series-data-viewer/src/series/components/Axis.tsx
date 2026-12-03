@@ -2,14 +2,14 @@ import {scaleLinear} from 'd3-scale';
 import {Axis as VxAxis} from '@visx/axis';
 
 type CProps = {
-  top: number,
-  orientation: 'top' | 'right' | 'bottom' | 'left',
-  domain: [number, number],
+  top?: number,
+  orientation?: 'top' | 'right' | 'bottom' | 'left',
+  domain?: [number, number],
   range: [number, number],
-  ticks: number,
-  padding: number,
-  format: (_: number) => string,
-  hideLine: boolean,
+  ticks?: number,
+  padding?: number,
+  format?: (_: number) => string,
+  hideLine?: boolean,
 };
 
 /**
@@ -24,14 +24,14 @@ type CProps = {
  * @param root0.hideLine
  */
 const Axis = ({
-  top,
-  orientation,
-  domain,
+  top = 0,
+  orientation = 'bottom',
+  domain = [0, 1],
   range,
-  ticks,
-  padding,
-  format,
-  hideLine,
+  ticks = 10,
+  padding = 0,
+  format = (tick) => `${tick}`,
+  hideLine = false,
 }: CProps) => {
   const scale = scaleLinear()
     .domain(domain)
@@ -51,20 +51,6 @@ const Axis = ({
       hideZero={true}
     />
   );
-};
-
-Axis.defaultProps = {
-  top: 0,
-  orientation: 'bottom',
-  domain: [0, 1],
-  ticks: 10,
-  padding: 0,
-  hideLine: false,
-  /**
-   *
-   * @param tick
-   */
-  format: (tick) => `${tick}`,
 };
 
 export default Axis;

@@ -24,20 +24,20 @@ import {useTranslation} from "react-i18next";
 
 
 type CProps = {
-  timeSelection?: [number, number],
-  epochs: EpochType[],
+  timeSelection?: [number, number] | null,
+  epochs?: EpochType[],
   domain: [number, number],
   filteredEpochs: number[],
   setTimeSelection: (_: [number, number]) => void,
   setRightPanel: (_: RightPanel) => void,
   setEpochs: (_: EpochType[]) => void,
-  currentAnnotation: EpochType,
+  currentAnnotation?: EpochType | null,
   setCurrentAnnotation: (_: EpochType) => void,
   physioFileID: number,
   toggleEpoch: (_: number) => void,
   updateActiveEpoch: (_: number) => void,
   interval: [number, number],
-  hedSchema: HEDSchemaElement[],
+  hedSchema?: HEDSchemaElement[],
   datasetTags: any,
   channelDelimiter: string,
   channelMetadata: ChannelMetadata[],
@@ -72,19 +72,19 @@ type CProps = {
  * @param root0.setEventChannels
  */
 const AnnotationForm = ({
-  timeSelection,
-  epochs,
+  timeSelection = null,
+  epochs = [],
   domain,
   setTimeSelection,
   setRightPanel,
   setEpochs,
-  currentAnnotation,
+  currentAnnotation = null,
   setCurrentAnnotation,
   physioFileID,
   toggleEpoch,
   updateActiveEpoch,
   interval,
-  hedSchema,
+  hedSchema = [],
   datasetTags,
   channelDelimiter,
   channelMetadata,
@@ -1614,14 +1614,6 @@ const AnnotationForm = ({
       </div>
     </div>
   );
-};
-
-AnnotationForm.defaultProps = {
-  timeSelection: null,
-  epochs: [],
-  filteredEpochs: [],
-  currentAnnotation: null,
-  hedSchema: [],
 };
 
 export default connect(

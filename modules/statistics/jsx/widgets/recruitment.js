@@ -15,14 +15,18 @@ import hiStrings from '../../locale/hi/LC_MESSAGES/statistics.json';
  * Recruitment - a widget containing statistics for recruitment data.
  *
  * @param  {object} props
+ * @param {object} props.data
  * @return {JSX.Element}
  */
-const Recruitment = (props) => {
+const Recruitment = ({
+  data = {},
+  ...props
+}) => {
   const {t} = useTranslation();
   const [loading, setLoading] = useState(true);
   const [showFiltersBreakdown, setShowFiltersBreakdown] = useState(false);
 
-  let json = props.data;
+  let json = data;
 
   const [chartDetails, setChartDetails] = useState(
     {
@@ -177,11 +181,11 @@ const Recruitment = (props) => {
             setChartDetails(data);
           }
         );
-        json = props.data;
+        json = data;
         setLoading(false);
       }
     },
-    [props.data]
+    [data]
   );
 
   const title = (subtitle) => t('Recruitment', {ns: 'statistics'})
@@ -320,9 +324,6 @@ Recruitment.propTypes = {
   baseURL: PropTypes.string,
   updateFilters: PropTypes.func,
   showChart: PropTypes.func,
-};
-Recruitment.defaultProps = {
-  data: {},
 };
 
 export default Recruitment;

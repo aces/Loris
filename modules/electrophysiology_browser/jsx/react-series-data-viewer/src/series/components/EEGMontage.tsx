@@ -13,7 +13,7 @@ import {useTranslation} from "react-i18next";
 
 type CProps = {
   electrodes: Electrode[],
-  hidden: number[],
+  hidden?: number[],
   coordinateSystem: CoordinateSystem,
   setHidden: (_: number[]) => void,
   colorMap?: {
@@ -21,9 +21,9 @@ type CProps = {
     mode: 'fill' | 'outline'
     ids: Number[],
   },
-  withPanel: boolean,
-  contentHeight: string,
-  cssClass: string,
+  withPanel?: boolean,
+  contentHeight?: string,
+  cssClass?: string,
   editChannels: boolean,
   channelDelimiter: string,
   setCancelWarning?: Dispatch<SetStateAction<boolean>>,
@@ -37,13 +37,13 @@ type CProps = {
 const EEGMontage = (
   {
     electrodes,
-    hidden,
+    hidden = [],
     coordinateSystem,
     setHidden,
     colorMap,
-    withPanel,
-    contentHeight,
-    cssClass,
+    withPanel = true,
+    contentHeight = '300px',
+    cssClass = '',
     editChannels,
     channelDelimiter,
     setCancelWarning,
@@ -852,16 +852,6 @@ const EEGMontage = (
       {panelContent}
     </div>
   );
-};
-
-EEGMontage.defaultProps = {
-  montage: [],
-  hidden: [],
-  coordinateSystem: null,
-  withPanel: true,
-  contentHeight: '300px',
-  modifiable: false,
-  cssClass: '',
 };
 
 export default connect(

@@ -88,9 +88,6 @@ const ExpansionPanels = (props) => {
     </div>
   );
 };
-ExpansionPanels.defaultProps = {
-  alwaysOpen: false,
-};
 ExpansionPanels.propTypes = {
   panels: PropTypes.array,
 };

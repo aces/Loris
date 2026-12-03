@@ -14,7 +14,7 @@ import {
  * @param {object} props The component's props.
  */
 function CustomFields(props) {
-  const {options, errors, attributes, object} = props;
+  const {options, errors = {}, attributes, object} = props;
 
   return attributes.map(
     (attribute, key) => {
@@ -99,8 +99,5 @@ CustomFields.propTypes = {
   errors: PropTypes.object,
 };
 
-CustomFields.defaultProps = {
-  errors: {},
-};
 
 export default CustomFields;

@@ -1,7 +1,50 @@
 import React, {Component, useEffect} from 'react';
 import PropTypes from 'prop-types';
 
-export const SelectElement = (props) => {
+export const SelectElement = ({
+  name = '',
+  options: optionsProp = [],
+  disabledOptions: disabledOptionsProp = {},
+  value: valueProp,
+  id = null,
+  multiple: multipleProp = false,
+  disabled: disabledProp = false,
+  required: requiredProp = false,
+  sortByValue: sortByValueProp = true,
+  emptyOption = true,
+  emptyText = '',
+  emptyTextClass = '',
+  hasError = false,
+  errorMessage: errorMessageProp = 'The field is required!',
+  onUserInput = function() {
+    console.warn('onUserInput() callback is not set');
+  },
+  noMargins = false,
+  placeholder = '',
+  useOptionGroups: useOptionGroupsProp = false,
+  ...rest
+}) => {
+  const props = {
+    name,
+    options: optionsProp,
+    disabledOptions: disabledOptionsProp,
+    value: valueProp,
+    id,
+    multiple: multipleProp,
+    disabled: disabledProp,
+    required: requiredProp,
+    sortByValue: sortByValueProp,
+    emptyOption,
+    emptyText,
+    emptyTextClass,
+    hasError,
+    errorMessage: errorMessageProp,
+    onUserInput,
+    noMargins,
+    placeholder,
+    useOptionGroups: useOptionGroupsProp,
+    ...rest,
+  };
   const handleChange = (e) => {
     let value = e.target.value;
     let options = e.target.options;
@@ -207,30 +250,36 @@ SelectElement.propTypes = {
   useOptionGroups: PropTypes.bool,
 };
 
-SelectElement.defaultProps = {
-  name: '',
-  options: [],
-  disabledOptions: {},
-  value: undefined,
-  id: null,
-  multiple: false,
-  disabled: false,
-  required: false,
-  sortByValue: true,
-  emptyOption: true,
-  emptyText: '',
-  emptyTextClass: '',
-  hasError: false,
-  errorMessage: 'The field is required!',
-  onUserInput: function() {
+export const NumericElement = ({
+  name = '',
+  min = null,
+  max = null,
+  label = '',
+  value = '',
+  id = null,
+  required: requiredProp = false,
+  disabled: disabledProp = false,
+  hasError = false,
+  noMargins = false,
+  onUserInput = function() {
     console.warn('onUserInput() callback is not set');
   },
-  noMargins: false,
-  placeholder: '',
-  useOptionGroups: false,
-};
-
-export const NumericElement = (props) => {
+  ...rest
+}) => {
+  const props = {
+    name,
+    min,
+    max,
+    label,
+    value,
+    id,
+    required: requiredProp,
+    disabled: disabledProp,
+    hasError,
+    noMargins,
+    onUserInput,
+    ...rest,
+  };
 
   const handleChange = (e) => {
     props.onUserInput(props.name, e.target.value);
@@ -299,23 +348,32 @@ NumericElement.propTypes = {
   inputClass: PropTypes.string,
 };
 
-NumericElement.defaultProps = {
-  name: '',
-  min: null,
-  max: null,
-  label: '',
-  value: '',
-  id: null,
-  required: false,
-  disabled: false,
-  hasError: false,
-  noMargins: false,
-  onUserInput: function() {
+export const TextareaElement = ({
+  name = '',
+  label = '',
+  value = '',
+  id = null,
+  disabled: disabledProp = false,
+  required: requiredProp = false,
+  rows = 4,
+  cols = 25,
+  onUserInput = function() {
     console.warn('onUserInput() callback is not set');
   },
-};
-
-export const TextareaElement = (props) => {
+  ...rest
+}) => {
+  const props = {
+    name,
+    label,
+    value,
+    id,
+    disabled: disabledProp,
+    required: requiredProp,
+    rows,
+    cols,
+    onUserInput,
+    ...rest,
+  };
   const handleChange = (e) => {
     props.onUserInput(props.name, e.target.value);
   };
@@ -365,27 +423,18 @@ TextareaElement.propTypes = {
   onUserInput: PropTypes.func,
 };
 
-TextareaElement.defaultProps = {
-  name: '',
-  label: '',
-  value: '',
-  id: null,
-  disabled: false,
-  required: false,
-  rows: 4,
-  cols: 25,
-  onUserInput: function() {
-    console.warn('onUserInput() callback is not set');
-  },
-};
-
 /**
  * TextboxElement - the input type='text' component.
  *
  * @param {object} props
  * @return {JSX.Element}
  */
-export const TextboxElement = (props) => {
+export const TextboxElement = ({
+  readonly = false,
+  required: requiredProp = false,
+  ...rest
+}) => {
+  const props = {readonly, required: requiredProp, ...rest};
   /**
    * handleChange - input change by user.
    *
@@ -442,10 +491,6 @@ export const TextboxElement = (props) => {
     </div>
   );
 };
-TextboxElement.defaultProps = {
-  readonly: false,
-  required: false,
-};
 TextboxElement.propTypes = {
   id: PropTypes.string,
   name: PropTypes.string,
@@ -473,7 +518,30 @@ TextboxElement.propTypes = {
  * Checkbox Component
  * React wrapper for a <input type="checkbox"> element.
  */
-export const CheckboxElement = (props) => {
+export const CheckboxElement = ({
+  id = null,
+  disabled: disabledProp = false,
+  required: requiredProp = false,
+  errorMessage: errorMessageProp = '',
+  offset = 'col-sm-offset-3',
+  class: classProp = 'checkbox-inline',
+  elementClass: elementClassProp = 'checkbox-inline col-sm-offset-3',
+  onUserInput = function() {
+    console.warn('onUserInput() callback is not set');
+  },
+  ...rest
+}) => {
+  const props = {
+    id,
+    disabled: disabledProp,
+    required: requiredProp,
+    errorMessage: errorMessageProp,
+    offset,
+    class: classProp,
+    elementClass: elementClassProp,
+    onUserInput,
+    ...rest,
+  };
   /**
    * handleChange - input change by user.
    *
@@ -537,10 +605,6 @@ export const CheckboxElement = (props) => {
     </div>
   );
 }
-CheckboxElement.defaultProps = {
-  readonly: false,
-  required: false,
-};
 CheckboxElement.propTypes = {
   name: PropTypes.string.isRequired,
   label: PropTypes.object.isRequired,
@@ -553,19 +617,6 @@ CheckboxElement.propTypes = {
   errorMessage: PropTypes.string,
   elementClass: PropTypes.string,
   onUserInput: PropTypes.func,
-};
-
-CheckboxElement.defaultProps = {
-  id: null,
-  disabled: false,
-  required: false,
-  errorMessage: '',
-  offset: 'col-sm-offset-3',
-  class: 'checkbox-inline',
-  elementClass: 'checkbox-inline col-sm-offset-3',
-  onUserInput: function() {
-    console.warn('onUserInput() callback is not set');
-  },
 };
 
 

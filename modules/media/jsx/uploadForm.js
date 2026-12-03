@@ -43,6 +43,12 @@ class MediaUploadForm extends Component {
   constructor(props) {
     super(props);
 
+    this.fieldRefs = {
+      pscid: React.createRef(),
+      visitLabel: React.createRef(),
+      file: React.createRef(),
+    };
+
     this.state = {
       Data: {},
       formData: {},
@@ -154,7 +160,6 @@ class MediaUploadForm extends Component {
             name='mediaUpload'
             fileUpload={true}
             onSubmit={this.handleSubmit}
-            ref='form'
           >
             <HeaderElement
               text={t('Upload a media file', {ns: 'media'})}
@@ -168,7 +173,7 @@ class MediaUploadForm extends Component {
               label={t('PSCID', {ns: 'loris'})}
               options={this.state.Data.candidates}
               onUserInput={this.setFormData}
-              ref='pscid'
+              ref={this.fieldRefs.pscid}
               required={true}
               value={this.state.formData.pscid}
             />
@@ -178,7 +183,7 @@ class MediaUploadForm extends Component {
               options={visits}
               placeholder={visitErrMsg}
               onUserInput={this.setFormData}
-              ref='visitLabel'
+              ref={this.fieldRefs.visitLabel}
               required={true}
               value={this.state.formData.visitLabel}
               disabled={this.state.formData.pscid == null}
@@ -189,7 +194,6 @@ class MediaUploadForm extends Component {
               options={instruments}
               placeholder={instErrMsg}
               onUserInput={this.setFormData}
-              ref='instrument'
               required={false}
               value={this.state.formData.instrument}
               autoSelect={false}
@@ -201,14 +205,12 @@ class MediaUploadForm extends Component {
               minYear={this.state.Data.startYear}
               maxYear={this.state.Data.endYear}
               onUserInput={this.setFormData}
-              ref='dateTaken'
               value={this.state.formData.dateTaken}
             />
             <TextareaElement
               name='comments'
               label={t('Comments', {ns: 'media'})}
               onUserInput={this.setFormData}
-              ref='comments'
               value={this.state.formData.comments}
             />
             <SelectElement
@@ -216,7 +218,6 @@ class MediaUploadForm extends Component {
               label={t('Document\'s Language', {ns: 'media'})}
               options={this.state.Data.language}
               onUserInput={this.setFormData}
-              ref='language'
               required={false}
               value={this.state.formData.language}
             />
@@ -224,7 +225,7 @@ class MediaUploadForm extends Component {
               name='file'
               id='mediaUploadEl'
               onUserInput={this.setFormData}
-              ref='file'
+              ref={this.fieldRefs.file}
               label={t('File to upload', {ns: 'loris'})}
               required={true}
               value={this.state.formData.file}
@@ -272,10 +273,9 @@ class MediaUploadForm extends Component {
     e.preventDefault();
 
     let formData = this.state.formData;
-    let formRefs = this.refs;
 
     // Validate the form
-    if (!this.isValidForm(formRefs, formData)) {
+    if (!this.isValidForm(this.fieldRefs, formData)) {
       return;
     }
 
@@ -419,8 +419,8 @@ class MediaUploadForm extends Component {
     Object.keys(requiredFields).map(function(field) {
       if (formData[field]) {
         requiredFields[field] = formData[field];
-      } else if (formRefs[field]) {
-        formRefs[field].props.errorMessage = t
+      } else if (formRefs[field].current) {
+        formRefs[field].current.props.errorMessage = t
           ? t('This field is required.', {ns: 'media'})
           : 'This field is required.';
         isValidForm = false;
