@@ -4,7 +4,7 @@ import {withTranslation, WithTranslation} from 'react-i18next';
 
 import i18n from 'I18nSetup';
 import Loader from 'Loader';
-import {Client} from 'jslib/http';
+import {client} from 'jslib/http';
 
 import frStrings from '../locale/fr/LC_MESSAGES/dicom_archive.json';
 import hiStrings from '../locale/hi/LC_MESSAGES/dicom_archive.json';
@@ -75,16 +75,15 @@ type ViewDetailsProps = WithTranslation & {
 /**
  * React view for one DICOM archive's metadata.
  *
- * @param {ViewDetailsProps} props Component properties
- * @return {React.ReactElement}
+ * @param props Component properties
+ * @return
  */
 function ViewDetails({dataURL, t}: ViewDetailsProps): React.ReactElement {
   const [data, setData] = useState<ViewDetailsData | null>(null);
   const [error, setError] = useState(false);
 
   useEffect(() => {
-    const client = new Client<ViewDetailsData>('dicom_archive');
-    client.getById(dataURL)
+    client.get<ViewDetailsData>(dataURL)
       .then(setData)
       .catch(() => setError(true));
   }, [dataURL]);
@@ -118,8 +117,8 @@ type ArchiveMetadataProps = ViewDetailsData & {
 /**
  * Archive summary and expandable series and file details.
  *
- * @param {ArchiveMetadataProps} props Component properties
- * @return {React.ReactElement}
+ * @param props Component properties
+ * @return
  */
 function ArchiveMetadata({
   archive,
@@ -247,8 +246,8 @@ type SeriesDetailsProps = {
 /**
  * Expandable table of DICOM series metadata.
  *
- * @param {SeriesDetailsProps} props Component properties
- * @return {React.ReactElement}
+ * @param props Component properties
+ * @return
  */
 function SeriesDetails({
   series,
@@ -331,8 +330,8 @@ type FileDetailsProps = {
 /**
  * Expandable table of archived DICOM files.
  *
- * @param {FileDetailsProps} props Component properties
- * @return {React.ReactElement}
+ * @param props Component properties
+ * @return
  */
 function FileDetails({files, t}: FileDetailsProps): React.ReactElement {
   const [expanded, setExpanded] = useState(false);
@@ -391,8 +390,8 @@ type DetailRowProps = {
 /**
  * One row in the archive metadata table.
  *
- * @param {DetailRowProps} props Row properties
- * @return {React.ReactElement}
+ * @param props Row properties
+ * @return
  */
 function DetailRow({
   children,
@@ -419,8 +418,8 @@ const DETAILS_TABLE_CLASS = [
 /**
  * Convert an API value into display text.
  *
- * @param {null | number | string | undefined} value API value
- * @return {string}
+ * @param value API value
+ * @return
  */
 function displayValue(
   value: null | number | string | undefined

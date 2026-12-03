@@ -11,12 +11,11 @@ import {
   SelectElement,
   ButtonElement,
 } from 'jsx/Form';
-import StudyEntitiesClient from './StudyEntitiesClient';
+import {client} from 'jslib/http';
+import * as StudyEntity from './studyEntities';
 
 import jaStrings from '../locale/ja/LC_MESSAGES/configuration.json';
 import zhStrings from '../locale/zh/LC_MESSAGES/configuration.json';
-
-declare const loris: {BaseURL: string};
 
 type Cohort = {
   RecruitmentTarget: null | number | string,
@@ -74,8 +73,8 @@ const EMPTY_COHORT: Cohort = {
 /**
  * Convert server data into controlled form values.
  *
- * @param {Cohort} cohort Cohort data
- * @return {CohortValues}
+ * @param cohort Cohort data
+ * @return
  */
 function formValues(cohort: Cohort): CohortValues {
   return {
@@ -91,8 +90,8 @@ function formValues(cohort: Cohort): CohortValues {
 /**
  * Create or edit one cohort through the established guarded endpoint.
  *
- * @param {CohortFormProps} props Form properties
- * @return {React.ReactElement}
+ * @param props Form properties
+ * @return
  */
 function CohortForm(props: CohortFormProps): React.ReactElement {
   const [defaults, setDefaults] = useState(() => formValues(props.cohort));
@@ -103,8 +102,8 @@ function CohortForm(props: CohortFormProps): React.ReactElement {
   /**
    * Update one controlled field and clear its prior save status.
    *
-   * @param {string} name Field name
-   * @param {string} value Field value
+   * @param name Field name
+   * @param value Field value
    */
   const updateValue = (name: string, value: string) => {
     setValues((current) => ({...current, [name]: value}));
@@ -114,7 +113,7 @@ function CohortForm(props: CohortFormProps): React.ReactElement {
   /**
    * Submit the cohort values to the existing update endpoint.
    *
-   * @param {React.SyntheticEvent} event Submit event
+   * @param event Submit event
    */
   const submit = async (event: React.SyntheticEvent) => {
     event.preventDefault();
@@ -130,8 +129,8 @@ function CohortForm(props: CohortFormProps): React.ReactElement {
     });
 
     try {
-      const responseData = await new StudyEntitiesClient('configuration').save(
-        `${loris.BaseURL}/configuration/ajax/updateCohort.php`,
+      const responseData = await StudyEntity.save(
+        'configuration/ajax/updateCohort.php',
         body
       );
 
@@ -300,8 +299,8 @@ function CohortForm(props: CohortFormProps): React.ReactElement {
 /**
  * React cohort manager.
  *
- * @param {CohortManagerProps} props Page properties
- * @return {React.ReactElement}
+ * @param props Page properties
+ * @return
  */
 function CohortManager(props: CohortManagerProps): React.ReactElement {
   const [cohorts, setCohorts] = useState(props.data.cohorts);
@@ -309,8 +308,8 @@ function CohortManager(props: CohortManagerProps): React.ReactElement {
   /**
    * Keep the current tab and heading in sync after an edit.
    *
-   * @param {string} cohortID Updated cohort identifier
-   * @param {CohortValues} values Updated cohort values
+   * @param cohortID Updated cohort identifier
+   * @param values Updated cohort values
    */
   const updateCohort = (cohortID: string, values: CohortValues) => {
     setCohorts((current) => ({
@@ -386,8 +385,8 @@ function CohortManager(props: CohortManagerProps): React.ReactElement {
 /**
  * Load cohort data and render the manager.
  *
- * @param {WithTranslation} props Translation properties
- * @return {React.ReactElement}
+ * @param props Translation properties
+ * @return
  */
 function CohortPage(props: WithTranslation): React.ReactElement {
   const [data, setData] = useState<CohortData | null>(null);
@@ -396,8 +395,7 @@ function CohortPage(props: WithTranslation): React.ReactElement {
   useEffect(() => {
     const dataURL = new URL(window.location.href);
     dataURL.searchParams.set('format', 'json');
-    new StudyEntitiesClient<CohortData>('configuration')
-      .getById(dataURL.toString())
+    client.get<CohortData>(dataURL.toString())
       .then((responseData: CohortData) => setData(responseData))
       .catch(() => setError(true));
   }, []);
