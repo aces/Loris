@@ -640,6 +640,19 @@ abstract class SQLQueryEngine implements QueryEngine
         $q->execute([]);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * An engine reports no data availability items unless it overrides
+     * this method.
+     *
+     * @return \LORIS\Data\Dictionary\DictionaryItem[]
+     */
+    public function getDataAvailabilityItems() : iterable
+    {
+        return [];
+    }
+
     protected $useBufferedQuery = true;
 
     /**
