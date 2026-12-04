@@ -30,8 +30,8 @@ class IncompleteProvisioner extends \LORIS\Data\Provisioners\DBObjectProvisioner
                     WHEN f.commentid LIKE 'DDE_%' THEN 'DDE'
                     ELSE 'IDE'
                 END AS _data_entry_type,
-                c.CandID AS _candID,
-                c.PSCID AS _pscID,
+                candid.Value AS _candID,
+                pscid.Value AS _pscID,
                 s.visit_label AS _visit,
                 s.ProjectID AS _project,
                 s.CohortID AS _cohort,
@@ -45,6 +45,16 @@ class IncompleteProvisioner extends \LORIS\Data\Provisioners\DBObjectProvisioner
 	            session s
                 JOIN flag f ON (f.sessionid = s.id)
                 JOIN candidate c ON (c.ID = s.CandidateID)
+                LEFT JOIN candidate_identifier_types ct
+                    ON ct.Name = 'CandID'
+                LEFT JOIN candidate_identifiers candid
+                    ON candid.CandidateID = c.ID
+                    AND candid.CandidateIdentifierTypeID = ct.CandidateIdentifierTypeID
+                LEFT JOIN candidate_identifier_types pt
+                    ON pt.Name = 'PSCID'
+                LEFT JOIN candidate_identifiers pscid
+                    ON pscid.CandidateID = c.ID
+                    AND pscid.CandidateIdentifierTypeID = pt.CandidateIdentifierTypeID
                 JOIN test_names t ON (t.ID = f.TestID)
                 JOIN psc ON (s.CenterID = psc.CenterID)
                 JOIN test_battery ON (

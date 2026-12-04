@@ -3,7 +3,6 @@
 namespace LORIS\candidate_profile;
 use \Psr\Http\Message\ServerRequestInterface;
 use \Psr\Http\Message\ResponseInterface;
-use \LORIS\StudyEntities\Candidate\CandID;
 
 /**
  * Class module implements the basic LORIS module functionality
@@ -25,8 +24,7 @@ class Module extends \Module
     {
         $candIDStr = ltrim($request->getAttribute("unhandledURI")->getPath(), '/');
         try {
-            $candID    = new CandID($candIDStr);
-            $candidate = \Candidate::singleton($candID);
+            $candidate = \Candidate::singleton($candIDStr);
 
             $request = $request->withAttribute('candidate', $candidate);
             $loris   = $request->getAttribute("loris");

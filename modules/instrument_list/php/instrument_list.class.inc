@@ -23,8 +23,6 @@ use \Psr\Http\Message\ServerRequestInterface;
 use \Psr\Http\Server\RequestHandlerInterface;
 use \Psr\Http\Message\ResponseInterface;
 
-use \LORIS\StudyEntities\Candidate\CandID;
-
 /**
  * Instrument_List
  *
@@ -191,7 +189,7 @@ class Instrument_List extends \NDB_Menu_Filter
         $this->tpl_data['candID']    = $this->candidate->getCandID();
         $this->tpl_data['sessionID'] = $this->timePoint->getSessionID();
         $this->tpl_data['stage']     = \Utility::getStageUsingCandID(
-            new CandID(strval($this->tpl_data['candID']))
+            $this->tpl_data['candID']
         );
 
         // get behavioural battery for this visit (time point)
@@ -360,12 +358,12 @@ class Instrument_List extends \NDB_Menu_Filter
      * Used by the NDB_caller class when loading a page.
      * Call the display function of the appropriate modules feedback panel.
      *
-     * @param CandID      $candID    the value of candID
+     * @param string      $candID    the value of candID
      * @param ?\SessionID $sessionID the value of sessionID
      *
      * @return string
      */
-    function getFeedbackPanel(CandID $candID, ?\SessionID $sessionID): string
+    function getFeedbackPanel(string $candID, ?\SessionID $sessionID): string
     {
         $feedbackPanel = new \BVL_Feedback_Panel(
             $candID,
@@ -439,9 +437,9 @@ class Instrument_List extends \NDB_Menu_Filter
         $gets      = $request->getQueryParams();
         $attribute = $request->getAttribute("CandID");
         if ($attribute !== null) {
-            $candidate = \Candidate::singleton(new CandID($attribute));
+            $candidate = \Candidate::singleton($attribute);
         } else {
-            $candidate = \Candidate::singleton(new CandID($gets['candID']));
+            $candidate = \Candidate::singleton($gets['candID']);
         }
 
         $attribute = $request->getAttribute("timePoint");

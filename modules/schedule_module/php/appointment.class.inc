@@ -3,7 +3,6 @@
 namespace LORIS\schedule_module;
 use \Psr\Http\Message\ServerRequestInterface;
 use \Psr\Http\Message\ResponseInterface;
-use LORIS\StudyEntities\Candidate\CandID;
 
 /**
  * Create the form for schedule_module/add page
@@ -148,7 +147,7 @@ class Appointment extends \NDB_Page
         $DB = $this->loris->getDatabaseConnection();
         if ($type == "DCCID" ) {
             try {
-                $c            = \Candidate::singleton(new CandID($id));
+                $c            = \Candidate::singleton($id);
                 $res['PSCID'] = $c->getPSCID() ?? '';
                 $res['DCCID'] = $id;
             } catch (\Exception $e) {
@@ -156,14 +155,17 @@ class Appointment extends \NDB_Page
             }
         } else {
             $candidate    = $DB->pselectRow(
-                "
-            SELECT
-                    *
-            FROM
-                    candidate
-            WHERE
-                    PSCID = :pscid
-            ",
+                "SELECT candid.Value AS CandID
+                FROM candidate_identifiers pscid
+                JOIN candidate_identifier_types pt ON
+                    pt.CandidateIdentifierTypeID=pscid.CandidateIdentifierTypeID
+                JOIN candidate_identifiers candid ON
+                    candid.CandidateID=pscid.CandidateID
+                JOIN candidate_identifier_types ct ON
+                    ct.CandidateIdentifierTypeID=candid.CandidateIdentifierTypeID
+                WHERE pt.Name='PSCID'
+                    AND ct.Name='CandID'
+                    AND pscid.Value=:pscid",
                 [
                     "pscid" => $id,
                 ]
@@ -172,17 +174,14 @@ class Appointment extends \NDB_Page
         }
 
         $sessionlist = $DB->pselect(
-            "
-        SELECT
-            s.ID,
-            s.Visit_label
-        FROM
-            session s
-        JOIN
-            candidate c ON c.ID=s.CandidateID
-        WHERE
-    		c.CandID =:Id
-    ",
+            "SELECT
+                s.ID,
+                s.Visit_label
+            FROM session s
+            JOIN candidate_identifier_types ct ON ct.Name='CandID'
+            JOIN candidate_identifiers candid ON (candid.CandidateID=s.CandidateID
+                AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
+            WHERE candid.Value=:Id",
             [
                 'Id' => $res['DCCID'] ?? ''
             ]

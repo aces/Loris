@@ -118,7 +118,7 @@ class CouchDBInstrumentImporter
     function generateDocumentSQL(string $tablename) : string
     {
         $select = "SELECT
-            c.PSCID,
+            pscid.Value AS PSCID,
             s.Visit_label,
             f.Administration,
             f.Data_entry,
@@ -142,6 +142,9 @@ class CouchDBInstrumentImporter
         $from = "FROM flag f
             JOIN session s ON(s.ID=f.SessionID)
             JOIN candidate c ON(c.ID=s.CandidateID)
+            LEFT JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+            LEFT JOIN candidate_identifiers pscid ON (pscid.CandidateID=c.ID
+                AND pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID)
             LEFT JOIN flag ddef ON(ddef.CommentID=CONCAT('DDE_', f.CommentID))
             LEFT JOIN test_names tn ON(f.TestID = tn.ID)
             LEFT JOIN instrument_data d ON (d.ID = f.DataID) ";

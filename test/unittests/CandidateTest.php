@@ -12,7 +12,6 @@
  * @link     https://www.github.com/aces/Loris/
  */
 use PHPUnit\Framework\TestCase;
-use LORIS\StudyEntities\Candidate\CandID;
 use LORIS\Database\Query;
 /**
  * Unit test for Candidate class
@@ -147,7 +146,7 @@ class CandidateTest extends TestCase
         $this->_candidateInfo = [
             'ID'                    => 111111,
             'RegistrationCenterID'  => 2,
-            'CandID'                => new CandID('969664'),
+            'CandID'                => '969664',
             'PSCID'                 => 'AAA0011',
             'DoB'                   => '2007-03-02',
             'EDC'                   => null,
@@ -211,9 +210,6 @@ class CandidateTest extends TestCase
         $this->_dbMock
             ->method('pselect')
             ->willReturn($resultMock);
-        $this->_dbMock->expects($this->once())
-            ->method('pselectRow')
-            ->willReturn($this->_candidateInfo);
 
         $this->_candidate->select($this->_candidateInfo['CandID']);
 
@@ -242,8 +238,9 @@ class CandidateTest extends TestCase
      */
     public function testsSelectFailsWhenInvalidCandidateIdPassed()
     {
+        $this->_setUpTestDoublesForSelectCandidate();
         $this->expectException('DomainException');
-        $this->_candidate->select(new CandID('88888'));
+        $this->_candidate->select('88888');
     }
 
     /**
@@ -266,7 +263,7 @@ class CandidateTest extends TestCase
             ->with(
                 'candidate',
                 $data,
-                ['CandID' => $this->_candidateInfo['CandID']]
+                ['ID' => strval($this->_candidateInfo['ID'])]
             );
 
         $this->assertTrue($this->_candidate->setData($data));
@@ -592,11 +589,7 @@ class CandidateTest extends TestCase
             ->willReturn(new QueryStub([]));
 
         // Initialize candidate
-        $this->_candidate->select(
-            new LORIS\StudyEntities\Candidate\CandID(
-                strval($this->_candidateInfo['CandID'])
-            )
-        );
+        $this->_candidate->select($this->_candidateInfo['CandID']);
 
         // Assert getValidCohorts() returns empty array
         $this->assertEquals([], $this->_candidate->getValidCohorts());
@@ -610,12 +603,17 @@ class CandidateTest extends TestCase
      */
     public function testGetFirstVisitReturnsFirstVisitLabel()
     {
-        $this->_setUpTestDoublesForSelectCandidate();
+        $this->_setUpTestDoublesForSelectCandidate(true, true);
 
         $this->_dbMock
             ->method('pselectOne')
-            ->with($this->stringContains("AND VisitNo = 1"))
-            ->willReturn('V01');
+            ->with(
+                $this->logicalOr(
+                    $this->stringContains('FROM candidate_identifier_types'),
+                    $this->stringContains("AND s.VisitNo = 1")
+                )
+            )
+            ->willReturnOnConsecutiveCalls('1', 'V01');
 
         $this->_candidate->select($this->_candidateInfo['CandID']);
         $this->assertEquals('V01', $this->_candidate->getFirstVisit());
@@ -629,12 +627,17 @@ class CandidateTest extends TestCase
      */
     public function testGetFirstVisitReturnsEmptyString()
     {
-        $this->_setUpTestDoublesForSelectCandidate();
+        $this->_setUpTestDoublesForSelectCandidate(true, true);
 
         $this->_dbMock
             ->method('pselectOne')
-            ->with($this->stringContains("AND VisitNo = 1"))
-            ->willReturn('');
+            ->with(
+                $this->logicalOr(
+                    $this->stringContains('FROM candidate_identifier_types'),
+                    $this->stringContains("AND s.VisitNo = 1")
+                )
+            )
+            ->willReturnOnConsecutiveCalls('1', '');
 
         $this->_candidate->select($this->_candidateInfo['CandID']);
         $this->assertEquals('', $this->_candidate->getFirstVisit());
@@ -648,12 +651,17 @@ class CandidateTest extends TestCase
      */
     public function testGetNextVisitNoReturnsNextVisitNumber()
     {
-        $this->_setUpTestDoublesForSelectCandidate();
+        $this->_setUpTestDoublesForSelectCandidate(true, true);
 
         $this->_dbMock
             ->method('pselectOne')
-            ->with($this->stringContains("SELECT MAX(s.VisitNo)+1"))
-            ->willReturn('2');
+            ->with(
+                $this->logicalOr(
+                    $this->stringContains('FROM candidate_identifier_types'),
+                    $this->stringContains("SELECT MAX(s.VisitNo)+1")
+                )
+            )
+            ->willReturnOnConsecutiveCalls('1', '2');
 
         $this->_candidate->select($this->_candidateInfo['CandID']);
         $this->assertEquals(2, $this->_candidate->getNextVisitNo());
@@ -667,12 +675,17 @@ class CandidateTest extends TestCase
      */
     public function testGetNextVisitNoReturnsOneWhenNextVisitDoesNotExist()
     {
-        $this->_setUpTestDoublesForSelectCandidate();
+        $this->_setUpTestDoublesForSelectCandidate(true, true);
 
         $this->_dbMock
             ->method('pselectOne')
-            ->with($this->stringContains("SELECT MAX(s.VisitNo)+1"))
-            ->willReturn(null);
+            ->with(
+                $this->logicalOr(
+                    $this->stringContains('FROM candidate_identifier_types'),
+                    $this->stringContains("SELECT MAX(s.VisitNo)+1")
+                )
+            )
+            ->willReturnOnConsecutiveCalls('1', null);
 
         $this->_candidate->select($this->_candidateInfo['CandID']);
         $this->assertEquals(1, $this->_candidate->getNextVisitNo());
@@ -756,9 +769,6 @@ class CandidateTest extends TestCase
     {
         $this->_setUpTestDoublesForSelectCandidate();
 
-        $this->_dbMock->expects($this->once())
-            ->method('pselectRow')
-            ->willReturn($this->_candidateInfo);
         $this->_dbMock
             ->method('pselect')
             ->willReturnOnConsecutiveCalls(
@@ -827,9 +837,7 @@ class CandidateTest extends TestCase
      */
     public function testCandidateExistsReturnsTrueWhenCandidateExists()
     {
-        $this->_dbMock->expects($this->once())
-            ->method('pselectRow')
-            ->willReturn(['CandID' => 969664]);
+        $this->_setUpTestDoublesForSelectCandidate();
 
         $this->assertTrue(
             Candidate::candidateExists(
@@ -848,13 +856,11 @@ class CandidateTest extends TestCase
      */
     public function testCandidateExistsReturnsFalseWhenCandidateDoesNotExists()
     {
-        $this->_dbMock->expects($this->once())
-            ->method('pselectRow')
-            ->willReturn(null);
+        $this->_setUpTestDoublesForSelectCandidate(false);
 
         $this->assertFalse(
             Candidate::candidateExists(
-                new CandID("123123"),
+                "123123",
                 'Test'
             )
         );
@@ -869,31 +875,27 @@ class CandidateTest extends TestCase
      */
     public function testValidateProjectPSCID()
     {
-        $seq = [
-            'seq' => [
-                0 => [
-                    '#' => '',
-                    '@' => ['type' => 'projectAbbrev'],
-                ],
-                1 => [
-                    '#' => '',
-                    '@' => [
-                        'type'   => 'numeric',
-                        'length' => '4',
-                    ],
-                ],
-            ],
-        ];
-        $this->_configMap = [
-            ['PSCID', [
-                'generation' => 'sequential',
-                'structure'  => $seq,
-            ]
-            ],
-        ];
+        $this->_dbMock->expects($this->atLeastOnce())
+            ->method('isConnected')
+            ->willReturn(true);
 
-        $this->_configMock->method('getSetting')
-            ->willReturnMap($this->_configMap);   // <-- modern replacement
+        $this->_dbMock->method('pselectOne')
+            ->willReturn('1');
+
+        $this->_dbMock->method('pselectRow')
+            ->willReturn(
+                [
+                    'CandidateIdentifierTypeID' => 1,
+                    'Name'                      => 'PSCID',
+                    'Format'                    =>
+                    '{PROJECT:ALIAS}{SEQUENCE:4,FORMAT:numeric,PADDING:0}',
+                    'IsRequired'                => 1,
+                    'IsUnique'                  => 1,
+                    'AutoGenerate'              => 1,
+                    'AllowMultiple'             => 0,
+                    'permID'                    => null,
+                ]
+            );
 
         $this->assertEquals(
             1,
@@ -1137,31 +1139,92 @@ class CandidateTest extends TestCase
      */
     public function testStructureToPCRE()
     {
-        $structure = [
-            'seq' => [
-                0 => ['@' => ['type' => 'alpha',
-                    'minLength' => '1',
-                    'maxLength' => '5'
-                ]
-                ],
-                1 => ['@' => ['type' => 'alphanumeric',
-                    'length' => '2'
-                ]
-                ],
-                2 => ['@' => ['type' => 'static'],
-                    '#' => '1-3'
-                ],
-                3 => ['@' => ['type' => 'set'],
-                    '#' => '1||3'
-                ],
-                4 => ['@' => ['type' => 'set'],
-                    '#' => '1-3'
-                ],
-            ]
-        ];
         $this->assertEquals(
-            '/^[a-z]{1,5}[0-9a-z]{2,2}(1-3){1,1}(1||3){1,1}[1-3]{1,1}$/i',
-            Candidate::structureToPCRE($structure)
+            '/^TEST\-[0-9]{4}$/i',
+            Candidate::structureToPCRE(
+                'TEST-{SEQUENCE:4,PADDING:0}'
+            )
+        );
+
+        $this->assertEquals(
+            '/^NUM\-[0-9]{4}$/i',
+            Candidate::structureToPCRE(
+                'NUM-{SEQUENCE:4,FORMAT:numeric,PADDING:0}'
+            )
+        );
+
+        $this->assertEquals(
+            '/^ALPHA\-[A-Z]{4}$/i',
+            Candidate::structureToPCRE(
+                'ALPHA-{SEQUENCE:4,FORMAT:alpha,PADDING:A}'
+            )
+        );
+
+        $this->assertEquals(
+            '/^ALPHANUM\-[0-9A-Z]{4}$/i',
+            Candidate::structureToPCRE(
+                'ALPHANUM-{SEQUENCE:4,FORMAT:alphanumeric,PADDING:0}'
+            )
+        );
+
+        $this->assertEquals(
+            '/^RAND\-[0-9]{4}$/i',
+            Candidate::structureToPCRE(
+                'RAND-{RANDOM:4,FORMAT:numeric,PADDING:0}'
+            )
+        );
+
+        $this->assertEquals(
+            '/^RANDALPHA\-[A-Z]{4}$/i',
+            Candidate::structureToPCRE(
+                'RANDALPHA-{RANDOM:4,FORMAT:alpha,PADDING:A}'
+            )
+        );
+
+        $this->assertEquals(
+            '/^RANDALPHANUM\-[0-9A-Z]{4}$/i',
+            Candidate::structureToPCRE(
+                'RANDALPHANUM-{RANDOM:4,FORMAT:alphanumeric,PADDING:0}'
+            )
+        );
+
+        $this->assertEquals(
+            '/^NUM\-[0-9]{4}$/i',
+            Candidate::structureToPCRE(
+                'NUM-{NUMERIC:4}'
+            )
+        );
+
+        $this->assertEquals(
+            '/^ALPHA\-[A-Z]{4}$/i',
+            Candidate::structureToPCRE(
+                'ALPHA-{ALPHA:4}'
+            )
+        );
+
+        $this->assertEquals(
+            '/^ALPHANUM\-[0-9A-Z]{6}$/i',
+            Candidate::structureToPCRE(
+                'ALPHANUM-{ALPHANUMERIC:6}'
+            )
+        );
+
+        // Valid and invalid manually entered values.
+        $pattern = Candidate::structureToPCRE('NUM-{NUMERIC:4}');
+
+        $validValue        = 'NUM-1234';
+        $invalidCharacters = 'NUM-12AB';
+        $invalidLength     = 'NUM-12345';
+
+        $this->assertSame(1, preg_match($pattern, $validValue));
+        $this->assertSame(0, preg_match($pattern, $invalidCharacters));
+        $this->assertSame(0, preg_match($pattern, $invalidLength));
+
+        $this->assertEquals(
+            '/^[0-9]{1,10}$/i',
+            Candidate::structureToPCRE(
+                '{RANDOM:10,FORMAT:numeric,MIN:100000,MAX:4294967295}'
+            )
         );
     }
 
@@ -1173,23 +1236,83 @@ class CandidateTest extends TestCase
      */
     public function testStructureToPCREWithAbbreviations()
     {
-        $structure = [
-            'seq' => [
-                0 => ['@' => ['type' => 'siteAbbrev',
-                    'minLength' => '1',
-                    'maxLength' => '5'
-                ]
-                ],
-                1 => ['@' => ['type' => 'projectAbbrev',
-                    'minLength' => '1',
-                    'maxLength' => '5'
-                ]
-                ]
-            ]
-        ];
         $this->assertEquals(
-            '/^MTL{1,5}P1{1,5}$/i',
-            Candidate::structureToPCRE($structure, "MTL", "P1")
+            '/^MTL[0-9]{4}$/i',
+            Candidate::structureToPCRE(
+                '{SITE:ALIAS}{SEQUENCE:4,PADDING:0}',
+                'MTL'
+            )
+        );
+
+        $this->assertEquals(
+            '/^P1[0-9]{4}$/i',
+            Candidate::structureToPCRE(
+                '{PROJECT:ALIAS}{SEQUENCE:4,PADDING:0}',
+                null,
+                'P1'
+            )
+        );
+    }
+
+    /**
+     * Test that structureToPattern returns a human-readable pattern
+     * for the given identifier structure.
+     *
+     * @covers Candidate::structureToPattern
+     * @return void
+     */
+    public function testStructureToPattern(): void
+    {
+        $this->assertSame(
+            'TEST-####, where # represents a number (0-9).',
+            Candidate::structureToPattern(
+                'TEST-{SEQUENCE:4,PADDING:0}'
+            )
+        );
+
+        $this->assertSame(
+            'NUM-####, where # represents a number (0-9).',
+            Candidate::structureToPattern(
+                'NUM-{SEQUENCE:4,FORMAT:numeric,PADDING:0}'
+            )
+        );
+
+        $this->assertSame(
+            'ALPHA-####, where # represents a letter (A-Z).',
+            Candidate::structureToPattern(
+                'ALPHA-{SEQUENCE:4,FORMAT:alpha,PADDING:A}'
+            )
+        );
+
+        $this->assertSame(
+            'ALPHANUM-####, where # represents a number (0-9) or letter (A-Z).',
+            Candidate::structureToPattern(
+                'ALPHANUM-{SEQUENCE:4,FORMAT:alphanumeric,PADDING:0}'
+            )
+        );
+
+        $this->assertSame(
+            'RAND-####, where # represents a number (0-9).',
+            Candidate::structureToPattern(
+                'RAND-{RANDOM:4,FORMAT:numeric,PADDING:0}'
+            )
+        );
+
+        $this->assertSame(
+            'TST####, where # represents a number (0-9) or letter (A-Z).',
+            Candidate::structureToPattern(
+                '{SITE:ALIAS}{SEQUENCE:4,FORMAT:alphanumeric,PADDING:0}',
+                'TST'
+            )
+        );
+
+        $this->assertSame(
+            'P1####, where # represents a number (0-9).',
+            Candidate::structureToPattern(
+                '{PROJECT:ALIAS}{SEQUENCE:4,FORMAT:numeric,PADDING:0}',
+                null,
+                'P1'
+            )
         );
     }
 
@@ -1210,10 +1333,15 @@ class CandidateTest extends TestCase
     /**
      * Set up test doubles behavior for Candidate::select() method
      *
+     * @param bool $candidateExists Whether the candidate exists
+     * @param bool $mockVisit       Whether the test supplies its own visit mock
+     *
      * @return void
      */
-    private function _setUpTestDoublesForSelectCandidate(): void
-    {
+    private function _setUpTestDoublesForSelectCandidate(
+        bool $candidateExists = true,
+        bool $mockVisit = false
+    ): void {
         $resultMock = $this->getMockBuilder(\LORIS\Database\Query::class)
             ->disableOriginalConstructor()
             ->getMock();
@@ -1239,12 +1367,35 @@ class CandidateTest extends TestCase
         $this->_dbMock->method('pselect')
             ->willReturn($resultMock);
 
-        $this->_dbMock->expects($this->once())
+        $this->_dbMock->method('isConnected')
+            ->willReturn(true);
+
+        if (!$mockVisit) {
+            $this->_dbMock->method('pselectOne')
+                ->willReturn('1');
+        }
+
+        $this->_dbMock->expects($this->atLeastOnce())
             ->method('pselectRow')
-            ->willReturn($this->_candidateInfo);
+            ->willReturnOnConsecutiveCalls(
+                [
+                    'CandidateIdentifierTypeID' => 1,
+                    'Name'                      => 'CandID',
+                    'Format'                    => '{NUMERIC:6}',
+                    'IsRequired'                => 1,
+                    'IsUnique'                  => 1,
+                    'AutoGenerate'              => 1,
+                    'AllowMultiple'             => 0,
+                    'permID'                    => null,
+                ],
+                $candidateExists ? $this->_candidateInfo : null
+            );
 
         $this->_dbMock->method('pselectCol')
-            ->willReturn(['Male', 'Female', 'Other']);
+            ->willReturnOnConsecutiveCalls(
+                [],
+                ['Male', 'Female', 'Other']
+            );
 
         $this->_configMock->method('getSetting')
             ->willReturnMap($this->_configMap);

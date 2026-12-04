@@ -34,7 +34,7 @@ class ElectrophysiologyUploaderProvisioner
             "SELECT
                 e.UploadID,
                 psc.Name,
-                c.PSCID,
+                pscid.Value AS PSCID,
                 s.Visit_label,
                 e.UploadLocation,
                 e.UploadDate,
@@ -45,6 +45,10 @@ class ElectrophysiologyUploaderProvisioner
             FROM electrophysiology_uploader e
                 JOIN session s ON (s.ID = e.SessionID)
                 JOIN candidate c ON (c.ID = s.CandidateID)
+                LEFT JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+                LEFT JOIN candidate_identifiers pscid
+                    ON pscid.CandidateID=c.ID
+                    AND pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID
                 JOIN psc ON (psc.CenterID = c.RegistrationCenterID)
             ",
             []

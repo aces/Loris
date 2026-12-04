@@ -125,10 +125,16 @@ class Module extends \Module
                     ProjectName
                 FROM (
                     SELECT
-                        c.PSCID,
+                        ci.Value AS PSCID,
                         COALESCE(p.ProjectID, p2.ProjectID) AS ProjectID,
                         COALESCE(p.Name, p2.Name) AS ProjectName
                     FROM candidate c
+                    LEFT JOIN candidate_identifier_types cit
+                        ON cit.Name = 'PSCID'
+                    LEFT JOIN candidate_identifiers ci
+                        ON ci.CandidateID = c.ID
+                        AND ci.CandidateIdentifierTypeID
+                        = cit.CandidateIdentifierTypeID
                     LEFT JOIN session s ON s.CandidateID = c.ID
                     LEFT JOIN Project p ON p.ProjectID = s.ProjectID
                     JOIN Project p2 ON c.RegistrationProjectID = p2.ProjectID

@@ -54,8 +54,8 @@ class CandidateListRowProvisioner extends \LORIS\Data\Provisioners\DBRowProvisio
         parent::__construct(
             $this->loris,
             "SELECT
-                c.PSCID,
-                c.CandID AS DCCID,
+                ci.Value AS PSCID,
+                candid.Value AS DCCID,
                 GROUP_CONCAT(DISTINCT s.Visit_label) AS VisitLabel,
                 psc.Name AS RegistrationSite,
                 CONCAT_WS(
@@ -89,6 +89,18 @@ class CandidateListRowProvisioner extends \LORIS\Data\Provisioners\DBRowProvisio
                 c.RegistrationProjectID
                 $maybeEDC
                 FROM candidate c
+                    LEFT JOIN candidate_identifier_types ct
+                        ON ct.Name = 'CandID'
+                    LEFT JOIN candidate_identifiers candid
+                        ON candid.CandidateID = c.ID
+                        AND candid.CandidateIdentifierTypeID
+                        = ct.CandidateIdentifierTypeID
+                    LEFT JOIN candidate_identifier_types cit
+                        ON cit.Name = 'PSCID'
+                    LEFT JOIN candidate_identifiers ci
+                        ON ci.CandidateID = c.ID
+                        AND ci.CandidateIdentifierTypeID
+                        = cit.CandidateIdentifierTypeID
                     LEFT JOIN psc ON (c.RegistrationCenterID=psc.CenterID)
                     LEFT JOIN session s ON (c.ID=s.CandidateID AND s.Active = 'Y')
                     LEFT JOIN feedback_bvl_thread
@@ -105,10 +117,11 @@ class CandidateListRowProvisioner extends \LORIS\Data\Provisioners\DBRowProvisio
                     LEFT JOIN tarchive t ON t.SessionID=s.ID
                 WHERE c.Active = 'Y'
                 AND c.RegistrationProjectID IS NOT NULL
-                GROUP BY c.CandID, psc.Name, c.PSCID, c.Sex, c.Entity_type,
-                    pso.Description, c.DOB, c.Date_registered, p.Name,
-                    c.RegistrationCenterID, c.RegistrationProjectID, rc.title
-                ORDER BY c.PSCID ASC
+                GROUP BY c.ID, candid.Value, psc.Name, ci.Value, c.Sex,
+                    c.Entity_type, pso.Description, c.DOB, c.Date_registered,
+                    p.Name, c.RegistrationCenterID, c.RegistrationProjectID,
+                    rc.title
+                ORDER BY ci.Value ASC
             ",
             []
         );

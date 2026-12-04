@@ -35,7 +35,6 @@
  * @license  Loris License
  * @link     https://github.com/mohadesz/Loris-Trunk
  */
-use LORIS\StudyEntities\Candidate\CandID;
 
 //get a list of all the candidates
 //foreach candidate we need to look at each timepoint
@@ -82,7 +81,7 @@ function populateVisitLabel($result, $visit_label)
     $battery->selectBattery($sessionID);
     $timePoint = TimePoint::singleton($sessionID);
 
-    $candidate         = Candidate::singleton(new CandID(strval($result['CandID'])));
+    $candidate         = Candidate::singleton(strval($result['CandID']));
     $result_firstVisit = $candidate->getFirstVisit();
     $isFirstVisit      = false;//adding check for first visit
     if ($result_firstVisit == $visit_label) {
@@ -125,8 +124,12 @@ function populateVisitLabel($result, $visit_label)
 }
 
 if (isset($visit_label)) {
-    $query ="SELECT s.ID, s.cohortID, c.CandID from session
-            s LEFT JOIN candidate c ON c.ID=s.CandidateID
+    $query ="SELECT s.ID, s.cohortID, candid.Value AS CandID
+            FROM session s
+            LEFT JOIN candidate c ON c.ID=s.CandidateID
+            LEFT JOIN candidate_identifier_types ct ON ct.Name='CandID'
+            LEFT JOIN candidate_identifiers candid ON (candid.CandidateID=c.ID
+                AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
             WHERE s.Active='Y'
             AND c.Active='Y' AND s.visit_label=:vl";
     $where = ['vl' => $argv[1]];
@@ -136,8 +139,13 @@ if (isset($visit_label)) {
         populateVisitLabel($result, $visit_label);
     }
 } else if (isset($visit_labels)) {
-    $query   ="SELECT s.ID, s.cohortID, s.Visit_label, c.CandID from session s
-            LEFT JOIN candidate c ON c.ID=s.CandidateID WHERE s.Active='Y'
+    $query   ="SELECT s.ID, s.cohortID, s.Visit_label, candid.Value AS CandID
+            FROM session s
+            LEFT JOIN candidate c ON c.ID=s.CandidateID
+            LEFT JOIN candidate_identifier_types ct ON ct.Name='CandID'
+            LEFT JOIN candidate_identifiers candid ON (candid.CandidateID=c.ID
+                AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
+            WHERE s.Active='Y'
             AND c.Active='Y' AND s.Visit_label NOT LIKE 'Vsup%'";
     $results = $DB->pselect($query, []);
     foreach ($results as $result) {

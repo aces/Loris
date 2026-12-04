@@ -2,8 +2,6 @@
 
 namespace LORIS\Data\Query;
 
-use LORIS\StudyEntities\Candidate\CandID;
-
 use LORIS\Data\DataInstance;
 use LORIS\Data\Dictionary\DictionaryItem;
 
@@ -55,7 +53,7 @@ abstract class SQLQueryEngine implements QueryEngine
 
     /**
      * {@inheritDoc}
-    *
+     *
      * @return \LORIS\Data\Dictionary\Category[]
      */
     abstract public function getDataDictionary() : iterable;
@@ -63,7 +61,7 @@ abstract class SQLQueryEngine implements QueryEngine
     /**
      * {@inheritDoc}
      *
-     * @param \LORIS\Data\Dictionary\Category $inst       The item category
+     * @param \LORIS\Data\Dictionary\Category       $inst The item category
      * @param \LORIS\Data\Dictionary\DictionaryItem $item The item itself
      *
      * @return string[]
@@ -105,7 +103,7 @@ abstract class SQLQueryEngine implements QueryEngine
      * @param ?string[]                   $visitlist The optional list of visits
      *                                               to match at.
      *
-     * @return \Generator<CandID>
+     * @return \Generator<string>
      */
     public function getCandidateMatches(
         \LORIS\Data\Query\QueryTerm $term,
@@ -113,23 +111,28 @@ abstract class SQLQueryEngine implements QueryEngine
     ) : iterable {
         $this->resetEngineState();
         $this->addTable('candidate c');
+        $this->addTable("JOIN candidate_identifier_types ct ON ct.Name='CandID'");
+        $this->addTable(
+            "JOIN candidate_identifiers candid ON (candid.CandidateID=c.ID
+                AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)"
+        );
         $this->addWhereClause("c.Active='Y'");
         $prepbindings = [];
 
         $this->buildQueryFromCriteria($term, $prepbindings, $visitlist);
 
-        $query = 'SELECT DISTINCT c.CandID FROM';
+        $query = 'SELECT DISTINCT candid.Value AS CandID FROM';
 
         $query .= ' ' . $this->getTableJoins();
 
         $query .= ' WHERE ';
         $query .= $this->getWhereConditions();
-        $query .= ' ORDER BY c.CandID';
+        $query .= ' ORDER BY CAST(CandID AS UNSIGNED), CandID';
 
         $DB   = $this->loris->getDatabaseConnection();
         $rows = $DB->pselectCol($query, $prepbindings);
         foreach ($rows as $candID) {
-            yield new CandID(strval($candID));
+            yield strval($candID);
         }
     }
 
@@ -153,9 +156,14 @@ abstract class SQLQueryEngine implements QueryEngine
         $this->resetEngineState();
 
         $this->addTable('candidate c');
+        $this->addTable("JOIN candidate_identifier_types ct ON ct.Name='CandID'");
+        $this->addTable(
+            "JOIN candidate_identifiers candid ON (candid.CandidateID=c.ID
+                AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)"
+        );
 
         // Always required for candidateCombine
-        $fields = ['c.CandID'];
+        $fields = ['candid.Value AS CandID'];
 
         $DB = $this->loris->getDatabaseConnection();
 
@@ -197,7 +205,7 @@ abstract class SQLQueryEngine implements QueryEngine
         $query .= ' ' . $this->getTableJoins();
 
         $prepbindings = [];
-        $query       .= ' WHERE c.CandID IN (SELECT CandID from searchcandidates)';
+        $query       .= ' WHERE candid.Value IN (SELECT CandID from searchcandidates)';
 
         if ($visitlist != null) {
             $inset = [];
@@ -207,13 +215,13 @@ abstract class SQLQueryEngine implements QueryEngine
                 $inset[]  = $prepname;
                 $prepbindings[$prepname] = $vl;
             }
-            $query .= 'AND s.Visit_label IN (' . join(",", $inset) . ')';
+            $query .= ' AND s.Visit_label IN (' . join(",", $inset) . ')';
         }
         $whereCond = $this->getWhereConditions();
         if (!empty($whereCond)) {
             $query .= ' AND ' . $this->getWhereConditions();
         }
-        $query .= ' ORDER BY c.CandID';
+        $query .= ' ORDER BY CAST(candid.Value AS UNSIGNED), candid.Value';
         $rows   = $DB->prepare($query);
 
         $result = $rows->execute($prepbindings);
@@ -505,8 +513,20 @@ abstract class SQLQueryEngine implements QueryEngine
                         }
                     }
                 } elseif ($field->getCardinality()->__toString() === 'many') {
-                    // FIXME: Implement this.
-                    throw new \Exception("Cardinality many for candidate variables not handled");
+                    if (!isset($candval[$fname])) {
+                        $candval[$fname] =
+                        [
+                         'keytype' => $this->getCorrespondingKeyFieldType($field),
+                         'values'  => [],
+                        ];
+                    }
+
+                    $key = $row[$fname . ':key'];
+                    $val = $this->displayValue($field, $row[$fname]);
+
+                    if ($key !== null && $val !== null) {
+                        $candval[$fname]['values'][$key] = $val;
+                    }
                 } else {
                     // It was a candidate variable that isn't cardinality::many.
                     // Just store the value directly.
@@ -536,20 +556,21 @@ abstract class SQLQueryEngine implements QueryEngine
     protected function createTemporaryCandIDTable(\Database $DB, string $tablename, array &$candidates)
     {
         // Put candidates into a temporary table so that it can be used in a join
-        // clause. Directly using "c.CandID IN (candid1, candid2, candid3, etc)" is
-        // too slow.
+        // clause. Directly using "candid.Value IN (candid1, candid2, candid3, etc)"
+        // is too slow.
         $DB->run("DROP TEMPORARY TABLE IF EXISTS $tablename");
         $DB->run(
             "CREATE TEMPORARY TABLE $tablename (
-            CandID int(10) unsigned
-        );"
+            CandID VARCHAR(255) NOT NULL
+        ) DEFAULT CHARSET=utf8mb4;"
         );
 
-
-        $insertstmt = "INSERT INTO $tablename VALUES"
-                . " (" . join('),(', $candidates) . ')';
-        $q          = $DB->prepare($insertstmt);
-        $q->execute([]);
+        foreach (array_chunk($candidates, 2000) as $chunk) {
+            $insertstmt = "INSERT INTO $tablename VALUES "
+                . implode(',', array_fill(0, count($chunk), '(?)'));
+            $q = $DB->prepare($insertstmt);
+            $q->execute(array_map('strval', $chunk));
+        }
     }
 
     protected $useBufferedQuery = true;

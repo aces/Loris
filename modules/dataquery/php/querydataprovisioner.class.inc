@@ -133,14 +133,11 @@ class QueryDataProvisioner extends ProvisionerInstance
 
                 // The candidate data must have been sorted by
                 // CandID for our logic to work.
-                // Convert to an int for the comparison so that <=
-                // works. (We can't do a <= comparison on a CandID
-                // object)
-                assert("$candID" <= "$modcandidate");
+                assert($candID <= $modcandidate);
 
                 // If the module has data for this candID, populate it,
                 // if not, don't advance the iterator.
-                if ("$modcandidate" == "$candID") {
+                if ($modcandidate === $candID) {
                     // Go through each field and put the data in the right
                     // index if applicable.
                     $data = $moduledata->current();
@@ -165,7 +162,7 @@ class QueryDataProvisioner extends ProvisionerInstance
 
             // We've went through all the module iterators and can
             // now yield the value for this CandID's row.
-            yield "$candID" => $val;
+            yield $candID => $val;
         }
     }
 

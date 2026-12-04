@@ -501,6 +501,29 @@ class UtilityTest extends TestCase
      */
     public function testGetStageUsingCandID(): void
     {
+        $this->_dbMock->method('isConnected')
+            ->willReturn(true);
+
+        $this->_dbMock->method('pselectOne')
+            ->willReturn('1');
+
+        $this->_dbMock->method('pselectRow')
+            ->willReturn(
+                [
+                    'CandidateIdentifierTypeID' => 1,
+                    'Name'                      => 'CandID',
+                    'Format'                    => '{NUMERIC:6}',
+                    'IsRequired'                => 1,
+                    'IsUnique'                  => 1,
+                    'AutoGenerate'              => 1,
+                    'AllowMultiple'             => 0,
+                    'permID'                    => null,
+                ]
+            );
+
+        $this->_dbMock->method('pselectCol')
+            ->willReturn([]);
+
         $queryMock = $this->getMockBuilder(\LORIS\Database\Query::class)
             ->disableOriginalConstructor()
             ->getMock();
@@ -517,9 +540,7 @@ class UtilityTest extends TestCase
 
         $this->assertEquals(
             'Not Started',
-            Utility::getStageUsingCandID(
-                new \Loris\StudyEntities\Candidate\CandID('100001')
-            )
+            Utility::getStageUsingCandID('100001')
         );
     }
 

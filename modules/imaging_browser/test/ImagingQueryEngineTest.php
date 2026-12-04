@@ -2,7 +2,6 @@
 
 use PHPUnit\Framework\TestCase;
 
-use LORIS\StudyEntities\Candidate\CandID;
 use LORIS\Data\Query\QueryTerm;
 
 use LORIS\Data\Query\Criteria\Equal;
@@ -55,8 +54,6 @@ class ImagingQueryEngineTest extends TestCase
             [
                 [
                     'ID'                    => 1,
-                    'CandID'                => "123456",
-                    'PSCID'                 => "test1",
                     'RegistrationProjectID' => '1',
                     'RegistrationCenterID'  => '1',
                     'Active'                => 'Y',
@@ -68,8 +65,6 @@ class ImagingQueryEngineTest extends TestCase
                 ],
                 [
                     'ID'                    => 2,
-                    'CandID'                => "123457",
-                    'PSCID'                 => "test2",
                     'RegistrationProjectID' => '1',
                     'RegistrationCenterID'  => '2',
                     'Active'                => 'Y',
@@ -78,6 +73,63 @@ class ImagingQueryEngineTest extends TestCase
                     'Sex'                   => 'Female',
                     'EDC'                   => '1930-04-01',
                     'Entity_type'           => 'Human',
+                ],
+            ]
+        );
+
+        $this->DB->setFakeTableData(
+            "candidate_identifier_types",
+            [
+                [
+                    'CandidateIdentifierTypeID' => 1,
+                    'Name'                      => 'PSCID',
+                    'Format'                    => '{SITE:ALIAS}'
+                        . '{SEQUENCE:4,FORMAT:alphanumeric,PADDING:0}',
+                    'AllowMultiple'             => 0,
+                    'permID'                    => null,
+                    'IsRequired'                => 1,
+                    'IsUnique'                  => 1,
+                    'AutoGenerate'              => 1,
+                ],
+                [
+                    'CandidateIdentifierTypeID' => 2,
+                    'Name'                      => 'CandID',
+                    'Format'                    => '{NUMERIC:6}',
+                    'AllowMultiple'             => 0,
+                    'permID'                    => null,
+                    'IsRequired'                => 1,
+                    'IsUnique'                  => 1,
+                    'AutoGenerate'              => 1,
+                ],
+            ]
+        );
+
+        $this->DB->setFakeTableData(
+            "candidate_identifiers",
+            [
+                [
+                    'CandidateIdentifierID'     => 1,
+                    'CandidateID'               => 1,
+                    'CandidateIdentifierTypeID' => 1,
+                    'Value'                     => 'test1',
+                ],
+                [
+                    'CandidateIdentifierID'     => 2,
+                    'CandidateID'               => 2,
+                    'CandidateIdentifierTypeID' => 1,
+                    'Value'                     => 'test2',
+                ],
+                [
+                    'CandidateIdentifierID'     => 3,
+                    'CandidateID'               => 1,
+                    'CandidateIdentifierTypeID' => 2,
+                    'Value'                     => "123456",
+                ],
+                [
+                    'CandidateIdentifierID'     => 4,
+                    'CandidateID'               => 2,
+                    'CandidateIdentifierTypeID' => 2,
+                    'Value'                     => "123457",
                 ],
             ]
         );
@@ -207,6 +259,8 @@ class ImagingQueryEngineTest extends TestCase
         $this->DB->run("DROP TEMPORARY TABLE IF EXISTS session");
         $this->DB->run("DROP TEMPORARY TABLE IF EXISTS files");
         $this->DB->run("DROP TEMPORARY TABLE IF EXISTS mri_scan_type");
+        $this->DB->run("DROP TEMPORARY TABLE IF EXISTS candidate_identifiers");
+        $this->DB->run("DROP TEMPORARY TABLE IF EXISTS candidate_identifier_types");
         $this->DB->run("DROP TEMPORARY TABLE IF EXISTS candidate");
     }
 
@@ -229,8 +283,8 @@ class ImagingQueryEngineTest extends TestCase
         // So does 123457.
         $this->assertTrue(is_array($result));
         $this->assertEquals(2, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
-        $this->assertEquals($result[1], new CandID("123457"));
+        $this->assertEquals($result[0], "123456");
+        $this->assertEquals($result[1], "123457");
 
         // 123456 has a ScanDone = false result for visit TestBvlVisit
         // No other candidate has a ScanDone=false session.
@@ -241,7 +295,7 @@ class ImagingQueryEngineTest extends TestCase
         );
         $this->assertTrue(is_array($result));
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
+        $this->assertEquals($result[0], "123456");
     }
 
     /**
@@ -262,7 +316,7 @@ class ImagingQueryEngineTest extends TestCase
         // 123456 has ScanType1 at session 1
         $this->assertTrue(is_array($result));
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
+        $this->assertEquals($result[0], "123456");
 
         // 123456 has no files that aren't equal to test/abc.file
         // 123457 has files that are not equal to test/abc.file.
@@ -273,7 +327,7 @@ class ImagingQueryEngineTest extends TestCase
         );
         $this->assertTrue(is_array($result));
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123457"));
+        $this->assertEquals($result[0], "123457");
 
         // Both 123456 and 123457 have files that start with test/abc
         $result = iterator_to_array(
@@ -283,8 +337,8 @@ class ImagingQueryEngineTest extends TestCase
         );
         $this->assertTrue(is_array($result));
         $this->assertEquals(2, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
-        $this->assertEquals($result[1], new CandID("123457"));
+        $this->assertEquals($result[0], "123456");
+        $this->assertEquals($result[1], "123457");
 
         // Both 123456 and 123457 have files that contain abc
         $result = iterator_to_array(
@@ -294,8 +348,8 @@ class ImagingQueryEngineTest extends TestCase
         );
         $this->assertTrue(is_array($result));
         $this->assertEquals(2, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
-        $this->assertEquals($result[1], new CandID("123457"));
+        $this->assertEquals($result[0], "123456");
+        $this->assertEquals($result[1], "123457");
 
         // Only 123457 has files that end with abc.file1
         $result = iterator_to_array(
@@ -305,7 +359,7 @@ class ImagingQueryEngineTest extends TestCase
         );
         $this->assertTrue(is_array($result));
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123457"));
+        $this->assertEquals($result[0], "123457");
     }
 
     /**
@@ -324,8 +378,8 @@ class ImagingQueryEngineTest extends TestCase
             )
         );
         $this->assertEquals(2, count($result));
-        $this->assertEquals($result[0], new CandID("123456"));
-        $this->assertEquals($result[1], new CandID("123457"));
+        $this->assertEquals($result[0], "123456");
+        $this->assertEquals($result[1], "123457");
 
         // Only 123457 has a failed scan.
         $result = iterator_to_array(
@@ -334,7 +388,7 @@ class ImagingQueryEngineTest extends TestCase
             )
         );
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123457"));
+        $this->assertEquals($result[0], "123457");
 
         // The failed scan is the only not Equal to pass Scan
         $result = iterator_to_array(
@@ -343,7 +397,7 @@ class ImagingQueryEngineTest extends TestCase
             )
         );
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123457"));
+        $this->assertEquals($result[0], "123457");
 
         // The failed scan is still the only failed scan with an "IN" criteria
         // The failed scan is the only not Equal to pass Scan
@@ -353,7 +407,7 @@ class ImagingQueryEngineTest extends TestCase
             )
         );
         $this->assertEquals(1, count($result));
-        $this->assertEquals($result[0], new CandID("123457"));
+        $this->assertEquals($result[0], "123457");
 
         // FIXME: Exists is an option on the frontend, should test.
 
@@ -375,7 +429,7 @@ class ImagingQueryEngineTest extends TestCase
                     $this->_getDictItem("ScanType1_file"),
                     $this->_getDictItem("ScanType1_QCStatus"),
                 ],
-                [new CandID("123456"), new CandID("123457")],
+                ["123456", "123457"],
                 null
             )
         );

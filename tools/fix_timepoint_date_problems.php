@@ -50,7 +50,6 @@
  * @license  Loris license
  * @link     https://www.github.com/aces/Loris/
  */
-use LORIS\StudyEntities\Candidate\CandID;
 
 require_once __DIR__ . "/generic_includes.php";
 
@@ -70,8 +69,8 @@ if (empty($argv[1]) || empty($argv[2]) || $argv[1] == 'help') {
 // get $action argument
 $action = strtolower($argv[1]);
 
-// loosely check that CandID has proper syntax
-if (!preg_match("/^([0-9]{1,10})$/", strval($argv[2]))) {
+// Check that CandID has proper syntax
+if (!\Candidate::validateCandID($argv[2])) {
     fwrite(
         STDERR,
         "Error: invalid 2st argument CandID ({$argv[2]}).\n"
@@ -80,7 +79,7 @@ if (!preg_match("/^([0-9]{1,10})$/", strval($argv[2]))) {
 }
 
 // CandID
-$candID = new CandID($argv[2]);
+$candID = $argv[2];
 
 // get the rest of the arguments
 switch ($action) {
@@ -462,7 +461,7 @@ function addInstrument($sessionID, $testName, $loris)
  * the function checks the args, updates the date, write the log (print) and
  * prints msg on the screen
  *
- * @param int      $candID    The candID
+ * @param string   $candID    The candID
  * @param string   $dateType  of the date to change
  * @param string   $newDate   in format YYYY-MM-DD
  * @param ?int     $sessionID the sessionID
@@ -514,7 +513,7 @@ function fixDate($candID, $dateType, $newDate, $sessionID, $db)
     if (in_array($dateType, ['dob', 'edc'])) {
         // set and where arrays
         $setArray   = [$dateType => $newDate];
-        $whereArray = ['CandID' => $candID];
+        $whereArray = ['ID' => $candidate->getID()];
 
         // update candidate table record
         $success = $db->update('candidate', $setArray, $whereArray);

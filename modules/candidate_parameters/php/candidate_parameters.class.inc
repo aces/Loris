@@ -12,7 +12,6 @@
  * @link     https://www.github.com/aces/Loris/
  */
 namespace LORIS\candidate_parameters;
-use \LORIS\StudyEntities\Candidate\CandID;
 
 /**
  * Main class for candidate_parameters module
@@ -42,7 +41,7 @@ class Candidate_Parameters extends \NDB_Form
     #[\Override]
     public function isAccessibleBy(\User $user) : bool
     {
-        $candidate =& \Candidate::singleton(new CandID($this->identifier));
+        $candidate =& \Candidate::singleton($this->identifier);
 
         /* User must have one of the candidate_parameter permissions
         AND have the candidate's site. */
@@ -90,7 +89,7 @@ class Candidate_Parameters extends \NDB_Form
      */
     public function getBreadcrumbs(): \LORIS\BreadcrumbTrail
     {
-        $candidate =& \Candidate::singleton(new CandID($this->identifier));
+        $candidate =& \Candidate::singleton($this->identifier);
         $candID    = $candidate->getCandID();
         $pscid     = $candidate->getPSCID();
 

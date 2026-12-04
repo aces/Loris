@@ -35,7 +35,14 @@ class VisitImporter extends DataImporter
         // Get existing sessions so that there is a way to distinguish between
         // when to build UPDATE vs. INSERT statements.
         $result = $DB->pselect(
-            'SELECT CandID,Visit_label FROM session',
+            'SELECT candid.Value AS CandID,
+                 s.Visit_label
+             FROM session s
+             JOIN candidate_identifiers candid
+                 ON candid.CandidateID = s.CandidateID
+             JOIN candidate_identifier_types ct
+                 ON ct.CandidateIdentifierTypeID = candid.CandidateIdentifierTypeID
+             WHERE ct.Name = "CandID"',
             []
         );
         foreach ($result as $row) {
@@ -104,10 +111,17 @@ class VisitImporter extends DataImporter
         // We don't want PSCID information from the CSV file included in the
         // SET statement. It's only used for linking.
         unset($data['PSCID']);
-        $where   = ['CandID' => $newCandID];
+        $candidateIDExpression = "(SELECT candid.CandidateID
+            FROM candidate_identifiers candid
+            JOIN candidate_identifier_types ct
+                ON ct.CandidateIdentifierTypeID = candid.CandidateIdentifierTypeID
+            WHERE ct.Name = 'CandID'
+                AND candid.Value = '$newCandID')";
+
         $command = [
-            'data'  => $data,
-            'where' => $where,
+            'data'            => $data,
+            'where'           => [],
+            'whereExpression' => "CandidateID = $candidateIDExpression",
         ];
 
         if (empty($this->existingSessions[$newCandID])
@@ -119,8 +133,9 @@ class VisitImporter extends DataImporter
         ) {
             // INSERT if the candidate doesn't have any visit labels or if the
             // current visit label is not present in their list of visit labels.
-            $command['data']['CandID'] = $newCandID;
-            $this->INSERTQueue[]       = $command;
+            $command['data']['CandidateID'] = $newCandID;
+            $command['valueExpressions']['CandidateID'] = $candidateIDExpression;
+            $this->INSERTQueue[] = $command;
         } else {
             // UPDATE if Visit label already present for this candidate
             $command['where']['Visit_label'] = $row['Visit_label'];

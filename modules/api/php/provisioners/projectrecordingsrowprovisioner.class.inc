@@ -53,8 +53,8 @@ class ProjectRecordingsRowProvisioner extends DBRowProvisioner
             $this->loris,
             '
              SELECT
-               c.CandID as Candidate,
-               c.PSCID as PSCID,
+               candid.Value as Candidate,
+               pscid.Value as PSCID,
                c.Entity_type as Entity_type,
                s.Visit_label as Visit,
                s.Date_visit as Visit_date,
@@ -69,6 +69,16 @@ class ProjectRecordingsRowProvisioner extends DBRowProvisioner
                ON (f.SessionID = s.ID)
              LEFT JOIN candidate c
                ON (s.CandidateID = c.ID)
+             LEFT JOIN candidate_identifier_types ct
+              ON ct.Name = "CandID"
+            LEFT JOIN candidate_identifiers candid
+              ON candid.CandidateID = c.ID
+              AND candid.CandidateIdentifierTypeID = ct.CandidateIdentifierTypeID
+            LEFT JOIN candidate_identifier_types pt
+              ON pt.Name = "PSCID"
+            LEFT JOIN candidate_identifiers pscid
+              ON pscid.CandidateID = c.ID
+              AND pscid.CandidateIdentifierTypeID = pt.CandidateIdentifierTypeID
              LEFT JOIN psc p
                ON (s.CenterID = p.CenterID)
              LEFT JOIN Project project

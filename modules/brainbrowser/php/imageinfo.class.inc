@@ -192,14 +192,20 @@ class ImageInfo extends \NDB_Page
             switch ($qtype) {
             case 'ImagingBrowser':
                 $queries[] = "SELECT 'ImagingBrowser' as Source,
-                                     c.CandID,
+                                     candid.Value as CandID,
                                      s.Visit_label,
                                      f.File,
                                      f.FileID as FileID
                              FROM files f
                                 JOIN session s ON (f.SessionID=s.ID)
                                 JOIN candidate c ON (s.CandidateID=c.ID)
-                            WHERE FileID IN (" . join(",", $params) .  ")";
+                                LEFT JOIN candidate_identifier_types ct
+                                  ON ct.Name = 'CandID'
+                                LEFT JOIN candidate_identifiers candid
+                                  ON candid.CandidateID = c.ID
+                                  AND candid.CandidateIdentifierTypeID
+                                  = ct.CandidateIdentifierTypeID
+                            WHERE f.FileID IN (" . join(",", $params) .  ")";
                 break;
             case 'ProtocolViolation':
                 $queries[] = "SELECT 'ProtocolViolation' as Source,

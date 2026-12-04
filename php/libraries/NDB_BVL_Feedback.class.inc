@@ -26,7 +26,6 @@
  * @license  http://www.gnu.org/licenses/gpl-3.0.txt GPLv3
  * @link     https://www.github.com/aces/Loris-Trunk/
  */
-use \Loris\StudyEntities\Candidate\CandID;
 
 /**
  * A NDB_BVL_Feedback object wraps access to behavioural feedback related
@@ -65,7 +64,7 @@ class NDB_BVL_Feedback
      * page is receiving feedback.
      *
      * @param string     $username  The currently logged in user (why?)
-     * @param ?CandID    $candID    The 6-10 digit CandID
+     * @param ?string    $candID    The candidate's CandID
      * @param ?SessionID $sessionID The session ID with feedback
      * @param ?string    $commentID The commentID receiving feedback.
      *
@@ -73,10 +72,13 @@ class NDB_BVL_Feedback
      */
     static function &singleton(
         $username,
-        ?CandID $candID=null,
+        ?string $candID=null,
         ?SessionID $sessionID=null,
         $commentID=null
     ) {
+        if ($candID !== null && !\Candidate::validateCandID($candID)) {
+            throw new \DomainException('The value is not valid');
+        }
         // at least one of the args have to be passed
         if (empty($candID) && empty($sessionID) && empty($commentID)) {
             throw new Exception(
@@ -123,7 +125,7 @@ class NDB_BVL_Feedback
      *
      * @param string     $username  The name of the currently logged in user.
      *                              FIXME (why is this here?)
-     * @param ?CandID    $candID    The CandID for this feedback thread.
+     * @param ?string    $candID    The CandID for this feedback thread.
      * @param ?SessionID $sessionID The sessionID for this feedback thread.
      * @param ?string    $commentID The commentID for this feedback thread.
      *
@@ -131,10 +133,13 @@ class NDB_BVL_Feedback
      */
     function setup(
         string $username,
-        ?CandID $candID=null,
+        ?string $candID=null,
         ?SessionID $sessionID=null,
         $commentID=null
     ) {
+        if ($candID !== null && !\Candidate::validateCandID($candID)) {
+            throw new \DomainException('The value is not valid');
+        }
 
         if (!empty($commentID)) {
             $this->_feedbackObjectInfo['CommentID'] = $commentID;
@@ -170,12 +175,15 @@ class NDB_BVL_Feedback
         $db = \NDB_Factory::singleton()->database();
 
         // SELECT section
-        $query = "SELECT c.CandID";
+        $query = "SELECT c.ID AS CandidateID, candid.Value AS CandID";
         if (!empty($this->_feedbackObjectInfo['CommentID'])) {
             $query .= ", SessionID";
         }
 
-        $query  .= " FROM candidate as c";
+        $query  .= " FROM candidate as c
+             JOIN candidate_identifier_types ct ON ct.Name='CandID'
+             JOIN candidate_identifiers candid ON (candid.CandidateID=c.ID
+                 AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)";
         $qparams = [];
 
         if (!empty($this->_feedbackObjectInfo['CommentID'])) {
@@ -193,8 +201,8 @@ class NDB_BVL_Feedback
 
             $qparams['SID'] = $this->_feedbackObjectInfo['SessionID'];
         } elseif (!empty($this->_feedbackObjectInfo['CandID'])) {
-            $query          .= " WHERE c.CandID = :CaID";
-            $qparams['CaID'] = (string) $this->_feedbackObjectInfo['CandID'];
+            $query          .= " WHERE candid.Value = :CaID";
+            $qparams['CaID'] = $this->_feedbackObjectInfo['CandID'];
         } else {
             throw new InvalidArgumentException(
                 "You need to pass at least one of the following to setup "
@@ -210,7 +218,9 @@ class NDB_BVL_Feedback
             );
         }
 
-        $this->_feedbackCandidateProfileInfo['CandID'] = $result[0]['CandID'];
+        $this->_feedbackCandidateProfileInfo['CandID']      = $result[0]['CandID'];
+        $this->_feedbackCandidateProfileInfo['CandidateID']
+            = $result[0]['CandidateID'];
         if (isset($result[0]['SessionID'])
             || isset($this->_feedbackObjectInfo['SessionID'])
         ) {
@@ -379,12 +389,11 @@ class NDB_BVL_Feedback
     {
         $db = \NDB_Factory::singleton()->database();
 
-        $query   = "SELECT MAX(Status) FROM feedback_bvl_thread fbt";
-        $query  .= " JOIN candidate c ON c.ID=fbt.CandidateID WHERE";
+        $query   = "SELECT MAX(Status) FROM feedback_bvl_thread fbt WHERE";
         $qparams = [];
         if (!empty($this->_feedbackObjectInfo['CandID'])) {
-            $query         .= " CandID = :CID";
-            $qparams['CID'] = $this->_feedbackObjectInfo['CandID'];
+            $query         .= " fbt.CandidateID = :CID";
+            $qparams['CID'] = $this->_feedbackCandidateProfileInfo['CandidateID'];
         }
         if (!empty($this->_feedbackObjectInfo['SessionID'])) {
             $query         .= " SessionID = :SID";
@@ -416,7 +425,6 @@ class NDB_BVL_Feedback
     {
         $query   = "SELECT COUNT(*)
             FROM feedback_bvl_thread fbt
-            JOIN candidate c ON c.ID=fbt.CandidateID
             WHERE fbt.Active ='Y' AND Public = 'Y' AND Status <> 'closed'";
         $qparams = [];
         if (!empty($this->_feedbackObjectInfo['CommentID'])) {
@@ -428,9 +436,9 @@ class NDB_BVL_Feedback
             $qparams['SID'] = $this->_feedbackObjectInfo['SessionID'];
             $queryBy        = " SessionID";
         } elseif (!empty($this->_feedbackObjectInfo['CandID'])) {
-            $query           .= " AND CandID = :CanID";
-            $qparams['CanID'] = $this->_feedbackObjectInfo['CandID'];
-            $queryBy          = " CandID";
+            $query           .= " AND fbt.CandidateID = :CanID";
+            $qparams['CanID'] = $this->_feedbackCandidateProfileInfo['CandidateID'];
+            $queryBy          = " fbt.CandidateID";
         } elseif (!empty($this->_feedbackObjectInfo['FieldName'])) {
             $query           .=     " AND FieldName = :FName";
             $qparams['FName'] = $this->_feedbackObjectInfo['FieldName'];
@@ -458,8 +466,8 @@ class NDB_BVL_Feedback
         $user =& User::singleton($this->_username);
         $hasReadPermission = $user->hasPermission('access_all_profiles');
 
-        $query = "SELECT c.CandID as CandID,
-                    c.PSCID as PSCID,
+        $query = "SELECT candid.Value as CandID,
+                    COALESCE(pscid.Value, '') as PSCID,
                     c.Ethnicity,
                     c.Sex,
                     s.ID as SessionID,
@@ -471,6 +479,17 @@ class NDB_BVL_Feedback
         }
         $query  .= " FROM candidate as c
                         JOIN feedback_bvl_thread as ft ON (c.ID=ft.CandidateID)
+                        LEFT JOIN candidate_identifier_types ct
+                            ON ct.Name='CandID'
+                        LEFT JOIN candidate_identifiers candid
+                            ON (candid.CandidateID=c.ID
+                            AND candid.CandidateIdentifierTypeID
+                            =ct.CandidateIdentifierTypeID)
+                        LEFT JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+                        LEFT JOIN candidate_identifiers pscid
+                            ON (pscid.CandidateID=c.ID
+                            AND pscid.CandidateIdentifierTypeID
+                            =pt.CandidateIdentifierTypeID)
                         LEFT JOIN session as s ON (s.ID = ft.SessionID)";
         $qparams = [];
         if (empty($this->_feedbackObjectInfo['CandID'])) {
@@ -481,10 +500,10 @@ class NDB_BVL_Feedback
 
         $query .= " AND Public = 'Y' AND Status <> 'closed'";
         if (!empty($this->_feedbackObjectInfo['CandID'])) {
-            $query            .= " AND c.CandID = :CaID";
-            $qparams['CaID']   = $this->_feedbackObjectInfo['CandID'];
+            $query            .= " AND ft.CandidateID = :CaID";
+            $qparams['CaID']   = $this->_feedbackCandidateProfileInfo['CandidateID'];
             $candidate         = Candidate::singleton(
-                new CandID(strval($qparams['CaID']))
+                $this->_feedbackObjectInfo['CandID']
             );
             $hasReadPermission = (
                 $hasReadPermission ||
@@ -512,11 +531,12 @@ class NDB_BVL_Feedback
             $qparams['CentID'] = implode(',', $user->getCenterIDs());
         }
 
-        $query .= " GROUP BY c.CandID, ft.Feedback_level, ft.SessionID";
+        $query .= " GROUP BY c.ID, candid.Value, pscid.Value,
+                            ft.Feedback_level, ft.SessionID";
         if (empty($this->_feedbackObjectInfo['CandID'])) {
             $query .= ", ft.CommentID";
         }
-        $query .= " ORDER BY c.CandID, ft.Feedback_level";
+        $query .= " ORDER BY CAST(candid.Value AS UNSIGNED), ft.Feedback_level";
 
         $result = $db->pselect($query, $qparams);
 
@@ -536,7 +556,8 @@ class NDB_BVL_Feedback
         $user =& User::singleton($this->_username);
         $hasReadPermission = $user->hasPermission('access_all_profiles');
 
-        $query   = "SELECT c.CandID as CandID, c.PSCID as PSCID";
+        $query   = "SELECT candid.Value as CandID,
+                           COALESCE(pscid.Value, '') as PSCID";
         $qparams = [];
         if (!empty($this->_feedbackObjectInfo['SessionID'])
             || !empty($this->_feedbackObjectInfo['CommentID'])
@@ -562,6 +583,16 @@ class NDB_BVL_Feedback
         $query .= " FROM candidate as c
                      JOIN feedback_bvl_thread as ft
                          ON (c.ID=ft.CandidateID)
+                     LEFT JOIN candidate_identifier_types ct ON ct.Name='CandID'
+                     LEFT JOIN candidate_identifiers candid
+                         ON (candid.CandidateID=c.ID
+                         AND candid.CandidateIdentifierTypeID
+                         =ct.CandidateIdentifierTypeID)
+                     LEFT JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+                     LEFT JOIN candidate_identifiers pscid
+                         ON (pscid.CandidateID=c.ID
+                         AND pscid.CandidateIdentifierTypeID
+                         =pt.CandidateIdentifierTypeID)
                      LEFT JOIN session as s
                          ON (s.ID = ft.SessionID)
                      LEFT JOIN feedback_bvl_type as ftp
@@ -590,12 +621,12 @@ class NDB_BVL_Feedback
                 $timepoint->isAccessibleBy($user)
             );
         } elseif (!empty($this->_feedbackObjectInfo['CandID'])) {
-            $where[]           = "c.CandID = :CaID";
+            $where[]           = "ft.CandidateID = :CaID";
             $where[]           = "ft.SessionID IS NULL";
             $where[]           = "ft.CommentID IS NULL";
-            $qparams['CaID']   = $this->_feedbackObjectInfo['CandID'];
+            $qparams['CaID']   = $this->_feedbackCandidateProfileInfo['CandidateID'];
             $candidate         = Candidate::singleton(
-                new CandID(strval($qparams['CaID']))
+                strval($this->_feedbackObjectInfo['CandID'])
             );
             $hasReadPermission = (
                 $hasReadPermission ||
@@ -621,7 +652,7 @@ class NDB_BVL_Feedback
         }
 
         $query .= " WHERE " . implode(" AND ", $where);
-        $query .= " ORDER BY c.CandID,
+        $query .= " ORDER BY CAST(candid.Value AS UNSIGNED),
                              ft.Feedback_level,
                              ft.Status,
                              ft.Testdate DESC";
@@ -708,11 +739,7 @@ class NDB_BVL_Feedback
             'UserID'        => $this->_username,
         ];
 
-        $candID      = $this->_feedbackCandidateProfileInfo['CandID'];
-        $candidateID = $DB->pselectOne(
-            "SELECT ID FROM candidate WHERE CandID=:candID",
-            ['candID' => $candID]
-        );
+        $candidateID = $this->_feedbackCandidateProfileInfo['CandidateID'];
 
         if ($level == 'instrument' || $this->_feedbackLevel=='instrument') {
             $feedbackInfo =& $this->_feedbackCandidateProfileInfo;
@@ -948,7 +975,9 @@ class NDB_BVL_Feedback
             // activate all thread for the candidate
             $whereArray = array_merge(
                 $whereArray,
-                ["CandID" => $this->_feedbackObjectInfo['CandID']]
+                ["CandidateID" =>
+                     $this->_feedbackCandidateProfileInfo['CandidateID']
+                ]
             );
         } else {
             // at least one of the above has to be true
@@ -989,9 +1018,9 @@ class NDB_BVL_Feedback
 
         } elseif (!empty($this->_feedbackObjectInfo['CandID'])) {
             // close all threads for the candidate
-            $candid    = $this->_feedbackObjectInfo['CandID'];
-            $whereStr .= 'AND CandID = :v_candid ';
-            $params    = ['v_candid' => $candid];
+            $candidateID = $this->_feedbackCandidateProfileInfo['CandidateID'];
+            $whereStr   .= 'AND CandidateID = :v_candidateid ';
+            $params      = ['v_candidateid' => $candidateID];
 
         } else {
             // at least one of the above has to be true

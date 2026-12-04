@@ -82,10 +82,14 @@ class Run extends \LORIS\Http\Endpoint
             ) use (&$values, &$db, &$runid) {
                 $values[] = "SELECT "
                 .  $runid . ","
-                . "c.ID, "
+                . "candid.CandidateID, "
                 . $db->quote(json_encode($rowsArray))
-                . " FROM candidate c"
-                . "            WHERE c.CandID=" . intval($candid);
+                . " FROM candidate_identifiers candid"
+                . " JOIN candidate_identifier_types ct"
+                . " ON ct.CandidateIdentifierTypeID =
+                candid.CandidateIdentifierTypeID"
+                . " WHERE ct.Name = 'CandID'"
+                . " AND candid.Value = " . $db->quote((string) $candid);
                 if ((count($values) >= 2000 || $end) && count($values) > 0) {
                     $insertstmt = "INSERT INTO dataquery_run_results
                                          (RunID, CandidateID, RowData) "

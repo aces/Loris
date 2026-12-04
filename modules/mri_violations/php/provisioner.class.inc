@@ -70,14 +70,20 @@ class Provisioner extends \LORIS\Data\Provisioners\DBRowProvisioner
                          violations_resolved.Resolved, 'unresolved'
                        ) AS Resolved,
                        mpvs.TarchiveID AS TarchiveID,
-                       c.CandID AS CandID,
-                       c.PSCID AS PSCID
+                       candid.Value AS CandID,
+                       pscid.Value AS PSCID
                 FROM mri_protocol_violated_scans AS mpvs
                 LEFT JOIN violations_resolved ON (
                       violations_resolved.ExtID=mpvs.ID
                   AND violations_resolved.TypeTable='mri_protocol_violated_scans'
                 )
-                LEFT JOIN candidate c ON (mpvs.CandidateID = c.ID)
+                LEFT JOIN candidate_identifier_types ct ON ct.Name='CandID'
+                LEFT JOIN candidate_identifiers candid
+                    ON (candid.CandidateID=mpvs.CandidateID
+                    AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
+                LEFT JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+                LEFT JOIN candidate_identifiers pscid ON (pscid.CandidateID=mpvs.CandidateID
+                    AND pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID)
                 LEFT JOIN session s ON (
                       SUBSTRING_INDEX(mpvs.PatientName,'_',-1) = s.Visit_label
                   AND mpvs.CandidateID = s.CandidateID
@@ -104,15 +110,20 @@ class Provisioner extends \LORIS\Data\Provisioners\DBRowProvisioner
                          violations_resolved.Resolved, 'unresolved'
                        ) AS Resolved,
                        mrl.TarchiveID AS TarchiveID,
-                       c.CandID AS CandID,
-                       c.PSCID AS PSCID
+                       candid.Value AS CandID,
+                       pscid.Value AS PSCID
                 FROM mri_violations_log AS mrl
                 LEFT JOIN mri_scan_type mst ON (mst.MriScanTypeID=mrl.MriScanTypeID)
                 LEFT JOIN violations_resolved ON (
                       violations_resolved.ExtID=mrl.LogID
                   AND violations_resolved.TypeTable='mri_violations_log'
                 )
-                LEFT JOIN candidate c ON (mrl.CandidateID=c.ID)
+                LEFT JOIN candidate_identifier_types ct ON ct.Name='CandID'
+                LEFT JOIN candidate_identifiers candid ON (candid.CandidateID=mrl.CandidateID
+                    AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
+                LEFT JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+                LEFT JOIN candidate_identifiers pscid ON (pscid.CandidateID=mrl.CandidateID
+                    AND pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID)
                 LEFT JOIN session s ON (
                   mrl.Visit_label = s.Visit_label AND mrl.CandidateID=s.CandidateID
                 )

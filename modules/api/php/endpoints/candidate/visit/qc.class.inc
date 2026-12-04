@@ -16,7 +16,6 @@ namespace LORIS\api\Endpoints\Candidate\Visit;
 use \Psr\Http\Message\ServerRequestInterface;
 use \Psr\Http\Message\ResponseInterface;
 use \LORIS\api\Endpoint;
-use \LORIS\StudyEntities\Candidate\CandID;
 
 /**
  * A class for handling request for a visit imaging qc.
@@ -160,15 +159,14 @@ class Qc extends Endpoint implements \LORIS\Middleware\ETagCalculator
             );
         }
 
-        try {
-            $candid = new CandID($data['Meta']['CandID']);
-        } catch (\DomainException $e) {
+        $candid = $data['Meta']['CandID'] ?? null;
+        if (!is_string($candid) || !\Candidate::validateCandID($candid)) {
             return new \LORIS\Http\Response\JSON\BadRequest(
                 'CandID is invalid'
             );
         }
 
-        if ($candid != $this->_visit->getCandID()) {
+        if ($candid !== $this->_visit->getCandID()) {
             return new \LORIS\Http\Response\JSON\BadRequest(
                 'Candidate from URL does not match metadata'
             );
