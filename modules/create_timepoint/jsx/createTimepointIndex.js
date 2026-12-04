@@ -348,7 +348,7 @@ class CreateTimepoint extends React.Component {
             // display conflicts on form.
             this.setState({messages: JSON.parse(data.error)});
           }
-        })
+        });
       }
     }).catch((error) => {
       console.error('Error! ' + error);
