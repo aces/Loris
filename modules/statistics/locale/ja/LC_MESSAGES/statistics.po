@@ -25,6 +25,9 @@ msgstr "統計"
 msgid "Study Progression"
 msgstr "学習の進捗"
 
+msgid "Admin stats"
+msgstr "管理統計"
+
 msgid "Summary"
 msgstr "まとめ"
 
@@ -73,6 +76,18 @@ msgstr "部位別の生物学的性別の内訳"
 
 msgid "Candidate Age at Registration"
 msgstr "登録時の候補者の年齢"
+
+msgid "User Registrations"
+msgstr "ユーザー登録数"
+
+msgid "Registrations"
+msgstr "登録数"
+
+msgid "Unique Monthly Logins"
+msgstr "月別ユニークログイン数"
+
+msgid "Logins"
+msgstr "ログイン"
 
 msgid "Candidates registered"
 msgstr "登録候補者"
@@ -151,7 +166,9 @@ msgid "Dataset size breakdown by project"
 msgstr "プロジェクト別のデータセット規模の内訳"
 
 msgid "Dataset Size"
-msgstr "データセットのサイズ"
+msgid_plural "Dataset Size"
+msgstr[0] "データセットのサイズ"
+msgstr[1] "データセットのサイズ"
 
 msgid "Size (GB)"
 msgstr "容量（GB）"
