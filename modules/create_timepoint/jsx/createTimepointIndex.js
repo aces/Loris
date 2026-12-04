@@ -335,6 +335,13 @@ class CreateTimepoint extends React.Component {
               `${this.props.baseURL}/${this.state.url.params.candID}`
             );
           });
+      } else if (response.status === 500) {
+        swal.fire({
+          type: 'error',
+          title: 'Error!',
+          text: 'An unexpected server error occurred (500)',
+          confirmButtonText: t('OK', {ns: 'loris'}),
+        });
       } else {
         response.json().then((data) => {
           if (data.error) {
@@ -342,14 +349,6 @@ class CreateTimepoint extends React.Component {
             this.setState({messages: JSON.parse(data.error)});
           }
         })
-          .catch((error) => {
-            swal.fire({
-              type: 'error',
-              title: 'Error!',
-              text: error,
-            });
-            console.error(error);
-          });
       }
     }).catch((error) => {
       console.error('Error! ' + error);
