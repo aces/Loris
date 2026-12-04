@@ -538,7 +538,7 @@ const DataTable = ({
                   id={field.freezeColumn === true ? freezeColumn : undefined}
                   onClick={() => setSortColumn(i)}
                 >
-                  {field.label}
+                  <div className="header-text">{field.label}</div>
                 </th>
               );
             })}

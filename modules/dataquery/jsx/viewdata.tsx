@@ -385,7 +385,7 @@ function ViewData(props: {
             (val: string) => {
               return {
                 show: true,
-                label: <div className="header-text">{val}</div>,
+                label: val,
               };
             })
           }
