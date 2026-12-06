@@ -1,5 +1,18 @@
 <?php declare(strict_types=1);
 
+/**
+ * Issue Tracker edit endpoint.
+ *
+ * PHP Version 8
+ *
+ * @category Loris
+ * @package  Issue_Tracker
+ * @author   Caitrin Armstrong <caitrin.mcin@gmail.com>
+ *           Alizée Wickenheiser <alizee.wickenheiser@mcin.ca>
+ * @license  http://www.gnu.org/licenses/gpl-3.0.txt GPLv3
+ * @link     https://www.github.com/aces/Loris/
+ */
+
 namespace LORIS\issue_tracker;
 
 use LORIS\issue_tracker\Provisioners\AttachmentProvisioner;
@@ -64,9 +77,10 @@ class Edit extends \NDB_Page implements ETagCalculator
         //not yet ideal permissions
         $assignees      = [];
         $inactive_users = [];
-        if ($user->hasPermission('access_all_profiles')) {
+        if ($user->hasPermission('issue_tracker_all_issue')) {
             $assignee_expanded = $db->pselect(
-                "SELECT Real_name, UserID FROM users",
+                "SELECT Real_name, UserID FROM users
+                    WHERE Active='Y' AND Pending_approval='N'",
                 []
             );
 
@@ -84,7 +98,8 @@ class Edit extends \NDB_Page implements ETagCalculator
             $assignee_expanded = $db->pselect(
                 "SELECT DISTINCT u.Real_name, u.UserID FROM users u
                  LEFT JOIN user_psc_rel upr ON (upr.UserID=u.ID)
-                 WHERE FIND_IN_SET(upr.CenterID,:CenterID) OR (upr.CenterID=:DCC)",
+                 WHERE (FIND_IN_SET(upr.CenterID,:CenterID) OR (upr.CenterID=:DCC))
+                 AND Active='Y' AND Pending_approval='N'",
                 [
                     'CenterID' => $CenterID,
                     'DCC'      => $DCCID,
@@ -94,7 +109,7 @@ class Edit extends \NDB_Page implements ETagCalculator
             $inactive_users_expanded = $db->pselect(
                 "SELECT DISTINCT u.Real_name, u.UserID FROM users u
                  LEFT JOIN user_psc_rel upr ON (upr.UserID=u.ID)
-                 WHERE FIND_IN_SET(upr.CenterID,:CenterID) OR (upr.CenterID=:DCC)
+                 WHERE (FIND_IN_SET(upr.CenterID,:CenterID) OR (upr.CenterID=:DCC))
                  AND Active='N'",
                 [
                     'CenterID' => $CenterID,
@@ -104,50 +119,39 @@ class Edit extends \NDB_Page implements ETagCalculator
         }
 
         foreach ($assignee_expanded as $a_row) {
-            $assignees[$a_row['UserID']] = $a_row['Real_name'];
+            $assignees[$a_row['UserID']]
+                = $this->formatUserInformation($a_row['UserID']);
         }
 
         foreach ($inactive_users_expanded as $u_row) {
-            $inactive_users[$u_row['UserID']] = $u_row['Real_name'];
+            $inactive_users[$u_row['UserID']]
+                = $this->formatUserInformation($u_row['UserID']);
+        }
+        if (empty($inactive_users)) {
+            // Force an empty array to be parsed
+            // as an JSON object
+            $inactive_users = new \stdClass;
         }
 
         $otherWatchers = [];
         $potential_watchers_expanded = $db->pselect(
-            "SELECT Real_name, UserID FROM users",
+            "SELECT Real_name, UserID FROM users
+                WHERE Active='Y' AND Pending_approval='N'",
             []
         );
         foreach ($potential_watchers_expanded as $w_row) {
             if ($w_row['UserID'] != $user->getUsername()) {
-                $otherWatchers[$w_row['UserID']] = $w_row['Real_name'];
+                $otherWatchers[$w_row['UserID']]
+                    = $this->formatUserInformation($w_row['UserID']);
             }
         }
 
-        // can't set to closed if not developer.
-        if ($user->hasPermission('issue_tracker_developer')) {
-            $statuses = [
-                'new'          => 'New',
-                'acknowledged' => 'Acknowledged',
-                'assigned'     => 'Assigned',
-                'feedback'     => 'Feedback',
-                'resolved'     => 'Resolved',
-                'closed'       => 'Closed',
-            ];
-        } else {
-            $statuses = [
-                'new'          => 'New',
-                'acknowledged' => 'Acknowledged',
-                'assigned'     => 'Assigned',
-                'feedback'     => 'Feedback',
-                'resolved'     => 'Resolved',
-            ];
-        }
-
         $priorities = [
-            'low'       => 'Low',
-            'normal'    => 'Normal',
-            'high'      => 'High',
-            'urgent'    => 'Urgent',
-            'immediate' => 'Immediate',
+            'low'       => dgettext('issue_tracker', 'Low'),
+            'normal'    => dgettext('issue_tracker', 'Normal'),
+            'high'      => dgettext('issue_tracker', 'High'),
+            'urgent'    => dgettext('issue_tracker', 'Urgent'),
+            'immediate' => dgettext('issue_tracker', 'Immediate'),
         ];
 
         $unorgCategories = $db->pselect(
@@ -158,7 +162,10 @@ class Edit extends \NDB_Page implements ETagCalculator
         foreach ($unorgCategories as $r_row) {
             $categoryName = $r_row['categoryName'];
             if ($categoryName) {
-                $categories[$categoryName] = $categoryName;
+                $categories[$categoryName] = dgettext(
+                    "issues_categories",
+                    $categoryName,
+                );
             }
         }
 
@@ -169,27 +176,28 @@ class Edit extends \NDB_Page implements ETagCalculator
             $modules[$key] = $m->getLongName();
         }
 
+        $instruments = \NDB_BVL_Instrument::getInstrumentNamesList($this->loris);
+
         // Now get issue values
-        $issueData = $this->getIssueData(null, $user);
+        $issueData  = $this->getIssueData(null, $user);
+        $isOwnIssue = $issueData['reporter'] ==
+            $this->formatUserInformation($user->getUsername());
         if (!empty($values['issueID'])
             && $values['issueID'] != "new"
         ) { // if an existing issue
             $issueID   = intval($values['issueID']);
             $issueData = $this->getIssueData($issueID, $user);
 
-            $desc = $db->pselect(
-                "SELECT issueComment
-                FROM issues_comments WHERE issueID=:i
-                ORDER BY dateAdded LIMIT 1",
-                ['i' => $issueID]
-            );
+            // Re-set isOwnIssue variable if not a new issue
+            $isOwnIssue = $issueData['reporter'] ==
+                $this->formatUserInformation($user->getUsername());
 
             $provisioner = (new AttachmentProvisioner($issueID));
             $attachments = (new \LORIS\Data\Table())
                 ->withDataFrom($provisioner)
                 ->toArray($user);
 
-            $isWatching            = $db->pselectOne(
+            $isWatching = $db->pselectOne(
                 "SELECT userID, issueID FROM issues_watching
                 WHERE issueID=:issueID AND userID=:userID",
                 [
@@ -197,24 +205,93 @@ class Edit extends \NDB_Page implements ETagCalculator
                     'userID'  => $user->getUsername(),
                 ]
             );
-            $issueData['watching'] = $isWatching === null ? 'No' : 'Yes';
+
+            // Extract userID from issue description.
+            // Without doing that, "user fullname (userid)" is used instead.
+            $issueAssigneeUserID = null;
+            if (!is_null($issueData['assignee'])
+                && !empty($issueData['assignee'])
+            ) {
+                $parPos = strpos($issueData['assignee'], '(');
+                if ($parPos !== false) {
+                    $issueAssigneeUserID = substr(
+                        $issueData['assignee'],
+                        $parPos+1,
+                        -1
+                    );
+                }
+            }
+            // Add current assignee in assignees dropdown even if not active
+            if (isset($issueAssigneeUserID)
+                && !isset($assignees[$issueAssigneeUserID])
+            ) {
+                $assignees[$issueAssigneeUserID] = $db->pselectOne(
+                    "SELECT Real_name FROM users
+                    WHERE UserID=:userID",
+                    [
+                        'userID' => $issueAssigneeUserID
+                    ]
+                );
+            }
+
+            $othersWatching = $this->getWatching($issueID);
+            // add current watchers to others watching, even if not active
+            $otherWatchers = array_merge($otherWatchers, $othersWatching);
+            unset($otherWatchers[$user->getUserName()]);
+
+            $issueData['watching']       = $isWatching === null ? 'No' : 'Yes';
             $issueData['commentHistory'] = $this->getComments($issueID);
             $issueData['attachments']    = $attachments;
             $issueData['whoami']         = $user->getUsername();
-            $issueData['othersWatching'] = $this->getWatching($issueID);
+            $issueData['description']    = $this->getDescription($issueID);
+            $issueData['othersWatching'] = array_keys($othersWatching);
+            $issueData['assignee']       = $db->pselectOne(
+                "SELECT assignee FROM issues WHERE issueID=:issueID",
+                ['issueID' => $issueID]
+            );
 
             // We need to unescape the string here:
             // React is escaping the string in the template
             // This fixes an issue with multiple escaping (#6643)
-            $issueData['desc'] = '';
-            if (count($desc) > 0) {
-                $comment           = $desc[0]['issueComment'];
-                $issueData['desc'] = html_entity_decode($comment);
-            }
         }
         $issueData['comment'] = null;
 
-        $isOwnIssue = $issueData['reporter'] == $user->getUsername();
+        $statuses = [
+            'new'          => dgettext('issue_tracker', 'New'),
+            'acknowledged' => dgettext('issue_tracker', 'Acknowledged'),
+            'assigned'     => dgettext('issue_tracker', 'Assigned'),
+            'feedback'     => dgettext('issue_tracker', 'Feedback'),
+            'resolved'     => dgettext('issue_tracker', 'Resolved'),
+        ];
+
+        // Give "close" option if user has site close permissions and the issue
+        // is at a user site, or if the user has close permissions for all sites,
+        // or it is the user's own permission
+        if ($values['issueID'] != "new") {
+            $userHasSite = $user->hasPermission('issue_tracker_close_site_issue') &&
+            $issueData['centerID'] ?
+                $user->hasCenter(new \CenterID((string)$issueData['centerID'])) :
+                false;
+            if ($user->hasPermission('issue_tracker_close_all_issue')
+                || $userHasSite
+                || ($user->hasPermission('issue_tracker_own_issue')
+                && $isOwnIssue)
+            ) {
+                $statuses['closed']   = dgettext('issue_tracker', 'Closed');
+                $statuses['rejected'] = dgettext('issue_tracker', 'Rejected');
+            }
+        }
+
+        // Give edit permission if they are able to see all issues, site issues,
+        // or their own issue
+        $hasEditPermission = $user->hasAnyPermission(
+            [
+                'issue_tracker_all_issue',
+                'issue_tracker_site_issue',
+            ]
+        )
+            || ($user->hasPermission('issue_tracker_own_issue')
+            && $isOwnIssue);
 
         $result = [
             'assignees'         => $assignees,
@@ -224,11 +301,10 @@ class Edit extends \NDB_Page implements ETagCalculator
             'priorities'        => $priorities,
             'categories'        => $categories,
             'modules'           => $modules,
+            'instruments'       => $instruments,
             'otherWatchers'     => $otherWatchers,
             'issueData'         => $issueData,
-            'hasEditPermission' => $user->hasPermission(
-                'issue_tracker_developer'
-            ),
+            'hasEditPermission' => $hasEditPermission,
             'isOwnIssue'        => $isOwnIssue,
         ];
 
@@ -246,34 +322,52 @@ class Edit extends \NDB_Page implements ETagCalculator
      *
      * @return array
      */
-    function getIssueData(int $issueID=null, \User $user): array
+    function getIssueData(?int $issueID=null, \User $user): array
     {
         $db = $this->loris->getDatabaseConnection();
 
         if (!empty($issueID)) {
-            return $db->pselectRow(
+            $issueData = $db->pselectRow(
                 "SELECT
                             i.*,
                             c.PSCID,
-                            s.Visit_label AS visitLabel
+                            s.Visit_label AS visitLabel,
+                            t.Test_name as instrument_name
                         FROM
                             issues AS i
-                            LEFT JOIN candidate c ON (i.candID = c.CandID)
+                            LEFT JOIN candidate c ON (i.CandidateID = c.ID)
                             LEFT JOIN session s ON (i.sessionID = s.ID)
+                            LEFT JOIN test_names t ON (i.instrument = t.ID)
                         WHERE
                             issueID = :issueID",
                 ['issueID' => $issueID]
             ) ?? [];
+            // format users
+            $issueData['reporter']      = $this->formatUserInformation(
+                $issueData['reporter']
+            );
+            $issueData['assignee']      = $issueData['assignee'] ?
+                $this->formatUserInformation(
+                    $issueData['assignee']
+                ) :
+                null;
+            $issueData['lastUpdatedBy'] = $this->formatUserInformation(
+                $issueData['lastUpdatedBy']
+            );
+            // return
+            unset($issueData['CandidateID']);
+            return $issueData;
         }
 
         return [
-            'reporter'      => $user->getUsername(),
+            'reporter'      => $this->formatUserInformation($user->getUsername()),
             'dateCreated'   => date('Y-m-d H:i:s'),
-            'centerID'      => $user->getCenterIDs(),
+            'centerID'      => null,
             'status'        => 'new',
             'priority'      => 'normal',
             'issueID'       => 0, // TODO: this is dumb
             'title'         => null,
+            'description'   => null,
             'lastUpdate'    => null,
             'PSCID'         => null,
             'assignee'      => null,
@@ -282,6 +376,7 @@ class Edit extends \NDB_Page implements ETagCalculator
             'visitLabel'    => null,
             'category'      => null,
             'lastUpdatedBy' => null,
+            'instrument'    => null,
         ];
     }
 
@@ -296,30 +391,39 @@ class Edit extends \NDB_Page implements ETagCalculator
     {
         $db = $this->loris->getDatabaseConnection();
 
-        $unformattedComments = $db->pselect(
-            "SELECT newValue, fieldChanged, dateAdded, addedBy " .
-            "FROM issues_history where issueID=:issueID " .
-            "UNION " .
-            "SELECT issueComment, 'comment', dateAdded, addedBy " .
-            "FROM issues_comments where issueID=:issueID ",
-            ['issueID' => $issueID]
+        $unformattedComments = iterator_to_array(
+            $db->pselect(
+                "SELECT newValue, fieldChanged, dateAdded, addedBy " .
+                "FROM issues_history where issueID=:issueID " .
+                "UNION " .
+                "SELECT issueComment, 'comment', dateAdded, addedBy " .
+                "FROM issues_comments where issueID=:issueID ",
+                ['issueID' => $issueID]
+            )
         );
 
         // looping by reference so can edit in place
         $modules = \Module::getActiveModulesIndexed($this->loris);
         foreach ($unformattedComments as &$comment) {
+            // for all users that added a comment, get their full name
+            $comment['addedBy'] = $this->formatUserInformation($comment['addedBy']);
+            // specific changes
             if ($comment['fieldChanged'] === 'module') {
                 $mid = $comment['newValue'];
-                $comment['newValue'] = $modules[$mid]->getLongName();
+                if (array_key_exists($mid, $modules)) {
+                    $comment['newValue'] = $modules[$mid]->getLongName();
+                } else {
+                    $comment['newValue'] = "Linked module(s) do not exist";
+                }
             } else if ($comment['fieldChanged'] === 'centerID') {
                 $comment['newValue']     = $this->getSiteName(
                     intval($comment['newValue'])
                 );
                 $comment['fieldChanged'] = 'site';
-            } else if ($comment['fieldChanged'] === 'candID') {
+            } else if ($comment['fieldChanged'] === 'CandidateID') {
                 $PSCID = $db->pselectOne(
-                    "SELECT PSCID FROM candidate WHERE CandID=:candID",
-                    ['candID' => $comment['newValue']]
+                    "SELECT PSCID FROM candidate WHERE ID=:candidateID",
+                    ['candidateID' => $comment['newValue']]
                 );
                 $comment['newValue']     = $PSCID;
                 $comment['fieldChanged'] = 'PSCID';
@@ -330,6 +434,24 @@ class Edit extends \NDB_Page implements ETagCalculator
                 );
                 $comment['newValue'] = $visitLabel;
                 $comment['fieldChanged'] = 'Visit Label';
+            } else if ($comment['fieldChanged'] === 'assignee'
+                && $comment['newValue'] === ''
+            ) {
+                $comment['newValue'] = dgettext(
+                    'issue_tracker',
+                    'Unassigned'
+                );
+            } else if ($comment['fieldChanged'] === 'assignee'
+                || $comment['fieldChanged'] === 'lastUpdatedBy'
+            ) {
+                $comment['newValue']
+                    = $this->formatUserInformation($comment['newValue']);
+            } else if ($comment['fieldChanged'] === 'instrument') {
+                $instrumentName      = $db->pselectOne(
+                    "SELECT Test_name FROM test_names WHERE ID=:id",
+                    ['id' => $comment['newValue']]
+                );
+                $comment['newValue'] = $instrumentName;
             }
         }
         return $unformattedComments; //now formatted I guess
@@ -340,22 +462,48 @@ class Edit extends \NDB_Page implements ETagCalculator
      *
      * @param int $issueID the relevant issue
      *
-     * @return array those who are watching
+     * @return array [Real_name => userID] of
+     *               those who are watching
      */
     function getWatching(int $issueID): array
     {
         $db = $this->loris->getDatabaseConnection();
 
         $watching = $db->pselect(
-            "SELECT userID from issues_watching WHERE issueID=:issueID",
+            "SELECT Real_name, UserID from users
+            WHERE UserID IN
+              (SELECT userID from issues_watching
+              WHERE issueID=:issueID)
+            AND UserID NOT IN
+              (SELECT assignee FROM issues
+              WHERE issueID=:issueID
+              AND assignee IS NOT NULL)",
             ['issueID' => $issueID]
         );
 
         $whoIsWatching = [];
         foreach ($watching as $watcher) {
-            $whoIsWatching[] = $watcher['userID'];
+            $whoIsWatching[$watcher['UserID']] = $watcher['Real_name'];
         }
         return $whoIsWatching;
+    }
+
+    /**
+     * Gets the description of the issue
+     *
+     * @param int $issueID the relevant issue
+     *
+     * @return string
+     */
+    function getDescription(int $issueID): string
+    {
+        $db = $this->loris->getDatabaseConnection();
+
+        $desc = $db->pselectOne(
+            "SELECT description from issues WHERE issueID=:issueID",
+            ['issueID' => $issueID]
+        );
+        return $desc ?? '';
     }
 
     /**
@@ -369,7 +517,7 @@ class Edit extends \NDB_Page implements ETagCalculator
     {
         return $centerID == null
             ? 'All Sites'
-            : \Site::singleton(new \CenterID(strval($centerID)))->getCenterName();
+            : \Site::singleton(\CenterID::singleton($centerID))->getCenterName();
     }
 
     /**
@@ -385,12 +533,44 @@ class Edit extends \NDB_Page implements ETagCalculator
         $values = $request->getParsedBody();
         if (!is_array($values)) {
             return new \LORIS\Http\Response\JSON\BadRequest(
-                'Invalid request'
+                dgettext('issue_tracker', 'Invalid request')
             );
         }
 
-        $user = $request->getAttribute('user');
-        $db   = $this->loris->getDatabaseConnection();
+        $user     = $request->getAttribute('user');
+        $centerID = isset($values['centerID'])
+            && $values['centerID'] != 'null'
+            ? new \CenterID((string)$values['centerID'])
+            : null;
+
+        $db          = $this->loris->getDatabaseConnection();
+        $oldCenterID = $db->pselectOne(
+            "SELECT centerID FROM issues WHERE issueID=:issueID",
+            ['issueID' => $values['issueID']]
+        );
+        $oldCenterID = isset($oldCenterID)
+            ? new \CenterID((string)$oldCenterID)
+            : null;
+
+        // Verify that user has edit permissions:
+        // 1) User has permission to edit all issues
+        if (!($user->hasPermission('issue_tracker_all_issue')
+            // 2) User has permission to edit site issues &
+            // issue has no site or is at site belonging to user
+            || ($user->hasPermission('issue_tracker_site_issue')
+            && (empty($centerID) || $user->hasCenter($centerID))
+            && (empty($oldCenterID) || $user->hasCenter($oldCenterID)))
+            // 3) User has permission to edit own issue & user is issue reporter
+            || ($user->hasPermission('issue_tracker_own_issue')
+            && $values['reporter'] === $user->getUserName()))
+        ) {
+            return new \LORIS\Http\Response\JSON\Forbidden(
+                dgettext(
+                    'issue_tracker',
+                    'User does not have permission to edit issues.'
+                )
+            );
+        }
 
         $issueValues    = [];
         $validateValues = [];
@@ -400,8 +580,10 @@ class Edit extends \NDB_Page implements ETagCalculator
             'priority',
             'centerID',
             'title',
+            'description',
             'category',
             'module',
+            'instrument',
         ];
         $fieldsToValidateFirst = [
             'PSCID',
@@ -418,7 +600,16 @@ class Edit extends \NDB_Page implements ETagCalculator
                 $value = null;
             }
             if (isset($field)) {
-                $issueValues[$field] = $value;
+                if ($field === 'instrument' && $value !== null) {
+                    // Value coming from frontend will be the instrument name
+                    $instrumentID        = $db->pselectOne(
+                        "SELECT ID FROM test_names WHERE Test_name=:name",
+                        ['name' => $value]
+                    );
+                    $issueValues[$field] = $instrumentID;
+                } else {
+                    $issueValues[$field] = $value;
+                }
             }
         }
         foreach ($fieldsToValidateFirst as $vField) {
@@ -429,7 +620,12 @@ class Edit extends \NDB_Page implements ETagCalculator
 
         $issueID = intval($values['issueID']);
 
-        $issueValues['lastUpdatedBy'] = $user->getUsername();
+        $issueValues['lastUpdatedBy'] = $user->getUserName();
+
+        $assignee = $db->pselectOne(
+            "SELECT assignee FROM issues WHERE issueID=:ID",
+            ['ID' => $issueID]
+        );
 
         $validatedInput = $this->validateInput($validateValues, $user);
         if (!is_array($validatedInput)) { // Error exists.
@@ -438,101 +634,178 @@ class Edit extends \NDB_Page implements ETagCalculator
         if (array_key_exists('sessionID', $validatedInput)) {
             $issueValues['sessionID'] = $validatedInput['sessionID'];
         }
-
         if (array_key_exists('candID', $validatedInput)) {
-            $issueValues['candID'] = $validatedInput['candID'];
+            $candidateID = $db->pselectOne(
+                "SELECT ID FROM candidate WHERE CandID=:candID",
+                ['candID' => $validatedInput['candID']]
+            );
+            $issueValues['CandidateID'] = $candidateID;
         }
 
         // Get changed values to save in history
-        $historyValues = $this->getChangedValues($issueValues, $issueID, $user);
-
-        if (!empty($issueID)) {
-            $db->update('issues', $issueValues, ['issueID' => $issueID]);
-        } else {
-            $issueValues['reporter']    = $user->getUsername();
-            $issueValues['dateCreated'] = date('Y-m-d H:i:s');
-            $db->insert('issues', $issueValues);
-            $issueID = intval($db->getLastInsertId());
-        }
-
-        $this->updateHistory($historyValues, $issueID, $user);
-        $this->updateComments($values['comment'], $issueID, $user);
-
-        // Attachment for new issue.
-        $uploadedFiles = $request->getUploadedFiles();
-        if (!empty($uploadedFiles)) {
-            $attachment = new \LORIS\issue_tracker\UploadHelper();
-            $success    = $attachment->setupUploading(
-                $user,
-                $uploadedFiles,
-                [
-                    'fileDescription' => '',
-                    'issueID'         => $issueID,
-                ]
-            );
-            if (!$success) {
-                $this->logger->log(
-                    \Psr\Log\LogLevel::ERROR,
-                    $attachment->errorMessage
-                );
-                return new \LORIS\Http\Response\JSON\Conflict(
-                    $attachment->errorMessage
-                );
-            }
-        }
-
-        // Adding new assignee to watching
-        if (isset($issueValues['assignee'])) {
-            $nowWatching = [
-                'userID'  => $issueValues['assignee'],
-                'issueID' => $issueID,
-            ];
-            $db->replace('issues_watching', $nowWatching);
-
-            // sending email
-            $this->emailUser($issueID, $issueValues['assignee'], $user);
-        }
-
-        // Adding others from multiselect to watching table.
+        $issueValuesWithWatching = $issueValues;
         if (isset($values['othersWatching'])) {
+            $issueValuesWithWatching['watching'] = $values['othersWatching'];
+        }
+        $historyValues = $this->getChangedValues(
+            $issueValuesWithWatching,
+            $issueID,
+            $user
+        );
 
-            // Clear the list of current watchers
-            $db->delete(
-                'issues_watching',
-                ['issueID' => $issueID]
-            );
+        try {
+            $db->beginTransaction();
 
-            // Add new watchers (if any)
-            $usersWatching = explode(',', $values['othersWatching']);
-            foreach ($usersWatching as $usersWatching) {
-                if ($usersWatching) {
-                    $db->insert(
-                        'issues_watching',
-                        [
-                            'userID'  => $usersWatching,
-                            'issueID' => $issueID,
-                        ]
+            if (!empty($issueID)) {
+                try {
+                    $db->unsafeUpdate(
+                        'issues',
+                        $issueValues,
+                        ['issueID' => $issueID]
+                    );
+                } catch (\Exception $ex) {
+                    return new \LORIS\Http\Response\JSON\InternalServerError();
+                }
+            } else {
+                $issueValues['reporter']    = $user->getUsername();
+                $issueValues['dateCreated'] = date('Y-m-d H:i:s');
+                $db->unsafeInsert('issues', $issueValues);
+                $issueID = intval($db->getLastInsertId());
+            }
+
+            $this->updateHistory($historyValues, $issueID, $user);
+            $this->updateComments($values['comment'], $issueID, $user);
+
+            // Attachment for new issue.
+            $uploadedFiles = $request->getUploadedFiles();
+            if (!empty($uploadedFiles)) {
+                $attachment = new \LORIS\issue_tracker\UploadHelper();
+                $success    = $attachment->setupUploading(
+                    $user,
+                    $uploadedFiles,
+                    [
+                        'fileDescription' => '',
+                        'issueID'         => $issueID,
+                    ]
+                );
+                if (!$success) {
+                    $db->rollBack();
+                    $this->logger->log(
+                        \Psr\Log\LogLevel::ERROR,
+                        $attachment->errorMessage
+                    );
+                    return new \LORIS\Http\Response\JSON\Conflict(
+                        $attachment->errorMessage
                     );
                 }
             }
+
+            // Get users watching all issues
+            $usersWatching = $db->pselectCol(
+                "SELECT u.UserID
+                    FROM users_notifications_rel unr
+                    JOIN users u ON unr.user_id=u.ID
+                    WHERE unr.module_id=
+                    (SELECT id FROM notification_modules
+                        WHERE module_name='issue_tracker'
+                        AND operation_type='create/edit'
+                    )",
+                []
+            );
+            // If the assignee is watching, add them
+            if ($values['watching'] == 'Yes'
+                && $issueValues['assignee'] == $user->getUsername()
+            ) {
+                $usersWatching[] = $issueValues['assignee'];
+            }
+            // Add new watchers (if any)
+            if (isset($values['othersWatching'])) {
+                $usersWatching = array_unique(
+                    array_merge(
+                        $usersWatching,
+                        explode(',', $values['othersWatching'] ?? '')
+                    )
+                );
+            }
+
+            // Adding others from multiselect to watching table.
+            if (isset($usersWatching)) {
+                // Clear the list of current watchers
+                $db->delete(
+                    'issues_watching',
+                    ['issueID' => $issueID]
+                );
+
+                foreach ($usersWatching as $userWatching) {
+                    if ($userWatching) {
+                        $db->replace(
+                            'issues_watching',
+                            [
+                                'userID'  => $userWatching,
+                                'issueID' => $issueID,
+                            ]
+                        );
+                    }
+                }
+            }
+
+            // Add editor to the watching table unless they don't want to be added.
+            if (isset($values['watching'])
+                && $values['watching'] == 'Yes'
+                && (!isset($issueValues['assignee'])
+                || $issueValues['assignee'] !== $user->getUsername())
+            ) {
+                $nowWatching = [
+                    'userID'  => $user->getUsername(),
+                    'issueID' => $issueID,
+                ];
+                $db->replace('issues_watching', $nowWatching);
+            } else if (isset($values['watching'])
+                && $values['watching'] == 'No'
+                && (!isset($issueValues['assignee'])
+                || $issueValues['assignee'] !== $user->getUsername())
+            ) {
+                $db->delete(
+                    'issues_watching',
+                    [
+                        'issueID' => $issueID,
+                        'userID'  => $user->getUsername(),
+                    ]
+                );
+            }
+            $flag           = 'false';
+            $assigneeString = '';
+            // Adding new assignee to watching
+            if (isset($issueValues['assignee'])
+                && $issueValues['assignee'] !== $assignee
+            ) {
+                $nowWatching = [
+                    'userID'  => $issueValues['assignee'],
+                    'issueID' => $issueID
+                ];
+                $db->replace('issues_watching', $nowWatching);
+                // sending email
+                $assigneeString = $issueValues['assignee'];
+            } else if (isset($issueValues['assignee'])
+                && $issueValues['assignee'] === $assignee
+            ) {
+                $flag           = 'true';
+                $assigneeString = $issueValues['assignee'];
+            }
+            $db->commit();
+        } catch (\DatabaseException $ex) {
+            $db->rollBack();
+            return new \LORIS\Http\Response\JSON\InternalServerError();
         }
 
-        // Add editor to the watching table unless they don't want to be added.
-        if (isset($values['watching']) && $values['watching'] == 'Yes') {
-            $nowWatching = [
-                'userID'  => $user->getUsername(),
-                'issueID' => $issueID,
-            ];
-            $db->replace('issues_watching', $nowWatching);
-        } else if (isset($values['watching']) && $values['watching'] == 'No') {
-            $db->delete(
-                'issues_watching',
-                [
-                    'issueID' => $issueID,
-                    'userID'  => $user->getUsername(),
-                ]
-            );
-        }
+        $this->emailUser(
+            $issueID,
+            $assigneeString,
+            isset($usersWatching) ? $usersWatching : [],
+            $user,
+            $flag,
+            $values
+        );
         return new \LORIS\Http\Response\JsonResponse(
             ['issueID' => $issueID]
         );
@@ -543,42 +816,73 @@ class Edit extends \NDB_Page implements ETagCalculator
      *
      * @param int    $issueID          the issueID
      * @param string $changed_assignee changed assignee
+     * @param array  $changed_watcher  changed watcher
      * @param \User  $user             the user requesting the change
+     * @param string $new_assignee_tag boolean of whether it is a new assignee
+     * @param array  $values           the values the user entered in the form
      *
      * @return void
      */
-    function emailUser(int $issueID, string $changed_assignee, \User $user)
-    {
+    function emailUser(int $issueID, string $changed_assignee,
+        array $changed_watcher, \User $user, string $new_assignee_tag, array $values
+    ) {
         $db      = $this->loris->getDatabaseConnection();
         $baseurl = \NDB_Factory::singleton()->settings()->getBaseURL();
+        $study   = \NDB_Factory::singleton()->config()->getSetting('title');
 
-        $title = $db->pSelectOne(
-            "SELECT title FROM issues
+        $emailItems = $db->pselectRow(
+            "SELECT `title`,`priority`,`status` FROM issues
             WHERE issueID=:issueID",
             ['issueID' => $issueID]
         );
 
         $msg_data            = [];
+        $msg_data['study']   = $study;
         $msg_data['url']     = $baseurl .
             "/issue_tracker/issue/" . $issueID;
         $msg_data['issueID'] = $issueID;
         $msg_data['currentUser'] = $user->getUsername();
-        $msg_data['title']       = $title;
+        $msg_data['title']       = $emailItems['title'] ?? null;
+        $msg_data['priority']    = $emailItems['priority'] ?? null;
+        $msg_data['status']      = $emailItems['status'] ?? null;
+        $msg_data['comment']     = $values['comment'];
 
-        if (isset($changed_assignee)) {
-            $issueChangeEmailsAssignee = $db->pselect(
-                "SELECT
-                            u.Email AS Email,
-                            u.First_name AS firstname
-                        FROM
-                            users u
-                        WHERE
-                            u.UserID = :assignee
-                            AND u.UserID != :currentUser",
-                [
-                    'assignee'    => $changed_assignee,
-                    'currentUser' => $user->getUserName(),
-                ]
+        if (isset($changed_assignee) && $new_assignee_tag == 'false') {
+            $issueChangeEmailsAssignee = iterator_to_array(
+                $db->pselect(
+                    "SELECT
+                    u.Email AS Email,
+                    u.First_name AS firstname
+                FROM
+                    users u
+                WHERE
+                    u.UserID = :assignee
+                    AND u.UserID != :currentUser",
+                    [
+                        'assignee'    => $changed_assignee,
+                        'currentUser' => $user->getUserName(),
+                    ]
+                )
+            );
+            if (isset($issueChangeEmailsAssignee[0])) {
+                $msg_data['firstname'] = $issueChangeEmailsAssignee[0]['firstname'];
+                \Email::send(
+                    $issueChangeEmailsAssignee[0]['Email'],
+                    'issue_assigned.tpl',
+                    $msg_data
+                );
+            }
+        } else if (isset($changed_assignee) && $new_assignee_tag === 'true') {
+            $issueChangeEmailsAssignee = iterator_to_array(
+                $db->pselect(
+                    "SELECT u.Email as Email, u.First_name as firstname " .
+                    "FROM users u WHERE u.UserID=:assignee
+                AND u.UserID<>:currentUser",
+                    [
+                        'assignee'    => $changed_assignee,
+                        'currentUser' => $user->getUserName(),
+                    ]
+                )
             );
 
             if (isset($issueChangeEmailsAssignee[0])) {
@@ -586,41 +890,38 @@ class Edit extends \NDB_Page implements ETagCalculator
 
                 \Email::send(
                     $issueChangeEmailsAssignee[0]['Email'],
-                    'issue_assigned.tpl',
+                    'issue_assigned_modified.tpl',
                     $msg_data
                 );
             }
-        } else {
-            // so query below doesn't break..
-            $changed_assignee = $user->getUsername();
         }
 
-        $issue_change_emails = $db->pselect(
-            "SELECT
-                        u.Email AS Email,
-                        u.First_name AS firstname
-                    FROM
-                        users u
-                        INNER JOIN issues_watching w ON (w.userID = u.UserID)
-                    WHERE
-                        w.issueID = :issueID
-                        AND w.userID = :uid
-                        AND u.UserID = :assignee",
-            [
-                'issueID'  => $issueID,
-                'uid'      => $user->getUsername(),
-                'assignee' => $changed_assignee,
-            ]
-        );
-
-        $msg_data['url']         = $baseurl .
-            "/issue_tracker/issue/" . $issueID;
-        $msg_data['issueID']     = $issueID;
-        $msg_data['currentUser'] = $user->getUsername();
-
-        foreach ($issue_change_emails as $email) {
-            $msg_data['firstname'] = $email['firstname'];
-            \Email::send($email['Email'], 'issue_change.tpl', $msg_data);
+        foreach ($changed_watcher as $watcher) {
+            $email = $db->pselectRow(
+                "SELECT
+                    u.Email AS Email,
+                    u.First_name AS firstname
+                FROM
+                    users u
+                    INNER JOIN issues_watching w ON (w.userID = u.UserID)
+                WHERE
+                    w.issueID = :issueID
+                    AND u.UserID = :watcher
+                    AND u.UserID != :assignee
+                    AND u.UserID != :currentUser",
+                [
+                    'issueID'     => $issueID,
+                    'watcher'     => $watcher,
+                    'currentUser' => $user->getUserName(),
+                    'assignee'    => $changed_assignee,
+                ]
+            );
+            if (isset($email)
+                && array_key_exists('firstname', $email)
+            ) {
+                $msg_data['firstname'] = $email['firstname'];
+                \Email::send($email['Email'], 'issue_change.tpl', $msg_data);
+            }
         }
     }
 
@@ -669,13 +970,13 @@ class Edit extends \NDB_Page implements ETagCalculator
                     SELECT
                         EXISTS (
                             SELECT
-                                *
+                                *, c.CandID
                             FROM
                                 session s
                             JOIN
                                 candidate c
                             ON
-                                c.CandID = s.CandID
+                                c.ID = s.CandidateID
                             WHERE
                                 s.CenterID = :center_id AND
                                 c.PSCID = :psc_id
@@ -693,20 +994,25 @@ class Edit extends \NDB_Page implements ETagCalculator
                     'PSCID and Center ID do not match a valid session!'
                 );
                 return new \LORIS\Http\Response\JSON\Conflict(
-                    'PSCID and Center ID do not match a valid session!'
+                    dgettext(
+                        'issue_tracker',
+                        'PSCID and Center ID do not match a valid session!'
+                    )
                 );
             }
         }
         // If both are set, return SessionID and CandID
         if (isset($result['PSCID']) && isset($result['visit'])) {
-            $session = $db->pSelect(
-                "SELECT s.ID as sessionID, c.candID as candID FROM candidate c
-                INNER JOIN session s on (c.CandID = s.CandID)
+            $session = iterator_to_array(
+                $db->pselect(
+                    "SELECT s.ID as sessionID, c.CandID as candID FROM candidate c
+                INNER JOIN session s on (c.ID = s.CandidateID)
                 WHERE c.PSCID=:PSCID and s.Visit_label=:visitLabel",
-                [
-                    'PSCID'      => $result['PSCID'],
-                    'visitLabel' => $result['visit'],
-                ]
+                    [
+                        'PSCID'      => $result['PSCID'],
+                        'visitLabel' => $result['visit'],
+                    ]
+                )
             );
 
             if (isset($session[0]['sessionID'])) {
@@ -718,7 +1024,11 @@ class Edit extends \NDB_Page implements ETagCalculator
                     'PSCID and Visit Label do not match a valid candidate session!'
                 );
                 return new \LORIS\Http\Response\JSON\Conflict(
-                    'PSCID and Visit Label do not match a valid candidate session!'
+                    dgettext(
+                        'issue_tracker',
+                        'PSCID and Visit Label do not match a valid candidate'
+                        . ' session!'
+                    )
                 );
             }
             return $result;
@@ -729,12 +1039,12 @@ class Edit extends \NDB_Page implements ETagCalculator
             $query  = "SELECT CandID FROM candidate WHERE PSCID=:PSCID";
             $params = ['PSCID' => $result['PSCID']];
 
-            if (!$user->hasPermission('access_all_profiles')) {
+            if (!$user->hasPermission('issue_tracker_all_issue')) {
                 $params['CenterID'] = implode(',', $user->getCenterIDs());
                 $query .= " AND FIND_IN_SET(RegistrationCenterID,:CenterID)";
             }
 
-            $candidate = $db->pSelectOne($query, $params);
+            $candidate = $db->pselectOne($query, $params);
             if ($candidate) {
                 $result['candID'] = $candidate;
             } else {
@@ -743,7 +1053,10 @@ class Edit extends \NDB_Page implements ETagCalculator
                     'PSCID does not match a valid candidate!'
                 );
                 return new \LORIS\Http\Response\JSON\Conflict(
-                    'PSCID does not match a valid candidate!'
+                    dgettext(
+                        'issue_tracker',
+                        'PSCID does not match a valid candidate!'
+                    )
                 );
             }
 
@@ -757,7 +1070,10 @@ class Edit extends \NDB_Page implements ETagCalculator
                 'Visit Label must be accompanied by a PSCID'
             );
             return new \LORIS\Http\Response\JSON\Conflict(
-                'Visit Label must be accompanied by a PSCID'
+                dgettext(
+                    'issue_tracker',
+                    'Visit Label must be accompanied by a PSCID'
+                )
             );
         }
         return $result;
@@ -789,6 +1105,40 @@ class Edit extends \NDB_Page implements ETagCalculator
     }
 
     /**
+     * Get a formatted string from user information.
+     *
+     * @param string|null $userid a username/userid, or null
+     *
+     * @return string a formatted string "fullname (userid)"
+     */
+    function formatUserInformation(?string $userid)
+    {
+        if ($userid === null) {
+            // same as the real name for AnonymousUser object
+            return "AnonymousUser";
+        }
+
+        // get real name
+        $db       = $this->loris->getdatabaseConnection();
+        $realName = $db->pselectOne(
+            "SELECT Real_name
+            FROM users
+            WHERE userid = :uid
+            ",
+            ["uid" => $userid]
+        );
+
+        // not found => Anonymous
+        if ($realName === null) {
+            // same as the real name for AnonymousUser object
+            return "AnonymousUser";
+        }
+
+        // else full name + username
+        return "{$realName} ({$userid})";
+    }
+
+    /**
      * Puts updated fields into the issues_history table.
      *
      * @param array $values  the new values
@@ -800,6 +1150,10 @@ class Edit extends \NDB_Page implements ETagCalculator
     function updateHistory(array $values, int $issueID, \User $user)
     {
         $db = $this->loris->getDatabaseConnection();
+        $originalAssignee = $db->pselectOne(
+            'SELECT assignee FROM issues where issueID = :issueID',
+            ['issueID' => $issueID]
+        );
         foreach ($values as $key => $value) {
             // centerID is allowed to be NULL
             if (!empty($value) || $key === 'centerID') {
@@ -809,7 +1163,10 @@ class Edit extends \NDB_Page implements ETagCalculator
                     'issueID'      => $issueID,
                     'addedBy'      => $user->getUsername(),
                 ];
-                $db->insert('issues_history', $changedValues);
+                if ($key === 'assignee' && $originalAssignee === $value) {
+                    continue;
+                }
+                $db->unsafeInsert('issues_history', $changedValues);
             }
         }
     }
@@ -817,13 +1174,13 @@ class Edit extends \NDB_Page implements ETagCalculator
     /**
      * Puts updated fields into the issues_comments table.
      *
-     * @param string $comment new issue comment
-     * @param int    $issueID the issue ID
-     * @param \User  $user    the user
+     * @param ?string $comment new issue comment
+     * @param int     $issueID the issue ID
+     * @param \User   $user    the user
      *
      * @return void
      */
-    function updateComments(string $comment, int $issueID, \User $user)
+    function updateComments(?string $comment, int $issueID, \User $user)
     {
         $db = $this->loris->getDatabaseConnection();
         if (isset($comment) && $comment != "null") {
@@ -832,7 +1189,7 @@ class Edit extends \NDB_Page implements ETagCalculator
                 'addedBy'      => $user->getUsername(),
                 'issueID'      => $issueID,
             ];
-            $db->insert('issues_comments', $commentValues);
+            $db->unsafeInsert('issues_comments', $commentValues);
         }
     }
 
@@ -844,9 +1201,16 @@ class Edit extends \NDB_Page implements ETagCalculator
      *
      * @return bool true if user has permission
      */
-    function _hasAccess(\User $user) : bool
+    #[\Override]
+    public function isAccessibleBy(\User $user) : bool
     {
-        return $user->hasPermission('data_entry');
+        return $user->hasAnyPermission(
+            [
+                'issue_tracker_all_issue',
+                'issue_tracker_own_issue',
+                'issue_tracker_site_issue',
+            ]
+        );
     }
 
     /**

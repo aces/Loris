@@ -21,9 +21,9 @@ export type Action =
 /**
  * channelsReducer
  *
- * @param {Channel[]} state - The current state
- * @param {Action} action - The action
- * @returns {Channel[]} - The updated state
+ * @param state - The current state
+ * @param action - The action
+ * @returns - The updated state
  */
 export const channelsReducer = (
   state: Channel[] = [],
@@ -33,49 +33,50 @@ export const channelsReducer = (
     return state;
   }
   switch (action.type) {
-    case SET_CHUNKS: {
-      const i = state.findIndex(
-        (c) => c.index === action.payload.channelIndex
-      );
+  case SET_CHUNKS: {
+    const i = state.findIndex(
+      (c) => c.index === action.payload.channelIndex
+    );
 
-      if (i >= 0) {
-        return R.assocPath(
-          [i, 'traces', action.payload.traceIndex, 'chunks'],
-          action.payload.chunks,
-          state
-        );
-      }
+    if (i >= 0) {
+      return R.assocPath(
+        [i, 'traces', action.payload.traceIndex, 'chunks'],
+        action.payload.chunks,
+        state
+      );
     }
-    case SET_CHANNELS: {
-      return action.payload;
-    }
-    default: {
-      return state;
-    }
+    break;
+  }
+  case SET_CHANNELS: {
+    return action.payload;
+  }
+  default: {
+    return state;
+  }
   }
 };
 
 /**
  * emptyChannels
  *
- * @param {number} channelsCount - The channels count
- * @param {number} tracesCount - The traces count
- * @returns {Function} - A Fn that returns channelsCount empty channels
+ * @param channelsCount - The channels count
+ * @param tracesCount - The traces count
+ * @returns - A Fn that returns channelsCount empty channels
  */
 export const emptyChannels = (channelsCount: number, tracesCount: number) => {
- /**
-  * makeTrace
-  *
-  * @returns {Trace} - An empty trace
-  */
+  /**
+   * makeTrace
+   *
+   * @returns - An empty trace
+   */
   const makeTrace = () => ({chunks: [], type: 'line'});
 
- /**
-  * makeChannel
-  *
-  * @param {number} index - The channel index
-  * @returns {Channel} - An empty channel
-  */
+  /**
+   * makeChannel
+   *
+   * @param index - The channel index
+   * @returns - An empty channel
+   */
   const makeChannel = (index) => ({
     index,
     traces: R.range(0, tracesCount).map(makeTrace),

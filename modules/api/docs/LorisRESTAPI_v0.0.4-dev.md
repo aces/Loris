@@ -189,11 +189,13 @@ Will return a JSON object of the form:
             "FullName" :  "Long Name",
             "Subgroup" : "Subgroup Name",
             "DoubleDataEntryEnabled" : boolean
+            "DoubleDataEntryVisits" : array
         },
         "Instrument2" : {
             "FullName" :  "Long Name",
             "Subgroup" : "Subgroup Name",
             "DoubleDataEntryEnabled" : boolean
+            "DoubleDataEntryVisits" : array
         },
         ...
     }
@@ -295,7 +297,7 @@ of this reference a CandidateObject. A CandidateObject is a JSON object of the f
         "Site"    : Site,
         "EDC"     : "YYYY-MM-DD",
         "DoB"     : "YYYY-MM-DD",
-        "Sex"     : "Male|Female"
+        "Sex"     : "Male|Female|Other"
 }
 ```
 
@@ -326,7 +328,7 @@ The body of the POST request should be a candidate key with a JSON object of the
         "PSCID"   : PSCID,
         "EDC"     : "YYYY-MM-DD",
         "DoB"     : "YYYY-MM-DD",
-        "Sex"     : "Male|Female",
+        "Sex"     : "Male|Female|Other",
         "Site"    : SiteName,
     }
 }
@@ -342,7 +344,7 @@ A response code of 201 Created will be returned on success, 409 Conflict if
 the PSCID already exists, 403 Forbidden when the user is creating a candidate at 
 a site other than the list of sitenames the user is affiliated with, and a 400 
 Bad Request if any data provided is invalid (PSCID format, date format, sex
-something other than Male|Female, invalid project name, invalid sitename, etc). 
+something other than Male|Female|Other, invalid project name, invalid sitename, etc). 
 A successful POST request will return a CandidateObject for the newly created 
 candidate.
 
@@ -410,7 +412,7 @@ The JSON object is of the form:
         "CandID" : CandID,
         "Visit"  : VisitLabel,
         "Site"   : SiteName,
-        "Battery": "NameOfCohort",
+        "Cohort": "NameOfCohort",
         "Project" : ProjectName
     },
     "Stages" : {
@@ -462,9 +464,10 @@ Loris, or Approval has not occurred)
 ### 3.3 Candidate Instruments
 ```
 GET /candidates/$CandID/$VisitLabel/instruments
+POST /candidates/$CandID/$VisitLabel/instruments
 ```
 
-Will return a JSON object of the form:
+GET will return a JSON object of the form:
 
 ```js
 {
@@ -480,7 +483,10 @@ Where the instruments array represents the instruments that were administered fo
 candidate at that visit. InstrumentNames are the short names and the forms for them
 SHOULD all be retrievable through the `project` portion of the API.
 
-PUT / PATCH / POST are not currently supported for candidate instruments.
+POST accepts data of the same format. Any instruments in the Instrument key not currently in the visit test battery will be added to
+the battery.
+
+PUT / PATCH are not currently supported for candidate instruments.
 
 #### 3.3.1 The Candidate Instrument Data
 
@@ -504,7 +510,7 @@ The format returned by a GET request is a JSON document of the form:
         "Candidate" : $CandID,
         "DDE" : boolean
     },
-    "$InstrumentName" : {
+    "Data" : {
         "FieldName1" : "Value1",
         "FieldName2" : "Value2",
         ...
@@ -819,18 +825,19 @@ The JSON object is of the form:
 
 ## 5.0 DICOM Data
 
-Like the imaging data, the DICOM data mostly lives in the `/candidates/$CandID/$Visit` 
-portion of the REST API namespace, but is defined in a separate section of this 
+Like the imaging data, the DICOM data mostly lives in the `/candidates/$CandID/$VisitLabel`
+portion of the REST API namespace, but is defined in a separate section of this
 document for clarity purposes.
 
 ### 5.1 Candidate DICOMs
+
 ```
-GET /candidates/$CandID/$Visit/dicoms
+GET /candidates/$CandID/$VisitLabel/dicoms
 ```
 
-A GET request to `/candidates/$CandID/$Visit/dicoms` will return a JSON object of
-all the raw DICOM data which have been acquired for that visit. It will return an 
-object of the form:
+A GET request to `/candidates/$CandID/$VisitLabel/dicoms` will return a JSON object of
+all the DICOM archives (that is, one DICOM archive per `StudyInstanceUID`) which have been
+acquired for that visit. It will return an object of the form:
 
 ```js
 {
@@ -838,13 +845,12 @@ object of the form:
         "CandID" : $CandID,
         "Visit" : $VisitLabel,
     },
-    "DicomTars" : 
-    [
+    "DicomTars" : [
         {
             "Tarname" : "DCM_yyyy-mm-dd_ImagingUpload-hh-mm-abc123.tar",
             "Patientname" : "DCM123_123456_V1",
-            "SeriesInfo" :
-                [{
+            "SeriesInfo" : [
+                {
                     "SeriesDescription" : "MPRAGE_ipat2",
                     "SeriesNumber" : "2",
                     "EchoTime" : "2.98",
@@ -853,8 +859,8 @@ object of the form:
                     "SliceThickness" : "1",
                     "Modality" : "MR",
                     "SeriesUID" : "1.2.3.4.1107",
-                    },
-                    {
+                },
+                {
                     "SeriesDescription" : "BOLD Resting State",
                     "SeriesNumber" : "5",
                     "EchoTime" : "30",
@@ -863,46 +869,156 @@ object of the form:
                     "SliceThickness" : "3.5",
                     "Modality" : "MR",
                     "SeriesUID" : "3.4.5.6.1507",
-                }]
+                }
+            ]
         },
         {
             "Tarname" : "DCM_yyyy-mm-dd_ImagingUpload-hh-mm-def456.tar",
             "Patientname" : "DCM456_654321_V1",
-            "SeriesInfo" :
-                [{
-                "SeriesDescription" : "MPRAGE_ipat2",
-                "SeriesNumber" : "2",
-                "EchoTime" : "2.98",
-                "RepetitionTime" : "2300",
-                "InversionTime" : "900",
-                "SliceThickness" : "1",
-                "Modality" : "MR",
-                "SeriesUID" : "1.7.8.9.1296",
-                }]
+            "SeriesInfo" : [
+                {
+                  "SeriesDescription" : "MPRAGE_ipat2",
+                  "SeriesNumber" : "2",
+                  "EchoTime" : "2.98",
+                  "RepetitionTime" : "2300",
+                  "InversionTime" : "900",
+                  "SliceThickness" : "1",
+                  "Modality" : "MR",
+                  "SeriesUID" : "1.7.8.9.1296",
+                }
+            ]
         }
-    ]    
+    ]
 }
 ```
 
-The `Modality` header in the SeriesInfo is either `MR` or `PT` for MRI or PET 
+The `Modality` header in the SeriesInfo is either `MR` or `PT` for MRI or PET
 scans, respectively.
 
-### 5.2 Tar Level Data
+### 5.2 Upload candidate DICOMs
+
 ```
-GET /candidates/$CandID/$VisitLabel/dicoms/$Tarname
+POST /candidates/$CandID/$VisitLabel/dicoms
 ```
 
-Returns/Downloads a `tar` file which contains a `.meta` and a `.log` text 
+The body of the POST request should be encoded as a form data and contain a
+field `File` with the imaging file, and `Json`, with the following keys and
+values:
+
+```js
+{
+    "CandID": $CandID,
+    "PSCID": $PSCID,
+    "VisitLabel": $VisitLabel,
+    "IsPhantom": boolean
+}
+```
+
+The JSON can optionally have a boolean `Overwrite` attribute that can be used
+to overwrite an existing file (`false` if not present).
+A successful request will be answered by a `303 See Other` response with its
+`Location` header pointing to the processes list of the new upload.
+(See 5.3 Download DICOM archive)
+
+### 5.3 Download DICOM archive
+
+DICOM studies that have been successfully uploaded and processed can be downloaded with
+the following `GET` request:
+
+```
+GET /candidates/$CandID/$VisitLabel/dicoms/$ArchiveName
+```
+
+Returns/Downloads a `tar` file which contains a `.meta` and a `.log` text
 files, and a `.tar.gz` of the raw DICOM data as acquired during the candidate
-scanning session, and as retrieved from `/candidates/$CandID/$Visit/dicoms`.
+scanning session, and as retrieved from `/candidates/$CandID/$VisitLabel/dicoms`.
 
-Only `GET` is currently supported.
+### 5.4 MRI upload processes
+
+To get a list of the processes and their status for a given DICOM study previously uploaded use the following:
+
+```
+GET /candidates/$CandID/$VisitLabel/dicoms/$TarName/processes
+```
+
+The response contains all `mri_upload` attempts with the specified `$TarName`. And for
+each of them, a list of processes status.
+Response shape:
+
+```js
+{
+  "MriUploads": [
+    {
+      "MriUploadID": 123,
+      "Processes": [
+        {
+          "END_TIME": "YYYY-MM-DD hh:mm:ss",
+          "EXIT_CODE": "0",
+          "ID": "1",
+          "PID": "24971",
+          "PROGRESS": "text"
+          "STATE": "SUCCESS|RUNNING|ERROR"
+        },
+        ...
+      ]
+    },
+    ...
+  ]
+}
+```
+
+** An empty `Processes` array means that there has never been a process launched on
+that MRI upload.
+
+### 5.5 Run MRI upload process
+
+To start an MRI upload process on a previously uploaded DICOM study, a POST request
+containing the `MriUploadID` attribute in the request body should be sent.
+
+```
+POST /candidates/$CandID/$VisitLabel/dicoms/$TarName/processes
+```
+
+The request body must contain:
+
+```js
+{
+  "ProcessType": "mri_upload",
+  "MriUploadID": 123
+}
+```
+
+Expected response: 202 Accepted with `Location` header pointing to the new process.
+
+### 5.6 MRI upload process
+
+To obtain a specific process state, use the following:
+
+```
+GET /candidates/$CandID/$VisitLabel/dicoms/$TarName/processes/$ProcessID
+```
+
+Response shape:
+```js
+{
+  "ProcessState": [
+    {
+      "END_TIME": "YYYY-MM-DD hh:mm:ss",
+      "EXIT_CODE": "0",
+      "ID": "1",
+      "PID": "24971",
+      "PROGRESS": "text",
+      "STATE": "SUCCESS|RUNNING|ERROR"
+    }
+  ]
+}
+```
 
 ## 6.0 Electrophysiology Recording Data
 
-The imaging data mostly lives in the `/candidates/$CandID/$Visit` portion of the 
-REST API namespace, but is defined in a separate section of this document for 
-clarity purposes.  
+The imaging data mostly lives in the `/candidates/$CandID/$Visit` portion of the
+REST API namespace, but is defined in a separate section of this document for
+clarity purposes.
 
 ### 6.1 Candidate Electrophysiology Recordings
 
@@ -947,7 +1063,7 @@ support to insert raw (or derivatives) data into LORIS.
 GET /candidates/$CandID/$VisitLabel/recordings/$Filename/metadata
 ```
 
-This will return a JSON object with all metadata associated with the recording. It 
+This will return a JSON object with all metadata associated with the recording. It
 will return an object of the form:
 
 ```js
@@ -1099,10 +1215,10 @@ recording. It will return an object of the form:
 GET /candidates/$CandID/$VisitLabel/recordings/$Filename/bidsfiles/channels
 ```
 
-Returns raw file with the appropriate MimeType headers for the channels file 
+Returns raw file with the appropriate MimeType headers for the channels file
 retrieved from `/candidates/$CandID/$Visit/recordings/$Filename`.
 
-Only `GET` is currently supported.  
+Only `GET` is currently supported.
 
 #### 6.7.2 Download The BIDS File With Electrodes Information
 
@@ -1110,7 +1226,7 @@ Only `GET` is currently supported.
 GET /candidates/$CandID/$VisitLabel/recordings/$Filename/bidsfiles/electrodes
 ```
 
-Returns raw file with the appropriate MimeType headers for the electrodes file 
+Returns raw file with the appropriate MimeType headers for the electrodes file
 retrieved from `/candidates/$CandID/$Visit/recordings/$Filename`.
 
 Only `GET` is currently supported.
@@ -1121,7 +1237,7 @@ Only `GET` is currently supported.
 GET /candidates/$CandID/$VisitLabel/recordings/$Filename/bidsfiles/events
 ```
 
-Returns raw file with the appropriate MimeType headers for the task events file 
+Returns raw file with the appropriate MimeType headers for the task events file
 retrieved from `/candidates/$CandID/$Visit/recordings/$Filename`.
 
 Only `GET` is currently supported.
@@ -1136,3 +1252,33 @@ Returns raw file with the appropriate MimeType headers for the archival file
 with all BIDS files retrieved from `/candidates/$CandID/$Visit/recordings/$Filename`.
 
 Only `GET` is currently supported.
+
+
+## 7.0 Sites API
+
+The Sites API list available sites for the requesting user.
+
+```
+GET /sites
+```
+
+Will return a list of sites in this Loris instance. There is no corresponding PUT or PATCH
+request. The JSON returned is of the form:
+
+```js
+{
+  "Sites" : [
+    {
+      "Name": "string",
+      "Alias": "string",
+      "MRI alias": "string"
+    },
+    ...
+  ]
+}
+```
+
+`Alias` and `MRI alias` are short strings that are used as "tags" to identify a site or a group of sites. Those aliases are often used for display or file naming purposes. (e.g: PSCID generation `MTL00001`). The `MRI alias` field is typically populated only for sites which collect imaging data.
+
+* Note that only the `Name` property is unique across all sites.
+

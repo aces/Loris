@@ -1,4 +1,5 @@
-<?php
+<?php declare(strict_types=1);
+
 /**
  * This implements the portion of Loris which is user-facing for the survey
  * module. Survey participants should have received an email with a URL
@@ -6,7 +7,7 @@
  * loading the correct instrument, displaying it to them in a user-friendly
  * manner and saving the data to the database.
  *
- * PHP Version 5
+ * PHP Version 8
  *
  * @category Survey
  * @package  Loris
@@ -86,7 +87,10 @@ class DirectDataEntryMainPage
         $this->loris     = new \LORIS\LorisInstance(
             $DB,
             $config,
-            []
+            [
+                __DIR__ . "/../project/modules",
+                __DIR__ . "/../modules/",
+            ]
         );
         $this->TestName  = $DB->pselectOne(
             "SELECT Test_name FROM participant_accounts
@@ -107,11 +111,6 @@ class DirectDataEntryMainPage
             $this->loris,
             $this->TestName,
         );
-
-        $user = \User::singleton();
-        if ($instrumentObj->_hasAccess($user) !== true) {
-            throw new \Exception("Permission denied", 403);
-        }
 
         $subtests       = $instrumentObj->getSubtestList();
         $this->NumPages = count($subtests) + 1;
@@ -141,8 +140,6 @@ class DirectDataEntryMainPage
             'study_title' => $config->getSetting('title'),
         ];
     }
-
-
 
     /**
      * Get the page which follows this page
@@ -241,7 +238,7 @@ class DirectDataEntryMainPage
 
         $this->tpl_data['workspace'] = $e->getMessage();
         $this->tpl_data['complete']  = false;
-        $smarty = new Smarty_neurodb;
+        $smarty = new Smarty_NeuroDB;
         $smarty->assign($this->tpl_data);
         $smarty->display('directentry.tpl');
 
@@ -377,7 +374,7 @@ class DirectDataEntryMainPage
             $this->updateStatus('In Progress');
             $this->tpl_data['workspace'] = $workspace;
         }
-        $smarty = new Smarty_neurodb;
+        $smarty = new Smarty_NeuroDB;
         $smarty->assign($this->tpl_data);
         $smarty->display('directentry.tpl');
     }

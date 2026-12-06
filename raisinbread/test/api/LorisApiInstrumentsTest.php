@@ -15,6 +15,7 @@ require_once __DIR__ . "/LorisApiAuthenticatedTest.php";
  * @author     Simon Pelletier <simon.pelletier@mcin.ca>
  * @license    http://www.gnu.org/licenses/gpl-3.0.txt GPLv3
  * @link       https://www.github.com/aces/Loris/
+ * @group      api-v0.0.4-dev
  */
 class LorisApiInstrumentsTest extends LorisApiAuthenticatedTest
 {
@@ -67,6 +68,98 @@ class LorisApiInstrumentsTest extends LorisApiAuthenticatedTest
     }
 
     /**
+     * Tests the HTTP POST request for the
+     * endpoint /candidates/{candid}/{visit}/instruments
+     *
+     * @return void
+     */
+    public function testPostCandidatesCandidVisitInstruments(): void
+    {
+        // Remove all instruments from this CandID.
+        $SessionID = $this->DB->pselectOne(
+            "SELECT s.ID
+            FROM session s
+            JOIN candidate c ON c.ID=s.CandidateID
+            WHERE Visit_label=:VL AND CandID=:Candidate",
+            [
+                'VL' => $this->visitTest,
+                'Candidate' => $this->candidTest
+            ]
+        );
+        $this->DB->delete("flag", ['SessionID' => $SessionID]);
+
+        // Insert one
+        $json_data = [
+            'Meta' => [
+                'CandID' => $this->candidTest,
+                'Visit' => $this->visitTest,
+            ],
+            "Instruments" => [ 'bmi' ],
+        ];
+        $response = $this->client->request(
+            'POST',
+            "candidates/$this->candidTest/$this->visitTest/instruments",
+            [
+                'http_errors' => false,
+                'headers'     => $this->headers,
+                'json'    => $json_data,
+            ]
+        );
+        $this->assertEquals(200, $response->getStatusCode());
+        // Verify the endpoint has a body
+        $body = $response->getBody();
+        $this->assertNotEmpty($body);
+
+        $instrArray = json_decode(
+            (string) utf8_encode(
+                $response->getBody()->getContents()
+            ),
+            true
+        );
+
+        $this->assertSame(gettype($instrArray), 'array');
+
+        $this->assertArrayHasKey(
+            'CandID',
+            $instrArray['Meta']
+        );
+        $this->assertArrayHasKey(
+            'Visit',
+            $instrArray['Meta']
+        );
+        $this->assertArrayHasKey(
+            '0',
+            $instrArray['Instruments']
+        );
+        $this->assertEquals($instrArray['Instruments'], ['bmi']);
+
+        // Insert another and make sure they are both there now.
+        $json_data = [
+            'Meta' => [
+                'CandID' => $this->candidTest,
+                'Visit' => $this->visitTest,
+            ],
+            "Instruments" => [ 'testtest' ],
+        ];
+        $response = $this->client->request(
+            'POST',
+            "candidates/$this->candidTest/$this->visitTest/instruments",
+            [
+                'http_errors' => false,
+                'headers'     => $this->headers,
+                'json'    => $json_data,
+            ]
+        );
+        $instrArray = json_decode(
+            (string) utf8_encode(
+                $response->getBody()->getContents()
+            ),
+            true
+        );
+        $this->assertEquals(200, $response->getStatusCode());
+        $this->assertEquals($instrArray['Instruments'], ['bmi', 'testtest']);
+    }
+    /**
      * Tests the HTTP GET request for the
      * endpoint /candidates/{candid}/{visit}/instruments{instruments}
      *
@@ -87,13 +180,36 @@ class LorisApiInstrumentsTest extends LorisApiAuthenticatedTest
         $body = $response->getBody();
         $this->assertNotEmpty($body);
 
+        $bodystr = $response->getBody()->getContents();
+        $this->assertNotEmpty($bodystr);
         $InstrumentsArray = json_decode(
-            (string) utf8_encode(
-                $response->getBody()->getContents()
-            ),
+            (string) utf8_encode($bodystr),
             true
         );
+        $this->assertArrayHasKey(
+            'Candidate',
+            $InstrumentsArray['Meta']
+        );
+        $this->assertArrayHasKey(
+            'Visit',
+            $InstrumentsArray['Meta']
+        );
+        $this->assertArrayHasKey(
+            'Instrument',
+            $InstrumentsArray['Meta']
+        );
+        $this->assertArrayHasKey(
+            'DDE',
+            $InstrumentsArray['Meta']
+        );
 
+        $this->assertSame($InstrumentsArray['Meta']['DDE'], false);
+        $this->assertSame($InstrumentsArray['Meta']['Candidate'], $this->candidTest);
+        $this->assertSame($InstrumentsArray['Meta']['Visit'], $this->visitTest);
+        $this->assertSame($InstrumentsArray['Meta']['Instrument'], $this->instrumentTest);
+
+        $this->assertArrayHasKey('Data', $InstrumentsArray);
+        $this->assertNotEmpty($InstrumentsArray['Data']);
     }
 
     /**
@@ -105,8 +221,10 @@ class LorisApiInstrumentsTest extends LorisApiAuthenticatedTest
     public function testPatchCandidatesCandidVisitInstrumentsInstrument(): void
     {
         $json = [
-            $this->instrumentTest => [
-                'UserID' => "2"
+            'Data' => [
+                'consent' => "yes",
+                'testText' => 'test text',
+                'testCheckbox' => 'true'
             ]
         ];
         $response = $this->client->request(
@@ -119,8 +237,9 @@ class LorisApiInstrumentsTest extends LorisApiAuthenticatedTest
         );
         $this->assertEquals(204, $response->getStatusCode());
         // Verify the endpoint has a body
-        $body = $response->getBody();
-        $this->assertNotEmpty($body);
+        $body = $response->getBody()->getContents();
+        //print "body: $body";
+        $this->assertEmpty($body);
     }
 
     /**
@@ -132,8 +251,10 @@ class LorisApiInstrumentsTest extends LorisApiAuthenticatedTest
     public function testPutCandidatesCandidVisitInstrumentsInstrument(): void
     {
         $json = [
-            $this->instrumentTest => [
-                'UserID' => "2"
+            'Data' => [
+                'consent' => "yes",
+                'testText' => 'test text',
+                'testCheckbox' => 'true'
             ]
         ];
         $response   = $this->client->request(
@@ -198,7 +319,7 @@ class LorisApiInstrumentsTest extends LorisApiAuthenticatedTest
             'Flags' => [
                 'Data_entry'     => 'Complete',
                 'Administration' => 'All',
-                'Validity'       => 'Invalid' 
+                'Validity'       => 'Invalid'
             ]
         ];
         $response   = $this->client->request(
@@ -273,7 +394,7 @@ class LorisApiInstrumentsTest extends LorisApiAuthenticatedTest
             'Flags' => [
                 'Data_entry'     => 'Complete',
                 'Administration' => 'Partial',
-                'Validity'       => 'Questionable' 
+                'Validity'       => 'Questionable'
             ]
         ];
         $response   = $this->client->request(
@@ -355,8 +476,8 @@ class LorisApiInstrumentsTest extends LorisApiAuthenticatedTest
                 'DDE'        => true,
                 'Instrument' => $this->instrumentTest
             ],
-            $this->instrumentTest => [
-                'UserID' => "2"
+            'Data' => [
+                'consent' => "yes"
             ]
         ];
         $response   = $this->client->request(
@@ -372,40 +493,6 @@ class LorisApiInstrumentsTest extends LorisApiAuthenticatedTest
         $body = $response->getBody();
         $this->assertNotEmpty($body);
     }
-
-    /**
-     * Tests the HTTP PUT request for the
-     * endpoint /candidates/{candid}/{visit}/instruments/{instrument}
-     *
-     * @return void
-     */
-    public function testPutCandidatesCandidVisitInstrumentsInstrumentDde(): void
-    {
-        $json       = [
-            'Meta'      => [
-                'CandID'     => $this->candidTest,
-                'Visit'      => $this->visitTest,
-                'DDE'        => true,
-                'Instrument' => $this->instrumentTest
-            ],
-            $this->instrumentTest => [
-                'UserID' => "2"
-            ]
-        ];
-        $response   = $this->client->request(
-            'PUT',
-            "candidates/$this->candidTest/$this->visitTest/instruments/$this->instrumentTest/dde",
-            [
-                'headers' => $this->headers,
-                'json'    => $json
-            ]
-        );
-        $this->assertEquals(204, $response->getStatusCode());
-        // Verify the endpoint has a body
-        $body = $response->getBody();
-        $this->assertNotEmpty($body);
-    }
-
 
     /**
      * Tests the HTTP GET request for the
@@ -455,7 +542,7 @@ class LorisApiInstrumentsTest extends LorisApiAuthenticatedTest
             'Flags' => [
                 'Data_entry'     => 'Complete',
                 'Administration' => 'All',
-                'Validity'       => 'Valid' 
+                'Validity'       => 'Valid'
             ]
         ];
         $response   = $this->client->request(
@@ -510,7 +597,7 @@ class LorisApiInstrumentsTest extends LorisApiAuthenticatedTest
             'Flags' => [
                 'Data_entry'     => 'Complete',
                 'Administration' => 'All',
-                'Validity'       => 'Valid' 
+                'Validity'       => 'Valid'
             ]
         ];
         $response   = $this->client->request(

@@ -13,19 +13,21 @@ $(window).resize(function(){
 });
 
 $(document).ready(function () {
+
+    $('#email_survey').attr('disabled','disabled');
     // Handles cases where there was an error on the page and we're resubmitting
     var email2 = $("input[name=Email2]").val();
     var email  = $("input[name=Email]").val();
-    if (email.length > 0 && email2.length > 0 && email == email2)
-    {
-            $('#email_survey').removeAttr('disabled');
-    } else {
-            $('#email_survey').attr('disabled','disabled');
+    if (email && email2) {
+      if (email.length > 0 && email2.length > 0 && email == email2)
+      {
+              $('#email_survey').removeAttr('disabled');
+      }
     }
     // Reset Test_name so that the template can be loaded by ajax below
     $("select[name=Test_name]").val("");
 
-    $('#Email2').change (function() {
+    $('#Email, #Email2').change (function() {
             var email2 = $("input[name=Email2]").val();
             var email  = $("input[name=Email]").val();
             if (email.length > 0 && email2.length > 0 )
@@ -37,7 +39,12 @@ $(document).ready(function () {
                 $('#create_survey').removeAttr('disabled');
                 $('#email_survey').attr('disabled','disabled');
             }
-
+            if (email.length > 0 && email2.length > 0 && email !== email2)
+            {
+                $("#email-error")
+                    .show()
+                    .html($("#email-error").data("email-mismatch"));
+            }
             } );
     $("#emailData").click(function(){
         $("<input>").attr({
@@ -55,26 +62,27 @@ $(document).ready(function () {
         }).appendTo("#participant_accounts_form");
         $("#participant_accounts_form").submit();
     });
-    $("input[type=submit]").click(function (e) {
+    $("input[type=submit], button[type=submit]").click(function (e) {
         if(e.currentTarget.classList.contains('email')) {
             $.get(loris.BaseURL + "/survey_accounts/ajax/ValidateEmailSubmitInput.php", {
                 dccid: $("input[name=CandID]").val(),
                 pscid: $("input[name=PSCID]").val(),
                 VL: $("select[name=VL]").val(),
                 TN: $("select[name=Test_name]").val(),
-                Email: $("input[name=Email").val(),
+                Email: $("input[name=Email]").val(),
                 Email2: $("input[name=Email2]").val()
             },
             function(result) {
-                if (result) {
+                if (result && result.error_msg) {
                     // if an error was already thrown,
                     // hide it to avoid stacking error messages
                     $(".error").hide();
-                    result = JSON.parse(result);
                     $("#email-error").show();
                     $("#email-error").html(result.error_msg);
                 }
                 else {
+                    // Reset Error messages when all good
+                    $("#email-error").html('');
                     $("#emailModal").modal();
                 }
             }
@@ -93,7 +101,7 @@ $(document).ready(function () {
             $("#emailContent").val(content);
         }
         );
-        
+
 
     });
 });

@@ -1,10 +1,11 @@
-<?php
+<?php declare(strict_types=1);
+
 /**
  * Candidate parameters form handler
  *
  * Handles form update actions received from a front-end ajax call
  *
- * PHP Version 7
+ * PHP Version 8
  *
  * @category Loris
  * @package  Media
@@ -14,16 +15,29 @@
  */
 use \LORIS\StudyEntities\Candidate\CandID;
 
-$user = \User::singleton();
-if (!$user->hasPermission('candidate_parameter_edit')) {
-    header("HTTP/1.1 403 Forbidden");
-    exit;
-}
-
 $tab = $_POST['tab'] ?? '';
 if ($tab === '') {
     header("HTTP/1.1 400 Bad Request");
-    exit;
+    exit(0);
+}
+
+$user = \User::singleton();
+if (($tab == 'candidateDOB')
+    && (!$user->hasPermission('candidate_dob_edit'))
+) {
+    header("HTTP/1.1 403 Forbidden");
+    exit(0);
+} elseif (($tab == 'candidateDOD')
+    && (!$user->hasPermission('candidate_dod_edit'))
+) {
+    header("HTTP/1.1 403 Forbidden");
+    exit(0);
+} elseif (($tab != 'candidateDOB')
+    && ($tab != 'candidateDOD')
+    && !$user->hasPermission('candidate_parameter_edit')
+) {
+    header("HTTP/1.1 403 Forbidden");
+    exit(0);
 }
 
 $db = \NDB_Factory::singleton()->database();
@@ -53,7 +67,6 @@ case 'consentStatus':
     editConsentStatusFields($db);
     break;
 
-
 case 'candidateDOB':
     editCandidateDOB($db);
     break;
@@ -64,7 +77,36 @@ case 'candidateDOD':
 
 default:
     header("HTTP/1.1 404 Not Found");
-    exit;
+    exit(0);
+}
+
+/**
+ * Ensures the targeted candidate can be accessed by the current user before
+ * performing any write operation.
+ *
+ * @param \User $user current user
+ *
+ * @return void
+ */
+function validateCandidateWriteAccess(\User $user): void
+{
+    $candIDParam = $_POST['candID'] ?? null;
+    if ($candIDParam === null || $candIDParam === 'null') {
+        header("HTTP/1.1 400 Bad Request");
+        exit(0);
+    }
+
+    try {
+        $candidate = \Candidate::singleton(new CandID((string) $candIDParam));
+    } catch (\Throwable $e) {
+        header("HTTP/1.1 400 Bad Request");
+        exit(0);
+    }
+
+    if (!$candidate->isAccessibleBy($user)) {
+        header("HTTP/1.1 403 Forbidden");
+        exit(0);
+    }
 }
 
 /**
@@ -78,6 +120,7 @@ default:
  */
 function editCandInfoFields(\Database $db)
 {
+    validateCandidateWriteAccess(\User::singleton());
 
     $candID = $_POST['candID'];
 
@@ -104,7 +147,10 @@ function editCandInfoFields(\Database $db)
     ];
 
     $db->update('candidate', $updateValues, ['CandID' => $candID]);
-
+    $candidateID = $db->pselectOne(
+        "SELECT ID FROM candidate WHERE CandID=:candID",
+        ['candID' => $candID]
+    );
     foreach (array_keys($_POST ?? []) as $field) {
         if (!empty($_POST[$field])) {
             if (substr($field, 0, 4) === 'PTID') {
@@ -112,17 +158,17 @@ function editCandInfoFields(\Database $db)
 
                 $updateValues = [
                     'ParameterTypeID' => $ptid,
-                    'CandID'          => $candID,
+                    'CandidateID'     => $candidateID,
                     'Value'           => $_POST[$field],
                     'InsertTime'      => time(),
                 ];
 
                 $result = $db->pselectOne(
-                    'SELECT * from parameter_candidate 
-                    WHERE CandID=:cid 
+                    'SELECT * FROM parameter_candidate
+                    WHERE CandidateID=:cid
                     AND ParameterTypeID=:ptid',
                     [
-                        'cid'  => $candID,
+                        'cid'  => $candidateID,
                         'ptid' => $ptid,
                     ]
                 );
@@ -134,7 +180,7 @@ function editCandInfoFields(\Database $db)
                         'parameter_candidate',
                         $updateValues,
                         [
-                            'CandID'          => $candID,
+                            'CandidateID'     => $candidateID,
                             'ParameterTypeID' => $ptid,
                         ]
                     );
@@ -155,6 +201,8 @@ function editCandInfoFields(\Database $db)
  */
 function editProbandInfoFields(\Database $db)
 {
+    validateCandidateWriteAccess(\User::singleton());
+
     //Sanitizing the post data
     $sanitize = array_map('htmlentities', $_POST);
     $candID   = $sanitize['candID'];
@@ -169,6 +217,10 @@ function editProbandInfoFields(\Database $db)
     ];
 
     $db->update('candidate', $updateValues, ['CandID' => $candID]);
+    $candidateID = $db->pselectOne(
+        "SELECT ID FROM candidate WHERE CandID=:candID",
+        ['candID' => $candID]
+    );
     foreach (array_keys($sanitize) as $field) {
         if (!empty($sanitize[$field])) {
             if (substr($field, 0, 4) === 'PTID') {
@@ -176,17 +228,17 @@ function editProbandInfoFields(\Database $db)
 
                 $updateValues = [
                     'ParameterTypeID' => $ptid,
-                    'CandID'          => $candID,
+                    'CandidateID'     => $candidateID,
                     'Value'           => $_POST[$field],
                     'InsertTime'      => time(),
                 ];
 
                 $result = $db->pselectOne(
-                    'SELECT CandID from parameter_candidate 
-                    WHERE CandID=:cid 
+                    'SELECT CandidateID from parameter_candidate
+                    WHERE CandidateID=:cid
                     AND ParameterTypeID=:ptid',
                     [
-                        'cid'  => $candID,
+                        'cid'  => $candidateID,
                         'ptid' => $ptid,
                     ]
                 );
@@ -198,7 +250,7 @@ function editProbandInfoFields(\Database $db)
                         'parameter_candidate',
                         $updateValues,
                         [
-                            'CandID'          => $candID,
+                            'CandidateID'     => $candidateID,
                             'ParameterTypeID' => $ptid,
                         ]
                     );
@@ -220,6 +272,8 @@ function editProbandInfoFields(\Database $db)
  */
 function editFamilyInfoFields(\Database $db)
 {
+    validateCandidateWriteAccess(\User::singleton());
+
     $candID = $_POST['candID'];
 
     // Process posted data
@@ -229,15 +283,20 @@ function editFamilyInfoFields(\Database $db)
         $_POST['Relationship_type'] : null;
 
     $familyID = $db->pselectOne(
-        "SELECT FamilyID from family WHERE CandID=:candid",
+        "SELECT FamilyID from family f
+                JOIN candidate c ON c.ID=f.CandidateID
+                WHERE c.CandID=:candid",
         ['candid' => $candID]
     );
 
     // Add new candidate
     if ($siblingCandID != null) {
-
-        $updateValues = [
-            'CandID'            => $siblingCandID,
+        $siblingCandidateID = $db->pselectOne(
+            "SELECT ID FROM candidate WHERE CandID=:candID",
+            ['candID' => $siblingCandID]
+        );
+        $updateValues       = [
+            'CandidateID'       => $siblingCandidateID,
             'Relationship_type' => $relationship,
             'FamilyID'          => $familyID,
         ];
@@ -245,9 +304,10 @@ function editFamilyInfoFields(\Database $db)
         if ($familyID != null) {
 
             $siblingID = $db->pselectOne(
-                "SELECT ID from family WHERE CandID=:candid and FamilyID=:familyid",
+                "SELECT ID FROM family
+                    WHERE CandidateID=:candid and FamilyID=:familyid",
                 [
-                    'candid'   => $siblingCandID,
+                    'candid'   => $siblingCandidateID,
                     'familyid' => $familyID,
                 ]
             );
@@ -267,7 +327,12 @@ function editFamilyInfoFields(\Database $db)
             $updateValues['FamilyID'] = $newFamilyID;
             $db->insert('family', $updateValues);
 
-            $updateValues['CandID'] = $candID;
+            $candidateID = $db->pselectOne(
+                "SELECT ID FROM candidate WHERE CandID=:candID",
+                ['candID' => $candID]
+            );
+
+            $updateValues['CandidateID'] = $candidateID;
             $db->insert('family', $updateValues);
         }
     }
@@ -282,17 +347,20 @@ function editFamilyInfoFields(\Database $db)
         $_POST[$relationshipType] : null;
 
     if ($siblingCandID != null ) {
-
-        $siblingID = $db->pselectOne(
-            "SELECT ID from family WHERE CandID=:candid and FamilyID=:familyid",
+        $siblingCandidateID = $db->pselectOne(
+            "SELECT ID FROM candidate WHERE CandID=:candID",
+            ['candID' => $siblingCandID]
+        );
+        $siblingID          = $db->pselectOne(
+            "SELECT ID from family WHERE CandidateID=:candid and FamilyID=:familyid",
             [
-                'candid'   => $siblingCandID,
+                'candid'   => $siblingCandidateID,
                 'familyid' => $familyID,
             ]
         );
 
         $updateValues = [
-            'CandID'            => $siblingCandID,
+            'CandidateID'       => $siblingCandidateID,
             'Relationship_type' => $relationship,
             'FamilyID'          => $familyID,
         ];
@@ -312,19 +380,31 @@ function editFamilyInfoFields(\Database $db)
  */
 function deleteFamilyMember(\Database $db)
 {
+    validateCandidateWriteAccess(\User::singleton());
+
     $candID         = $_POST['candID'];
     $familyMemberID = $_POST['familyDCCID'];
 
+    // TODO: What is this?
+
     $familyID = $db->pselectOne(
-        'SELECT FamilyID 
-        FROM family 
-        WHERE CandID=:cid',
+        'SELECT FamilyID
+        FROM family f
+        JOIN candidate c ON c.ID=f.CandidateID
+        WHERE c.CandID=:cid',
         ['cid' => $candID]
     );
 
+    $familyMemberCandidateID = $db->pselectOne(
+        'SELECT ID
+        FROM candidate
+        WHERE CandID=:cid',
+        ['cid' => $familyMemberID]
+    );
+
     $where = [
-        'FamilyID' => $familyID,
-        'CandID'   => $familyMemberID,
+        'FamilyID'    => $familyID,
+        'CandidateID' => $familyMemberCandidateID,
     ];
 
     $db->delete('family', $where);
@@ -342,6 +422,8 @@ function deleteFamilyMember(\Database $db)
  */
 function editParticipantStatusFields(\Database $db)
 {
+    validateCandidateWriteAccess(\User::singleton());
+
     $candID = $_POST['candID'];
 
     // Process posted data
@@ -358,17 +440,22 @@ function editParticipantStatusFields(\Database $db)
         $id          = $currentUser->getUsername();
     }
 
+    $candidateID = $db->pselectOne(
+        "SELECT ID FROM candidate WHERE CandID=:candID",
+        ['candID' => $candID]
+    );
+
     $updateValues = [
         'participant_status'     => $status,
         'participant_suboptions' => $suboption,
         'reason_specify'         => $reason,
-        'CandID'                 => $candID,
+        'CandidateID'            => $candidateID,
         'entry_staff'            => $id,
     ];
 
     $exists = $db->pselectOne(
-        "SELECT * from participant_status WHERE CandID=:candid",
-        ['candid' => $candID]
+        "SELECT * from participant_status WHERE CandidateID=:candid",
+        ['candid' => $candidateID]
     );
 
     if ($exists === null || empty($exists)) {
@@ -377,7 +464,7 @@ function editParticipantStatusFields(\Database $db)
         $db->update(
             'participant_status',
             $updateValues,
-            ['CandID' => $candID]
+            ['CandidateID' => $candidateID]
         );
     }
 
@@ -395,6 +482,8 @@ function editParticipantStatusFields(\Database $db)
  */
 function editConsentStatusFields(\Database $db)
 {
+    validateCandidateWriteAccess(\User::singleton());
+
     // Get CandID
     $candIDParam = $_POST['candID'];
     if (!isset($candIDParam) || $candIDParam === 'null') {
@@ -431,7 +520,7 @@ function editConsentStatusFields(\Database $db)
                           $_POST[$consentName . '_withdrawal'] : null;
 
         $updateStatus  = [
-            'CandidateID'   => $candID,
+            'CandidateID'   => $candidate->candidateInfo['ID'],
             'ConsentID'     => $consentID,
             'Status'        => $status,
             'DateGiven'     => $date,
@@ -450,6 +539,7 @@ function editConsentStatusFields(\Database $db)
         // Validate data
         $recordExists  = array_key_exists($consentID, $candidateConsent);
         $oldStatus     = $candidateConsent[$consentID]['Status'] ?? null;
+        $oldDate       = $candidateConsent[$consentID]['DateGiven'] ?? null;
         $oldWithdrawal = $candidateConsent[$consentID]['DateWithdrawn'] ?? null;
         $validated     = false;
 
@@ -488,11 +578,28 @@ function editConsentStatusFields(\Database $db)
                 ) { // Withdrawing from 'yes' status required consent date
                     // and withdrawal date
                     $validated = true;
+                } else if ($oldStatus === 'not_applicable' && !empty($date)
+                    && empty($withdrawal)
+                ) { // Add N/A option
+                    $validated = true;
                 } else {
                     http_response_code(400);
                     echo('Data failed validation. Resolve errors and try again.');
                     return;
                 }
+            }
+            break;
+        case 'not_applicable':
+            // If status is N/A, date is not required.
+            if (empty($date) && empty($withdrawal)
+                && ($oldStatus !== 'yes' || $oldStatus !== 'no')
+            ) {
+                $validated = true;
+            } else {
+                http_response_code(400);
+                echo('Answering not applicable to a consent type
+                      does not require a date of consent.');
+                return;
             }
             break;
         default:
@@ -505,7 +612,14 @@ function editConsentStatusFields(\Database $db)
                 echo('A status is missing for at least one consent type.
                       Please select a valid status for all consent types.');
                 return;
+            } elseif (!empty($oldStatus)
+                || !empty($oldDate)
+                || !empty($oldWithdrawal)
+            ) {
+                // Only update empty fields if they were not already empty
+                $validated = true;
             }
+
             break;
         }
 
@@ -516,7 +630,7 @@ function editConsentStatusFields(\Database $db)
                     'candidate_consent_rel',
                     $updateStatus,
                     [
-                        'CandidateID' => $candID,
+                        'CandidateID' => $candidate->candidateInfo['ID'],
                         'ConsentID'   => $consentID,
                     ]
                 );
@@ -539,6 +653,8 @@ function editConsentStatusFields(\Database $db)
  */
 function editCandidateDOB(\Database $db): void
 {
+    validateCandidateWriteAccess(\User::singleton());
+
     $candID       = new CandID($_POST['candID']);
     $dob          = $_POST['dob'];
     $strippedDate = null;
@@ -551,7 +667,7 @@ function editCandidateDOB(\Database $db): void
         $db->update(
             'candidate',
             ['DoB' => $strippedDate ?? $dob],
-            ['CandID' => $candID->__toString()]
+            ['ID' => $candID->__toString()]
         );
     }
 }
@@ -567,15 +683,23 @@ function editCandidateDOB(\Database $db): void
  */
 function editCandidateDOD(\Database $db): void
 {
+    validateCandidateWriteAccess(\User::singleton());
+
     $candID       = new CandID($_POST['candID']);
-    $dod          = new DateTime($_POST['dod']);
+    $dod          = array_key_exists('dod', $_POST) ?
+        new DateTime($_POST['dod']) : null;
+    $precision    = $_POST['dod_precision'];
     $strippedDate = null;
     $dodString    = null;
 
-    if (!$dod) {
+    if (!$dod && $precision !== 'unknown') {
         throw new \LorisException('Date not valid.');
     }
+    if (!$precision) {
+        throw new \LorisException('Date of Death precision must be specified.');
+    }
 
+    $updateData = [];
     if (!empty($dod)) {
         $config    = \NDB_Config::singleton();
         $dodFormat = $config->getSetting('dodFormat');
@@ -584,9 +708,16 @@ function editCandidateDOD(\Database $db): void
         } else {
             $dodString = $dod->format('Y-m-d');
         }
+        $updateData['DoD'] = $strippedDate ?? $dodString;
+    } else {
+        $updateData['DoD'] = null;
+    }
+
+    if ($precision) {
+        $updateData['DoD_precision'] = $precision;
         $db->update(
             'candidate',
-            ['DoD' => $strippedDate ?? $dodString],
+            $updateData,
             ['CandID' => $candID->__toString()]
         );
     }

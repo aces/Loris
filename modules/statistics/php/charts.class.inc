@@ -1,8 +1,9 @@
 <?php declare(strict_types=1);
+
 /**
  * The module to display study statistics
  *
- * PHP Version 7
+ * PHP Version 8
  *
  * @category Loris
  * @package  Main
@@ -19,7 +20,7 @@ use \Psr\Http\Server\RequestHandlerInterface;
 /**
  * The module to display study statistics
  *
- * PHP Version 7
+ * PHP Version 8
  *
  * @category Loris
  * @package  Main
@@ -30,6 +31,7 @@ use \Psr\Http\Server\RequestHandlerInterface;
 class Charts extends \NDB_Page
 {
     public $skipTemplate = true;
+
     /**
      * Checking user's permission
      *
@@ -37,7 +39,8 @@ class Charts extends \NDB_Page
      *
      * @return bool
      */
-    function _hasAccess(\User $user) : bool
+    #[\Override]
+    function isAccessibleBy(\User $user) : bool
     {
         return $user->hasPermission('data_entry');
     }
@@ -79,20 +82,33 @@ class Charts extends \NDB_Page
         // Strip any prefix of '/' to ensure that we don't have an empty string
         // when splitting the path, then there should be exactly 2 parts left,
         // "charts", and the endpoint requested.
-        $url       = ltrim($request->getURI()->getPath(), '/');
+        $url = ltrim(
+            $request->getAttribute("unhandledURI")->getPath(),
+            '/'
+        );
+
         $pathparts = explode('/', $url);
         if (count($pathparts) != 2) {
             return new \LORIS\Http\Response\JSON\NotFound();
         }
+
         switch ($pathparts[1]) {
         case 'siterecruitment_pie':
-            return $this->_handleSitePieData();
+            return $this->_handleSitePieData($request);
+        case 'agerecruitment_pie':
+            return $this->_handleAgePieData($request);
+        case 'ethnicity_pie':
+            return $this->_handleEthnicityPieData($request);
         case 'siterecruitment_bysex':
-            return $this->_handleSiteSexBreakdown();
+            return $this->_handleSiteSexBreakdown($request);
         case 'scans_bymonth':
-            return $this->_handleScansByMonth();
-        case 'siterecruitment_line':
-            return $this->_handleSiteLineData();
+            return $this->_handleScansByMonth($request);
+        case 'siterecruitment_bymonth':
+            return $this->_handleSiteLineData($request);
+        case 'agedistribution_line':
+            return $this->_handleAgeDistributionByProject($request);
+        case 'size_byproject':
+            return $this->_handleProjectSizeBreakdown();
         default:
             return new \LORIS\Http\Response\JSON\NotFound();
         }
@@ -101,30 +117,42 @@ class Charts extends \NDB_Page
     /**
      * Handle an incoming request for pie data.
      *
+     * @param ServerRequestInterface $request The incoming PSR7 request
+     *
      * @return ResponseInterface
      */
-    private function _handleSitePieData()
+    private function _handleSitePieData(ServerRequestInterface $request)
     {
         $DB = \NDB_Factory::singleton()->database();
 
+        $conditions = $this->_buildQueryConditions($request);
+
         $recruitmentBySiteData = [];
+
         $user          = \NDB_Factory::singleton()->user();
         $list_of_sites = $user->getStudySites();
 
-        foreach ($list_of_sites as $siteID => $siteName) {
-            $totalRecruitment = $DB->pselectOne(
-                "SELECT COUNT(c.CandID)
+        $data = $DB->pselectColWithIndexKey(
+            "SELECT COUNT(c.CandID), c.RegistrationCenterID as CenterID
                 FROM candidate c
-                WHERE
-                c.RegistrationCenterID=:Site AND
-                c.Active='Y' AND
-                c.Entity_type='Human'",
-                ['Site' => $siteID]
-            );
+                {$conditions['sessionJoin']}
+                {$conditions['participantStatusJoin']}
+                WHERE c.Active='Y' AND c.Entity_type='Human'
+                {$conditions['projectQuery']}
+                {$conditions['cohortQuery']}
+                {$conditions['visitQuery']}
+                {$conditions['siteQuery']}
+                {$conditions['participantStatusQuery']}
+                GROUP BY c.RegistrationCenterID",
+            $conditions['params'],
+            "CenterID"
+        );
+
+        foreach ($list_of_sites as $siteID => $siteName) {
 
             $recruitmentBySiteData[] = [
                 "label" => $siteName,
-                "total" => $totalRecruitment,
+                "total" => intval($data[$siteID] ?? 0),
             ];
         }
         return new \LORIS\Http\Response\JsonResponse($recruitmentBySiteData);
@@ -133,62 +161,365 @@ class Charts extends \NDB_Page
     /**
      * Handle an incoming request for site sex breakdown.
      *
+     * @param ServerRequestInterface $request The incoming PSR7 request
+     *
      * @return ResponseInterface
      */
-    private function _handleSiteSexBreakdown()
+    private function _handleSiteSexBreakdown(ServerRequestInterface $request)
     {
-        $DB            = \NDB_Factory::singleton()->database();
-        $sexData       = [];
+        $DB      = \NDB_Factory::singleton()->database();
+        $sexData = [];
+
+        $conditions = $this->_buildQueryConditions($request);
+
         $user          = \NDB_Factory::singleton()->user();
         $list_of_sites = $user->getStudySites();
 
+        $data           = $DB->pselect(
+            "
+                SELECT COUNT(c.CandID) as Count,
+                    c.RegistrationCenterID as SiteID,
+                    c.Sex as Sex,
+                    s.Name as SexLabel,
+                    s.Colour as Colour
+                FROM candidate c
+                LEFT JOIN sex s ON s.Name=c.Sex
+                {$conditions['sessionJoin']}
+                {$conditions['participantStatusJoin']}
+                WHERE c.Active='Y' AND c.Entity_type='Human'
+                {$conditions['projectQuery']}
+                {$conditions['cohortQuery']}
+                {$conditions['visitQuery']}
+                {$conditions['siteQuery']}
+                {$conditions['participantStatusQuery']}
+                GROUP BY c.RegistrationCenterID, c.Sex, s.Name, s.Colour",
+            $conditions['params']
+        );
+        $processed_data = [];
+        $sexes          = [];
+        $sexMeta        = [];
+        foreach ($data as $row) {
+            $siteid   = $row['SiteID'];
+            $count    = intval($row['Count']);
+            $sexValue = is_string($row['Sex']) ? trim($row['Sex']) : '';
+            $sex      = $this->_normalizeSexKey($sexValue);
+            if (!isset($processed_data[$siteid])) {
+                $processed_data[$siteid] = [];
+            }
+
+            assert(!isset($processed_data[$siteid][$sex]));
+            $processed_data[$siteid][$sex] = $count;
+            $sexes[$sex] = true;
+            if (!isset($sexMeta[$sex])) {
+                $sexMeta[$sex] = [
+                    'label'  => is_string($row['SexLabel'])
+                        && trim($row['SexLabel']) !== ''
+                        ? trim($row['SexLabel'])
+                        : $sexValue,
+                    'colour' => is_string($row['Colour'])
+                        && trim($row['Colour']) !== ''
+                        ? trim($row['Colour'])
+                        : '#000000',
+                ];
+            }
+        }
+
+        $sexes = array_keys($sexes);
+        sort($sexes);
+
         foreach ($list_of_sites as $siteID => $siteName) {
             $sexData['labels'][] = $siteName;
-            $sexData['datasets']['female'][] = $DB->pselectOne(
-                "SELECT COUNT(c.CandID)
-                FROM candidate c
-                WHERE c.RegistrationCenterID=:Site
-                    AND c.Sex='female' AND c.Active='Y'
-                    AND c.Entity_type='Human'",
-                ['Site' => $siteID]
-            );
-            $sexData['datasets']['male'][]   = $DB->pselectOne(
-                "SELECT COUNT(c.CandID)
-                FROM candidate c
-                WHERE c.RegistrationCenterID=:Site AND c.Sex='male' AND c.Active='Y'
-                AND c.Entity_type='Human'",
-                ['Site' => $siteID]
-            );
+            foreach ($sexes as $sex) {
+                if (!isset($sexData['datasets'][$sex])) {
+                    $sexData['datasets'][$sex] = [
+                        'label'  => dgettext("sex", $sexMeta[$sex]['label'] ?? $sex),
+                        'colour' => $sexMeta[$sex]['colour'] ?? '#000000',
+                        'data'   => [],
+                    ];
+                }
+
+                $sexData['datasets'][$sex]['data'][]
+                    = $processed_data[$siteID][$sex] ?? 0;
+            }
         }
+
         return (new \LORIS\Http\Response\JsonResponse($sexData));
+    }
+
+    /**
+     * Normalize a sex value into a stable key for frontend datasets.
+     *
+     * @param string $sexValue Raw sex value.
+     *
+     * @return string
+     */
+    private function _normalizeSexKey(string $sexValue) : string
+    {
+        $normalized = strtolower(trim($sexValue));
+        $normalized = preg_replace('/[^a-z0-9]+/', '_', $normalized) ?? '';
+        $normalized = trim($normalized, '_');
+        return $normalized !== '' ? $normalized : 'unknown';
+    }
+
+    /**
+     * Handle an incoming request for age pie data.
+     *
+     * @param ServerRequestInterface $request The incoming PSR7 request
+     *
+     * @return ResponseInterface
+     */
+    private function _handleAgePieData(ServerRequestInterface $request)
+    {
+        $conditions = $this->_buildQueryConditions($request);
+
+        $DB = \NDB_Factory::singleton()->database();
+
+        $dates = $DB->pselect(
+            "SELECT DISTINCT c.CandID, c.DoB, c.Date_registered
+            FROM candidate c
+            {$conditions['sessionJoin']}
+            {$conditions['participantStatusJoin']}
+            WHERE c.DoB IS NOT NULL
+            AND c.Active='Y'
+            AND c.Entity_type='Human'
+            {$conditions['projectQuery']}
+            {$conditions['cohortQuery']}
+            {$conditions['visitQuery']}
+            {$conditions['siteQuery']}
+            {$conditions['participantStatusQuery']}
+            ORDER BY c.DoB DESC",
+            $conditions['params']
+        );
+
+        // Initialize an array to store the dynamic age splits
+        $ageSplits = [];
+
+        foreach ($dates as $_ => $value) {
+            // Note that age is calculated from date registered, not today
+            $ageOb = \Utility::calculateAge(
+                $value['DoB'],
+                $value['Date_registered']
+            );
+            $age   = $ageOb['year'];
+
+            // Determine the starting point of the age split (a multiple of 5)
+            $startOfSplit = intval(floor($age / 5) * 5);
+
+            // Check if the age split already exists in the array
+            if (!isset($ageSplits[$startOfSplit])) {
+                // If not, create a new entry with the starting age as the key
+                $ageSplits[$startOfSplit] = 0;
+            }
+
+            // Increment the count for the corresponding age split
+            ++$ageSplits[$startOfSplit];
+        }
+
+        // Convert the dynamic age splits into the desired format
+        $recruitmentByAgeData = [];
+        foreach ($ageSplits as $startOfSplit => $count) {
+            $endOfSplit = $startOfSplit + 4; // Adjust the age range as needed
+            $label      = $startOfSplit . '-' . $endOfSplit;
+            $recruitmentByAgeData[] = ["label" => $label, "total" => $count];
+        }
+
+        return (new \LORIS\Http\Response\JsonResponse($recruitmentByAgeData));
+    }
+
+    /**
+     * Handle an incoming request for age distribution by project breakdown.
+     *
+     * @param ServerRequestInterface $request The incoming PSR7 request
+     *
+     * @return ResponseInterface
+     */
+    private function _handleAgeDistributionByProject(ServerRequestInterface $request)
+    {
+        $conditions = $this->_buildQueryConditions($request);
+        $user       = \NDB_Factory::singleton()->user();
+
+        $DB = \NDB_Factory::singleton()->database();
+        $list_of_projects = $user->getProjects();
+
+        // Sort projects by name
+        usort(
+            $list_of_projects,
+            function ($p1, $p2) {
+                return strcmp($p1->getName(), $p2->getName());
+            }
+        );
+
+        $ages_per_project = $DB->pselect(
+            "SELECT p.ProjectID, p.Name as ProjectName, c.DoB, c.Date_registered
+            FROM candidate c
+            {$conditions['sessionJoin']}
+            {$conditions['participantStatusJoin']}
+            JOIN Project p ON p.ProjectID=c.RegistrationProjectID
+            WHERE c.DoB IS NOT NULL
+            AND c.Active='Y'
+            AND c.Entity_type='Human'
+            {$conditions['projectQuery']}
+            {$conditions['cohortQuery']}
+            {$conditions['visitQuery']}
+            {$conditions['siteQuery']}
+            {$conditions['participantStatusQuery']}",
+            $conditions['params']
+        );
+
+        // Initialize age distribution data
+        $ageData = [];
+        $allAges = [];
+
+        // Process age data by project
+        $agesByProject = [];
+        foreach ($ages_per_project as $row) {
+            $projectID = $row['ProjectID'];
+            $agesByProject[$projectID]['name'] = $row['ProjectName'];
+
+            // Calculate age from date registered
+            $ageOb = \Utility::calculateAge(
+                $row['DoB'],
+                $row['Date_registered']
+            );
+            $age   = $ageOb['year'];
+
+            // Track all ages for labels
+            $allAges[$age] = true;
+
+            if (!isset($agesByProject[$projectID]['ages'])) {
+                $agesByProject[$projectID]['ages'] = [];
+            }
+            if (!isset($agesByProject[$projectID]['ages'][$age])) {
+                $agesByProject[$projectID]['ages'][$age] = 1;
+            } else {
+                $agesByProject[$projectID]['ages'][$age]++;
+            }
+        }
+
+        // Create sorted labels (individual ages)
+        $ageLabels = array_keys($allAges);
+        sort($ageLabels, SORT_NUMERIC);
+
+        $ageData['labels'] = $ageLabels;
+
+        // Format data for each project
+        $ageData['datasets'] = [];
+        foreach ($agesByProject as $projectData) {
+            $data = [];
+            foreach ($ageLabels as $age) {
+                $data[] = $projectData['ages'][$age] ?? 0;
+            }
+
+            $ageData['datasets'][] = [
+                'name' => dgettext("Project", $projectData['name']),
+                'data' => $data
+            ];
+        }
+
+        return new \LORIS\Http\Response\JsonResponse($ageData);
+    }
+
+    /**
+     * Handle an incoming request for ethnicity pie data.
+     *
+     * @param ServerRequestInterface $request The incoming PSR7 request
+     *
+     * @return ResponseInterface
+     */
+    private function _handleEthnicityPieData(ServerRequestInterface $request)
+    {
+        $conditions = $this->_buildQueryConditions($request);
+
+        $DB = \NDB_Factory::singleton()->database();
+
+        $candidates = $DB->pselect(
+            "SELECT DISTINCT c.CandID, c.Ethnicity
+            FROM candidate c
+            {$conditions['sessionJoin']}
+            {$conditions['participantStatusJoin']}
+            WHERE c.Active='Y'
+            AND c.Entity_type='Human'
+            {$conditions['projectQuery']}
+            {$conditions['cohortQuery']}
+            {$conditions['visitQuery']}
+            {$conditions['siteQuery']}
+            {$conditions['participantStatusQuery']}",
+            $conditions['params']
+        );
+
+        // Initialize an array to store the ethnicities
+        $ethnicities = [];
+
+        foreach ($candidates as $_ => $value) {
+            // Check if the ethnicity already exists in the array
+            if (!isset($ethnicities[$value["Ethnicity"]])) {
+                // If not, create a new entry with the ethnicity as the key
+                $ethnicities[$value["Ethnicity"]] = 0;
+            }
+
+            // Increment the count for the corresponding ethnicity
+            ++$ethnicities[$value["Ethnicity"]];
+        }
+
+        // Convert into the desired format
+        $recruitmentByEthnicityData = [];
+        foreach ($ethnicities as $id => $count) {
+            $id = str_replace("_", " ", $id);
+            $id = strtolower($id);
+            $id = ucwords($id);
+            if ($id == null) {
+                $id = dgettext("statistics", "Unknown");
+            }
+            $label = dgettext("candidate", $id);
+            $recruitmentByEthnicityData[] = ["label" => $label, "total" => $count];
+        }
+
+        return (new \LORIS\Http\Response\JsonResponse($recruitmentByEthnicityData));
     }
 
     /**
      * Handle an incoming request for monthly progression
      *
+     * @param ServerRequestInterface $request The incoming PSR7 request
+     *
      * @return ResponseInterface
      */
-    private function _handleScansByMonth()
+    private function _handleScansByMonth(ServerRequestInterface $request)
     {
         $DB = \NDB_Factory::singleton()->database();
+
+        $conditions = $this->_buildQueryConditions($request, true);
+
+        $user          = \NDB_Factory::singleton()->user();
+        $list_of_sites = $user->getStudySites();
 
         $scanData = [];
         // Run a query to get all the data. Order matters to ensure that the
         // labels are calculated in the correct order.
-        $data = $DB->pselect(
-            "SELECT s.CenterID,
+        $data = iterator_to_array(
+            $DB->pselect(
+                "SELECT s.CenterID,
                 CONCAT(MONTH(pf.Value), '-', YEAR(pf.Value)) as datelabel,
                 COUNT(distinct s.ID) as count
             FROM files f
             LEFT JOIN parameter_file pf USING (FileID)
             LEFT JOIN session s ON (s.ID=f.SessionID)
+            {$conditions['candJoin']}
+            {$conditions['participantStatusJoin']}
             JOIN parameter_type pt USING (ParameterTypeID)
             WHERE pt.Name='acquisition_date'
+            {$conditions['projectQuery']}
+            {$conditions['cohortQuery']}
+            {$conditions['visitQuery']}
+            {$conditions['siteQuery']}
+            {$conditions['participantStatusQuery']}
             GROUP BY MONTH(pf.Value), YEAR(pf.Value), s.CenterID, datelabel
             ORDER BY YEAR(pf.Value), MONTH(pf.Value), s.CenterID",
-            []
+                $conditions['params']
+            )
         );
 
+        // TODO: make this work as bar data
         // Create the labels.
         //
         // We want to ensure that every month label appear exactly once and
@@ -205,8 +536,6 @@ class Charts extends \NDB_Page
         $scanData['labels'] = array_keys($labels);
 
         // Massage the data into the appropriate format per site.
-        $user          = \NDB_Factory::singleton()->user();
-        $list_of_sites = $user->getStudySites();
         foreach ($list_of_sites as $siteID => $siteName) {
             $scanData['datasets'][] = [
                 "name" => $siteName,
@@ -259,34 +588,59 @@ class Charts extends \NDB_Page
     /**
      * Helper to handle the siterecruitment_line endpoint.
      *
+     * @param ServerRequestInterface $request The incoming PSR7 request
+     *
      * @return ResponseInterface
      */
-    private function _handleSiteLineData()
+    private function _handleSiteLineData(ServerRequestInterface $request)
     {
         $DB = \NDB_Factory::singleton()->database();
 
-        $recruitmentData      = [];
-        $recruitmentStartDate = $DB->pselectOne(
-            "SELECT MIN(Date_registered) FROM candidate",
-            []
-        );
-        $recruitmentEndDate   = $DB->pselectOne(
-            "SELECT MAX(Date_registered) FROM candidate",
-            []
-        );
-
-        if ($recruitmentStartDate !== null
-            && $recruitmentEndDate !== null
-        ) {
-            $recruitmentData['labels'] = $this->_createSiteLineChartLabels(
-                new \DateTimeImmutable($recruitmentStartDate),
-                new \DateTimeImmutable($recruitmentEndDate)
-            );
-        }
+        $conditions = $this->_buildQueryConditions($request, false);
 
         $user          = \NDB_Factory::singleton()->user();
         $list_of_sites = $user->getStudySites();
 
+        $recruitment_summary = $DB->pselect(
+            "SELECT COUNT(c.CandID) as Count,
+            MONTH(c.Date_registered) as Month,
+            YEAR(c.Date_registered) as Year,
+            c.RegistrationCenterID as SiteID
+                FROM candidate c
+                {$conditions['participantStatusJoin']}
+                {$conditions['sessionJoin']}
+                    WHERE c.Entity_type='Human'
+                    {$conditions['projectQuery']}
+                    {$conditions['cohortQuery']}
+                    {$conditions['visitQuery']}
+                    {$conditions['siteQuery']}
+                    {$conditions['participantStatusQuery']}
+                GROUP BY MONTH(c.Date_registered),
+                    YEAR(c.Date_registered),
+                    c.RegistrationCenterID",
+            $conditions['params']
+        );
+
+        $recruitmentdata = [];
+        $labels          = [];
+        foreach ($recruitment_summary as $row) {
+            $siteId = $row['SiteID'];
+            $year   = $row['Year'];
+            $month  = $row['Month'];
+            $labels["{$month}-{$year}"] = true;
+            if (!isset($recruitmentdata[$siteId])) {
+                $recruitmentdata[$siteId] = [
+                    $year => [$month => $row['Count']]
+                ];
+            } else if (!isset($recruitmentdata[$siteId][$year])) {
+                $recruitmentdata[$siteId][$year] = [$month => $row['Count']];
+            } else {
+                assert(!isset($recruitmentdata[$siteId][$year][$month]));
+                $recruitmentdata[$siteId][$year][$month] = $row['Count'];
+            }
+
+        }
+        $recruitmentData['labels'] = array_keys($labels);
         foreach ($list_of_sites as $siteID => $siteName) {
             if (!isset($recruitmentData['labels'])) {
                 continue;
@@ -296,6 +650,7 @@ class Charts extends \NDB_Page
                 "data" => $this->_getSiteLineRecruitmentData(
                     $siteID,
                     $recruitmentData['labels'],
+                    $recruitmentdata,
                 ),
             ];
         }
@@ -303,64 +658,244 @@ class Charts extends \NDB_Page
     }
 
     /**
-     * Helper to generate labels for every month between startDate and endDate.
+     * Helper to generate query conditions for for incoming requests.
      *
-     * @param \DateTimeImmutable $startDate The start date for the labels.
-     * @param \DateTimeImmutable $endDate   The end date for the labels.
+     * @param ServerRequestInterface $request      The incoming PSR7 request
+     * @param bool                   $scansbymonth Whether or not the
+     *                                             request is for scans by month.
      *
      * @return array
      */
-    private function _createSiteLineChartLabels(
-        \DateTimeImmutable $startDate,
-        \DateTimeImmutable $endDate
-    ) : array {
-        $month = date_interval_create_from_date_string('1 month');
+    private function _buildQueryConditions(
+        ServerRequestInterface $request,
+        $scansbymonth = false
+    ) {
+        $user        = \NDB_Factory::singleton()->user();
+        $queryParams = $request->getQueryParams();
 
-        // Since we're only concerned with months, act as if $startDate
-        // is always the first of the month so that the last month doesn't
-        // get truncated.
-        $betweenDate = new \DateTimeImmutable($startDate->format('Y-m-01'));
+        $cohortQuery = '';
+        $sessionJoin = '';
+        $visitQuery  = '';
+        $PSJoin      = '';
+        $candJoin    = '';
+        $participantStatusQuery = '';
+        $params       = [];
+        $paramCounter = 0;
 
-        $labels = [];
+        /**
+         * Helper function to generate parameterized IN clause
+         */
+        $generateInClause = function ($values) use (&$params, &$paramCounter) {
+            $placeholders = [];
+            $valueArray   = explode(',', $values);
+            foreach ($valueArray as $value) {
+                $paramName          = 'param' . (++$paramCounter);
+                $placeholders[]     = ':' . $paramName;
+                $params[$paramName] = trim($value);
+            }
+            return '(' . implode(',', $placeholders) . ')';
+        };
 
-        while ($betweenDate <= $endDate) {
-            $labels[]    = $betweenDate->format('n-Y');
-            $betweenDate = $betweenDate->add($month);
+        if (($queryParams['selectedProjects'] ?? "undefined") != 'undefined') {
+            if ($scansbymonth === true) {
+                $projectQuery = " AND s.ProjectID IN "
+                    . $generateInClause($queryParams['selectedProjects']);
+            } else {
+                $candJoin     = "JOIN candidate c ON c.ID=s.CandidateID";
+                $projectQuery = " AND c.RegistrationProjectID IN "
+                    . $generateInClause($queryParams['selectedProjects']);
+            }
+        } else {
+            $userProjects        = $user->getProjectIDs();
+            $projectPlaceholders = [];
+            foreach ($userProjects as $projectId) {
+                $paramName = 'userProject' . (++$paramCounter);
+                $projectPlaceholders[] = ':' . $paramName;
+                // Extract the actual ID value from the ProjectID object
+                $params[$paramName] = $projectId->__toString();
+            }
+            if ($scansbymonth === true) {
+                $projectQuery = " AND s.ProjectID IN ("
+                    . implode(',', $projectPlaceholders) . ") ";
+                $sessionJoin  = "JOIN session s ON s.CandidateID=c.ID";
+            } else {
+                $projectQuery = " AND c.RegistrationProjectID IN ("
+                    . implode(',', $projectPlaceholders) . ") ";
+            }
         }
-        return $labels;
+
+        if (($queryParams['selectedCohorts'] ?? "undefined") != 'undefined') {
+            $cohortQuery = " AND s.CohortID IN "
+                . $generateInClause($queryParams['selectedCohorts']) . " ";
+            $sessionJoin = "JOIN session s ON s.CandidateID=c.ID";
+        }
+
+        if (($queryParams['selectedSites'] ?? "undefined") != 'undefined') {
+            // Set site query if selected
+            if ($scansbymonth === true) {
+                $siteQuery = " AND s.CenterID IN "
+                    . $generateInClause($queryParams['selectedSites']) . " ";
+            } else {
+                $siteQuery = " AND c.RegistrationCenterID IN "
+                    . $generateInClause($queryParams['selectedSites']) . " ";
+            }
+        } else {
+            // If not selected, only take user sites
+            $centerIDs          = $user->getCenterIDs();
+            $centerPlaceholders = [];
+            foreach ($centerIDs as $centerId) {
+                $paramName            = 'userCenter' . (++$paramCounter);
+                $centerPlaceholders[] = ':' . $paramName;
+                // Extract the actual ID value from the CenterID object
+                $params[$paramName] = $centerId->__toString();
+            }
+            if ($scansbymonth === true) {
+                $siteQuery = " AND s.CenterID IN ("
+                    . implode(',', $centerPlaceholders) . ") ";
+            } else {
+                $siteQuery = " AND c.RegistrationCenterID IN ("
+                    . implode(',', $centerPlaceholders) . ") ";
+            }
+        }
+
+        if (($queryParams['selectedVisits'] ?? "undefined") != 'undefined') {
+            // Set visit query if visits selected
+            $visitQuery  = " AND s.Visit_label IN "
+                . $generateInClause($queryParams['selectedVisits']) . " ";
+            $sessionJoin = "JOIN session s ON s.CandidateID=c.ID";
+        }
+        if (($queryParams['selectedParticipantStatus'] ?? "undefined") != 'undefined'
+        ) {
+            $candJoin = "JOIN candidate c ON c.ID=s.CandidateID";
+            $PSJoin   = 'LEFT JOIN participant_status ps ON c.ID=ps.CandidateID';
+            // Null participant status counts as Active because
+            // sometimes users do not update the participant_status tab
+            if (str_contains($queryParams['selectedParticipantStatus'] ?? '', '1')) {
+                $participantStatusQuery = " AND (
+                    ps.participant_status IN " .
+                    $generateInClause($queryParams['selectedParticipantStatus'])
+                    . " OR ps.participant_status IS NULL
+                )";
+            } else {
+                $participantStatusQuery = " AND ps.participant_status IN " .
+                $generateInClause($queryParams['selectedParticipantStatus']) . " ";
+            }
+        }
+
+        if (($queryParams['dateRegisteredStart'] ?? "undefined") != 'undefined') {
+            $paramName = 'dateStart' . (++$paramCounter);
+            if ($scansbymonth === true) {
+                $projectQuery .= " AND DATE(pf.Value) >= :$paramName";
+            } else {
+                $candJoin      = "JOIN candidate c ON c.ID=s.CandidateID";
+                $projectQuery .= " AND c.Date_registered >= :$paramName";
+            }
+            $params[$paramName] = $queryParams['dateRegisteredStart'];
+        }
+        if (($queryParams['dateRegisteredEnd'] ?? "undefined") != 'undefined') {
+            $paramName = 'dateEnd' . (++$paramCounter);
+            if ($scansbymonth === true) {
+                $projectQuery .= " AND DATE(pf.Value) <= :$paramName";
+            } else {
+                $candJoin      = "JOIN candidate c ON c.ID=s.CandidateID";
+                $projectQuery .= " AND c.Date_registered <= :$paramName";
+            }
+            $params[$paramName] = $queryParams['dateRegisteredEnd'];
+        }
+        if (is_numeric($queryParams['candidateAgeMin'] ?? null)) {
+            $candJoin           = "JOIN candidate c ON c.ID=s.CandidateID";
+            $paramName          = 'candidateAgeMin' . (++$paramCounter);
+            $projectQuery      .= " AND TIMESTAMPDIFF(
+                YEAR,
+                c.DoB,
+                c.Date_registered
+            ) >= :$paramName";
+            $params[$paramName] = $queryParams['candidateAgeMin'];
+        }
+        if (is_numeric($queryParams['candidateAgeMax'] ?? null)) {
+            $candJoin           = "JOIN candidate c ON c.ID=s.CandidateID";
+            $paramName          = 'candidateAgeMax' . (++$paramCounter);
+            $projectQuery      .= " AND TIMESTAMPDIFF(
+                YEAR,
+                c.DoB,
+                c.Date_registered
+            ) <= :$paramName";
+            $params[$paramName] = $queryParams['candidateAgeMax'];
+        }
+
+        return [
+            'projectQuery'           => $projectQuery,
+            'cohortQuery'            => $cohortQuery,
+            'sessionJoin'            => $sessionJoin,
+            'visitQuery'             => $visitQuery,
+            'siteQuery'              => $siteQuery,
+            'participantStatusJoin'  => $PSJoin,
+            'participantStatusQuery' => $participantStatusQuery,
+            'candJoin'               => $candJoin,
+            'params'                 => $params,
+        ];
     }
 
     /**
      * Helper to generate the data for the site recruitment line for $siteID.
      *
-     * @param int   $siteID The centerID to get data for.
-     * @param array $labels The list of labels on the chart to fill the data for.
+     * @param int   $siteID          The centerID to get data for.
+     * @param array $labels          The list of labels on the chart to fill
+     *                               the data for.
+     * @param array $recruitmentdata The raw recruitment data to split according to
+                                     the labels
      *
      * @return array
      */
-    private function _getSiteLineRecruitmentData($siteID, $labels)
+    private function _getSiteLineRecruitmentData($siteID, $labels, $recruitmentdata)
     {
-        $DB   = \NDB_Factory::singleton()->database();
         $data = [];
-
         foreach ($labels as $label) {
             $month  = (strlen($label) == 6)
                 ? substr($label, 0, 1) : substr($label, 0, 2);
             $year   = substr($label, -4, 4);
-            $data[] = $DB->pselectOne(
-                "SELECT COUNT(c.CandID)
-                FROM candidate c
-                WHERE c.RegistrationCenterID=:Site
-                AND MONTH(c.Date_registered)=:Month
-                AND YEAR(c.Date_registered)=:Year
-                AND c.Entity_type='Human'",
-                [
-                    'Site'  => $siteID,
-                    'Month' => $month,
-                    'Year'  => $year,
-                ]
-            );
+            $data[] = intval($recruitmentdata[$siteID][$year][$month] ?? "0");
         }
         return $data;
+    }
+
+    /**
+     * Handle an incoming request for project size breakdown.
+     *
+     * @return ResponseInterface
+     */
+    private function _handleProjectSizeBreakdown()
+    {
+        $DB       = \NDB_Factory::singleton()->database();
+        $user     = \NDB_Factory::singleton()->user();
+        $projects = $user->getProjects();
+
+        $cachedSizeData = json_decode(
+            html_entity_decode(
+                $DB->pselectOne(
+                    "SELECT Value
+                  FROM cached_data
+                  JOIN cached_data_type USING (CachedDataTypeID)
+                  WHERE Name='projects_disk_space'",
+                    []
+                ) ?? ''
+            ),
+            true
+        );
+
+        $projectData = [];
+        if (!is_null($cachedSizeData)) {
+            foreach ($projects as $project) {
+                $projectName = $project->getName();
+                if (in_array($projectName, array_keys($cachedSizeData))) {
+                    $projectData[] = [
+                        'label' => $projectName,
+                        ...$cachedSizeData[$projectName],
+                    ];
+                }
+            }
+        }
+
+        return (new \LORIS\Http\Response\JsonResponse($projectData));
     }
 }

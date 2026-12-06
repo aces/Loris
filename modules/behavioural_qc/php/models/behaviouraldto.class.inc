@@ -51,9 +51,9 @@ class BehaviouralDTO implements \LORIS\Data\DataInstance,
     /**
      * The project
      *
-     * @var string
+     * @var int
      */
-    private $_project = '';
+    private $_project;
 
     /**
      * The feedback_status
@@ -65,9 +65,9 @@ class BehaviouralDTO implements \LORIS\Data\DataInstance,
     /**
      * The site
      *
-     * @var string
+     * @var int
      */
-    private $_site = '';
+    private $_site;
 
     /**
      * The feedbackID
@@ -126,7 +126,7 @@ class BehaviouralDTO implements \LORIS\Data\DataInstance,
      */
     public function getCenterID(): \CenterID
     {
-        return new \CenterID($this->_site);
+        return \CenterID::singleton($this->_site);
     }
 
     /**
@@ -137,7 +137,7 @@ class BehaviouralDTO implements \LORIS\Data\DataInstance,
      */
     public function getProjectID(): \ProjectID
     {
-        return new \ProjectID($this->_project);
+        return \ProjectID::singleton($this->_project);
     }
 
     /**
@@ -151,7 +151,7 @@ class BehaviouralDTO implements \LORIS\Data\DataInstance,
             'instrument'      => $this->_instrument,
             'candID'          => $this->_candID,
             'pscID'           => $this->_pscID,
-            'visit'           => $this->_visit,
+            'visit'           => dgettext('visit', $this->_visit),
             'project'         => $this->_project,
             'cohort'          => $this->_cohort,
             'site'            => $this->_site,
@@ -161,7 +161,10 @@ class BehaviouralDTO implements \LORIS\Data\DataInstance,
             'feedback_level'  => $this->_feedback_level,
             'test_name'       => $this->_test_name,
             'field_name'      => $this->_field_name,
-            'feedback_status' => $this->_feedback_status,
+            'feedback_status' => dgettext(
+                'feedback_bvl_thread',
+                $this->_feedback_status
+            ),
         ];
     }
 }

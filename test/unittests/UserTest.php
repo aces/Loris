@@ -1,8 +1,9 @@
 <?php declare (strict_types=1);
+
 /**
  * Unit tests for the User and UserPermissions class
  *
- * PHP Version 7
+ * PHP Version 8
  *
  * @category Tests
  * @package  Main
@@ -59,6 +60,7 @@ class UserTest extends TestCase
             'Active'                 => 'Y',
             'Password_hash'          => null,
             'PasswordChangeRequired' => 0,
+            'TOTPSecret'             => null,
             'Pending_approval'       => 'Y',
             'Doc_Repo_Notifications' => 'Y',
             'language_preference'    => 2,
@@ -91,10 +93,12 @@ class UserTest extends TestCase
      * @var array
      */
     private $_projectInfo = [0 => ['ProjectID' => '1',
-        'Name'      => 'project_test'
+        'Name'      => 'project_test',
+        'Alias'     => 'TST1',
     ],
         1 => ['ProjectID' => '3',
-            'Name'      => 'project_test2'
+            'Name'      => 'project_test2',
+            'Alias'     => 'TST2',
         ]
     ];
 
@@ -105,6 +109,7 @@ class UserTest extends TestCase
      * @var array
      */
     private $_examinerInfo = [0 => ['full_name' => 'John Doe',
+        'userID'      => '1',
         'examinerID'  => 1,
         'radiologist' => 1
     ]
@@ -156,30 +161,60 @@ class UserTest extends TestCase
             'code'        => "superuser",
             'description' => "superuser description",
             'categoryID'  => 1,
-            'action'      => null,
             'moduleID'    => null
         ],
         1 => ['permID' => 2,
             'code'        => "test_permission",
             'description' => "description 1",
             'categoryID'  => 2,
-            'action'      => 'View',
             'moduleID'    => 2
         ],
         2 => ['permID' => 3,
             'code'        => "test_permission2",
             'description' => "description 2",
             'categoryID'  => 3,
-            'action'      => 'Edit',
             'moduleID'    => 5
         ],
         3 => ['permID' => 4,
             'code'        => "test_permission3",
             'description' => "description 3",
             'categoryID'  => 4,
-            'action'      => 'View/Create',
             'moduleID'    => 5
         ]
+    ];
+
+    private $_permActionInfo = [
+        0 => [
+            "ID"   => 1,
+            "name" => "View",
+        ],
+        1 => [
+            "ID"   => 2,
+            "name" => "Edit",
+        ],
+        2 => [
+            "ID"   => 3,
+            "name" => "Create",
+        ],
+    ];
+
+    private $_permPermActionRelInfo = [
+        0 => [
+            "permID"   => 2,
+            "actionID" => 1,
+        ],
+        1 => [
+            "permID"   => 3,
+            "actionID" => 2,
+        ],
+        2 => [
+            "permID"   => 4,
+            "actionID" => 1,
+        ],
+        3 => [
+            "permID"   => 4,
+            "actionID" => 3,
+        ],
     ];
 
     private $_moduleInfo = [
@@ -260,17 +295,7 @@ class UserTest extends TestCase
      * @var \Database | PHPUnit\Framework\MockObject\MockObject
      */
     private $_mockDB;
-    /**
-     * Test double for Database object for hasLoggedIn method
-     *
-     * @note This is needed for User::hasLoggedIn because it declares and uses
-     *       the database differently than other methods in the User class.
-     *       This can be changed when the rest of the User class updates how it
-     *       declares its database. - Alexandra Livadas
-     *
-     * @var NDB_Factory
-     */
-    private $_mockFactory;
+
     /**
      * Maps config names to values
      * Used to set behaviour of NDB_Config test double
@@ -278,6 +303,7 @@ class UserTest extends TestCase
      * @var array config name => value
      */
     private $_configMap = [];
+
     /**
      * This method is called before each test is executed.
      *
@@ -288,15 +314,14 @@ class UserTest extends TestCase
         parent::setUp();
         $this->_factory = \NDB_Factory::singleton();
         $this->_factory->reset();
-        $this->_configMock = $this->_factory->Config(CONFIG_XML);
-        $database          = $this->_configMock->getSetting('database');
-        $this->_dbMock     = $this->_factory->database(
-            $database['database'],
-            $database['username'],
-            $database['password'],
-            $database['host'],
-            true
-        );
+
+        $mockdb     = $this->_factory->database();
+        $mockconfig = $this->_factory->Config(CONFIG_XML);
+        '@phan-var \Database&PHPUnit\Framework\MockObject\MockObject $mockdb';
+        '@phan-var \NDB_Config&PHPUnit\Framework\MockObject\MockObject $mockconfig';
+
+        $this->_configMock = $mockconfig;
+        $this->_dbMock     = $mockdb;
 
         $mockconfig = $this->getMockBuilder('NDB_Config')->getMock();
         $mockdb     = $this->getMockBuilder('Database')->getMock();
@@ -304,17 +329,13 @@ class UserTest extends TestCase
         '@phan-var \Database $mockdb';
         '@phan-var \NDB_Config $mockconfig';
 
-        $this->_mockDB      = $mockdb;
-        $this->_mockConfig  = $mockconfig;
-        $this->_mockFactory = \NDB_Factory::singleton();
-        $this->_mockFactory->setDatabase($this->_dbMock);
-
-        $this->_factory->setConfig($this->_mockConfig);
+        $this->_mockDB     = $mockdb;
+        $this->_mockConfig = $mockconfig;
 
         $this->_userInfoComplete       = $this->_userInfo;
-        $this->_userInfoComplete['ID'] = '1';
-        $this->_userInfoComplete['Privilege']           = '1';
-        $this->_userInfoComplete['language_preference'] = '2';
+        $this->_userInfoComplete['ID'] = 1;
+        $this->_userInfoComplete['Privilege']           = 1;
+        $this->_userInfoComplete['language_preference'] = 2;
         $this->_userInfoComplete['Sites']      = 'psc_test;psc_test2';
         $this->_userInfoComplete['examiner']   = ['pending' => 'N',
             '1'       => ['Y',
@@ -326,12 +347,15 @@ class UserTest extends TestCase
         ];
         $this->_userInfoComplete['CenterIDs']  = ['1', '4'];
         $this->_userInfoComplete['ProjectIDs'] = ['1', '3'];
+        $this->_userInfoComplete['Projects']   = 'project_test;project_test2';
         $passwordHash = (new \Password(
             $this->_userInfo['Password']
         ))->__toString();
+        $this->_userInfoComplete['language_code'] = 'fr_CA';
         $this->_userInfo['Password_hash']         = $passwordHash;
         $this->_userInfoComplete['Password_hash'] = $passwordHash;
 
+        $this->_setUpTestDoublesForFactoryUser();
         $this->_user = \User::factory(self::USERNAME);
     }
 
@@ -344,6 +368,7 @@ class UserTest extends TestCase
     protected function tearDown(): void
     {
         parent::tearDown();
+        $this->_factory->database()->closeConnection();
         $this->_factory->reset();
     }
 
@@ -359,7 +384,6 @@ class UserTest extends TestCase
      */
     public function testFactoryRetrievesUserInfo()
     {
-        $this->_setUpTestDoublesForFactoryUser();
         $this->_user = \User::factory(self::USERNAME);
         //validate _user Info
         $this->assertEquals($this->_userInfoComplete, $this->_user->getData());
@@ -642,6 +666,7 @@ class UserTest extends TestCase
         $newUserInfo           = $this->_userInfo;
         $newUserInfo['ID']     = 2;
         $newUserInfo['UserID'] = '968776';
+        $newUserInfo['Email']  = 'notjohn.doe@mcgill.ca';
         \User::insert($newUserInfo);
         $this->_otherUser = \User::factory('968776');
         $this->assertEquals('968776', $this->_otherUser->getUsername());
@@ -655,6 +680,14 @@ class UserTest extends TestCase
      */
     public function testUpdate()
     {
+        // Insert the user so that it can be updated.
+        $newUserInfo           = $this->_userInfo;
+        $newUserInfo['ID']     = 2;
+        $newUserInfo['UserID'] = '968776';
+        $newUserInfo['Email']  = 'notjohn.doe@mcgill.ca';
+        \User::insert($newUserInfo);
+
+        // Test the update.
         $this->_otherUser = \User::factory('968776');
         $newInfo          = ['ID' => '3'];
         $this->_otherUser->update($newInfo);
@@ -678,8 +711,11 @@ class UserTest extends TestCase
 
         // Cause usePwnedPasswordsAPI config option to return false.
         $mockConfig = &$this->_mockConfig;
+
+        $this->_factory->setConfig($mockConfig);
+
         '@phan-var \PHPUnit\Framework\MockObject\MockObject $mockConfig';
-        $mockConfig->expects($this->any())
+        $mockConfig
             ->method('settingEnabled')
             ->willReturn(false);
 
@@ -710,9 +746,12 @@ class UserTest extends TestCase
         $oldHash = $this->_user->getData('Password_hash');
 
         // Cause usePwnedPasswordsAPI config option to return false.
-        $this->_mockConfig->expects($this->any())
+        $this->_mockConfig
             ->method('settingEnabled')
             ->willReturn(false);
+
+        $mockConfig = &$this->_mockConfig;
+        $this->_factory->setConfig($mockConfig);
 
         $this->_user->updatePassword(
             new \Password(\Utility::randomString(16))
@@ -736,7 +775,7 @@ class UserTest extends TestCase
     {
         $this->_user = \User::factory(self::USERNAME);
         $count       = 1;
-        $this->_mockDB->expects($this->any())
+        $this->_mockDB
             ->method('pselectOneInt')
             ->with(
                 $this->stringContains("FROM user_login_history")
@@ -758,7 +797,7 @@ class UserTest extends TestCase
     {
         $this->_user = \User::factory(self::USERNAME);
         $count       = 0;
-        $this->_mockDB->expects($this->any())
+        $this->_mockDB
             ->method('pselectOneInt')
             ->with(
                 $this->stringContains("FROM user_login_history")
@@ -820,7 +859,7 @@ class UserTest extends TestCase
     {
         $this->_user = \User::factory(self::USERNAME);
         $timestamp   = '2020-06-15 09:49:23';
-        $this->_mockDB->expects($this->any())
+        $this->_mockDB
             ->method('pselectOne')
             ->with(
                 $this->stringContains("WHERE Login_timestamp <")
@@ -843,7 +882,7 @@ class UserTest extends TestCase
     {
         $this->_user = \User::factory(self::USERNAME);
         $timestamp   = '';
-        $this->_mockDB->expects($this->any())
+        $this->_mockDB
             ->method('pselectOne')
             ->with(
                 $this->stringContains("WHERE Login_timestamp <")
@@ -1137,7 +1176,15 @@ class UserTest extends TestCase
         $this->assertEquals(
             $this->_user->getPermissionsVerbose($loris),
             [
-                0 => ['permID' => '2',
+                0 => ['permID' => '1',
+                    'code'        => "superuser",
+                    'description' => "superuser description",
+                    'type'        => "superuser category",
+                    'action'      => null,
+                    'moduleID'    => null,
+                    'label'       => "superuser description"
+                ],
+                1 => ['permID' => '2',
                     'code'        => "test_permission",
                     'description' => "description 1",
                     'type'        => "category 1",
@@ -1145,7 +1192,7 @@ class UserTest extends TestCase
                     'moduleID'    => '2',
                     'label'       => "Access Profile: View description 1"
                 ],
-                1 => ['permID' => '3',
+                2 => ['permID' => '3',
                     'code'        => "test_permission2",
                     'description' => "description 2",
                     'type'        => "category 2",
@@ -1153,13 +1200,13 @@ class UserTest extends TestCase
                     'moduleID'    => '5',
                     'label'       => "Timepoint List: Edit description 2"
                 ],
-                2 => ['permID' => '4',
+                3 => ['permID' => '4',
                     'code'        => 'test_permission3',
                     'description' => 'description 3',
                     'type'        => null,
-                    'action'      => 'View/Create',
+                    'action'      => 'Create/View',
                     'moduleID'    => '5',
-                    'label'       => 'Timepoint List: View/Create description 3'
+                    'label'       => 'Timepoint List: Create/View description 3'
                 ]
             ]
         );
@@ -1255,8 +1302,13 @@ class UserTest extends TestCase
      */
     private function _setPermissions()
     {
+        // delete tables
+        $this->_dbMock->run("DROP TEMPORARY TABLE IF EXISTS perm_perm_action_rel");
+        $this->_dbMock->run("DROP TEMPORARY TABLE IF EXISTS permissions_action");
         $this->_dbMock->run("DROP TEMPORARY TABLE IF EXISTS permissions");
         $this->_dbMock->run("DROP TEMPORARY TABLE IF EXISTS user_perm_rel");
+
+        // set tables
         $this->_dbMock->setFakeTableData(
             "permissions",
             $this->_permInfo
@@ -1265,6 +1317,16 @@ class UserTest extends TestCase
             "user_perm_rel",
             $this->_userPermInfo
         );
+        $this->_dbMock->setFakeTableData(
+            "permissions_action",
+            $this->_permActionInfo
+        );
+        $this->_dbMock->setFakeTableData(
+            "perm_perm_action_rel",
+            $this->_permPermActionRelInfo
+        );
+
+        // set user
         $this->_user->select(self::USERNAME);
     }
 

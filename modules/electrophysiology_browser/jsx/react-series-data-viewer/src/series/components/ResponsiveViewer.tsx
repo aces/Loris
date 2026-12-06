@@ -2,6 +2,7 @@ import * as R from 'ramda';
 import React, {FunctionComponent} from 'react';
 import {scaleLinear} from 'd3-scale';
 import {withParentSize} from '@visx/responsive';
+import {WithParentSizeProps} from "@visx/responsive/lib/enhancers/withParentSize";
 
 type CProps = {
   parentWidth?: number,
@@ -9,7 +10,11 @@ type CProps = {
   mouseDown?: (_: any) => void,
   mouseMove?: (_: any) => void,
   mouseUp?: (_: any) => void,
-  mouseLeave?: (_: any) => void
+  mouseLeave?: (_: any) => void,
+  children?: any,
+  domain?: [number, number],
+  showOverflow?: boolean,
+  cssClass: string,
 };
 
 /**
@@ -22,6 +27,9 @@ type CProps = {
  * @param root0.mouseUp
  * @param root0.mouseLeave
  * @param root0.children
+ * @param root0.domain
+ * @param root0.showOverflow
+ * @param root0.cssClass
  */
 const ResponsiveViewer : FunctionComponent<CProps> = ({
   parentWidth,
@@ -31,6 +39,9 @@ const ResponsiveViewer : FunctionComponent<CProps> = ({
   mouseUp,
   mouseLeave,
   children,
+  domain,
+  showOverflow,
+  cssClass,
 }) => {
   /**
    *
@@ -44,7 +55,9 @@ const ResponsiveViewer : FunctionComponent<CProps> = ({
 
   const layers = React.Children.toArray(children).map(provision);
 
-  const domain = window.EEGLabSeriesProviderStore.getState().bounds.domain;
+  // Data not loaded yet
+  if (!domain) return null;
+
   const amplitude = [0, 1];
   const eventScale = [
     scaleLinear()
@@ -88,7 +101,8 @@ const ResponsiveViewer : FunctionComponent<CProps> = ({
         parentWidth,
         parentHeight,
       ].join(' ')}
-      style={{overflow: 'hidden'}}
+      style={{overflowY: showOverflow ? 'visible' : 'hidden'}}
+      className={cssClass}
       width={parentWidth}
       height={parentHeight}
       onMouseDown={R.compose(
@@ -116,6 +130,7 @@ const ResponsiveViewer : FunctionComponent<CProps> = ({
 ResponsiveViewer.defaultProps = {
   parentWidth: 400,
   parentHeight: 300,
+  cssClass: '',
   /**
    *
    */
@@ -142,4 +157,4 @@ ResponsiveViewer.defaultProps = {
   },
 };
 
-export default withParentSize(ResponsiveViewer);
+export default withParentSize<CProps & WithParentSizeProps>(ResponsiveViewer);

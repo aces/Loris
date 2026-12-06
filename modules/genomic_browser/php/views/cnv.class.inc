@@ -1,6 +1,7 @@
 <?php declare(strict_types=1);
+
 /**
- * PHP Version 7
+ * PHP Version 8
  *
  * @category CnvViews
  * @package  Loris
@@ -43,6 +44,7 @@ class CNV
             'Sites'    => $sites,
             'Cohorts'  => $cohorts,
             'Platform' => $platform_options,
+            'Sex'      => \Utility::getSexList(),
         ];
     }
 
@@ -55,5 +57,4 @@ class CNV
     {
         return $this->_formElement;
     }
-
 }

@@ -14,7 +14,7 @@
  * - candidate_consent_rel
  * - candidate_consent_history
  *
- * PHP Version 7
+ * PHP Version 8
  *
  * @category Main
  * @package  Loris
@@ -25,7 +25,7 @@
 require_once __DIR__ . '/../generic_includes.php';
 
 $config = \NDB_Config::singleton();
-$db     =& \Database::singleton();
+$db     = $lorisInstance->getDatabaseConnection();
 
 // Specify current database
 $database = $config->getSetting('database');

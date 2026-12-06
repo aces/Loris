@@ -18,9 +18,12 @@ class Database implements LoggerAwareInterface
     use \Psr\Log\LoggerAwareTrait;
 
     /**
-     * The database handle, created by the connect() method
+     * The database handle, created by the connect() method.
+     * This *MUST* be private to ensure close deletes the
+     * last (only) reference to it, which is how connections
+     * are closed in PDO
      *
-     * @var    PDO
+     * @var    ?PDO
      * @access private
      */
     var $_PDO = null;
@@ -41,8 +44,6 @@ class Database implements LoggerAwareInterface
      */
     var $lastInsertID;
 
-    var $_showQueries = false;
-
     var $_trackChanges = true;
 
     var $_preparedStoreHistory;
@@ -56,7 +57,8 @@ class Database implements LoggerAwareInterface
 
     /**
      * Constructor must be public for unit tests to pass, but this should not
-     * be used directly. Should only be called by singleton method.
+     * be used directly. References should only be retrieved via the LorisInstance
+     * object.
      */
     public function __construct()
     {
@@ -65,6 +67,7 @@ class Database implements LoggerAwareInterface
         // NDB_Factory will set an appropriate ApacheLogger after the fact.
         $this->setLogger(new \Psr\Log\NullLogger);
     }
+
     /**
      * Singleton design pattern implementation - creates the object
      * and also connects to the database if necessary.
@@ -81,53 +84,23 @@ class Database implements LoggerAwareInterface
      * @param bool   $trackChanges boolean determining if changes should be
      *                             logged to the history table
      *
-     * @return \Database
-     * @throws \DatabaseException
-     * @access public
+     * @return     \Database
+     * @throws     \DatabaseException
+     * @access     public
+     * @deprecated
      */
-    static function &singleton(
+    static function singleton(
         string $database,
         bool $trackChanges = true
     ): \Database {
-        $username = getenv("LORIS_{$database}_USERNAME");
-        $password = getenv("LORIS_{$database}_PASSWORD");
-        $host     = getenv("LORIS_{$database}_HOST");
-
-        static $connections = [];
-
-        // if no arguments, try to get the first connection or choke
-        if (empty($database)
-            && empty($username)
-            && empty($password)
-            && empty($host)
-        ) {
-            if (!empty($connections)) {
-                reset($connections);
-                $connection = current($connections);
-                return $connection;
-            } else {
-                throw new DatabaseException("No database connection exists");
-            }
-        } else {
-            // name the connection.
-            if ($trackChanges) {
-                $connection = md5($database.$host.$username.$password.'yep');
-            } else {
-                $connection = md5($database.$host.$username.$password.'nope');
-            }
-
-            // create the connection if none exists
-            if (empty($connections[$connection])) {
-                $connections[$connection] = new Database();
-                $connections[$connection]->connect(
-                    $database,
-                    $trackChanges
-                );
-            }
-
-            // return the connection
-            return $connections[$connection];
-        }
+        // We don't have access to $this->logger since it's a static function,
+        // so we need to use error_log() instead of $this->logger->warning().
+        error_log(
+            "Database::singleton is deprecated. "
+            . "Use the getDatabaseConnection method from your LorisInstance"
+            . " object instead."
+        );
+        return \NDB_Factory::singleton()->database();
     }
 
     /**
@@ -158,7 +131,6 @@ class Database implements LoggerAwareInterface
 
         if (class_exists('NDB_Config')) {
             $config =& NDB_Config::singleton();
-            $this->_showQueries = $config->getSetting('showDatabaseQueries');
 
             // get history database from config
             $dbsettings = $config->getSetting("database");
@@ -173,7 +145,7 @@ class Database implements LoggerAwareInterface
 
         try {
             $this->_PDO = new PDO(
-                "mysql:host=$host;dbname=$database;charset=UTF8",
+                "mysql:host=$host;dbname=$database;charset=utf8mb4",
                 $username,
                 $password
             );
@@ -363,7 +335,13 @@ class Database implements LoggerAwareInterface
             // Use ENT_COMPAT, to ensure the same behaviour between PHP 8.1 and
             // earlier versions, since the default flags changed in PHP 8.1.
             $retVal[$key] = is_string($val)
-                ? htmlspecialchars($val, ENT_COMPAT) : $val;
+                ? htmlspecialchars(
+                    $val,
+                    ENT_COMPAT | ENT_SUBSTITUTE | ENT_HTML5,
+                    'UTF-8',
+                    false
+                )
+                    : $val;
         }
         return $retVal;
     }
@@ -444,10 +422,20 @@ class Database implements LoggerAwareInterface
             );
         }
 
+        $operation = 'I'; // Default to an insert
+
+        // If it was an 'ON DUPLICATE KEY UPDATE' query, check the PDO rowCount()
+        if ($onDuplicateUpdate) {
+            $rowsAffected = $prep->rowCount();
+            if ($rowsAffected !== 2) {
+                $operation = 'U'; // It was an update
+            }
+        }
+
         $this->lastInsertID = $this->_PDO->lastInsertId();
 
         // Track changes must be called after last insertId is set
-        $this->trackChanges($table, $set, '2=1', 'I');
+        $this->trackChanges($table, $set, '2=1', $operation);
         return true;
     }
 
@@ -566,7 +554,7 @@ class Database implements LoggerAwareInterface
             $set = $this->_HTMLEscapeArray($set);
         }
         /* This is still here to print the easily readable version on
-         * the top of the page when showDatabaseQueries is on. It isn't
+         * the top of the page when debug log level is on. It isn't
          * actually executed. */
         $query  = "UPDATE $table SET ";
         $query .= $this->_implodeWithKeys(', ', $set, 'set_');
@@ -753,6 +741,7 @@ class Database implements LoggerAwareInterface
         }
         return $rows;
     }
+
     /**
      * Runs an SQL select statement as a prepared query
      *
@@ -760,17 +749,11 @@ class Database implements LoggerAwareInterface
      * @param array<string,mixed> $params Values to use for binding to the
      *                                    prepared statement
      *
-     * @return array<int,array<string,string>> An array of arrays containing
-     *                                          the data.
-     *               The outside (non-associative array contains 1 element per
-     *               row returned by the query, and each element is an associative
-     *               array representing the row in the format ColumnName => Value
+     * @return \LORIS\Database\Query
      */
-    function pselect(string $query, array $params): array
+    function pselect(string $query, array $params): \LORIS\Database\Query
     {
-        $this->_printQuery($query, $params);
-        $stmt = $this->prepare($query);
-        return $this->execute($stmt, $params);
+        return new \LORIS\Database\Query($this->_PDO, $query, $params);
     }
 
     /**
@@ -866,13 +849,17 @@ class Database implements LoggerAwareInterface
      */
     function pselectRow(string $query, array $params): ?array
     {
-        $rows = $this->pselect($query . " LIMIT 2", $params);
-        if (count($rows) > 1) {
+        $query = $this->pselect($query . " LIMIT 2", $params);
+        switch (count($query)) {
+        case 0:
+            return null;
+        case 1:
+            return $query->getFirstRow();
+        default:
             throw new \DomainException(
                 "Attempt to use pselectRow on a query that returns multiple rows"
             );
         }
-        return $rows[0] ?? null;
     }
 
     /**
@@ -1070,10 +1057,10 @@ class Database implements LoggerAwareInterface
         foreach ($dataArray as $key => $item ) {
             if (is_null($item)) {
                 $output[] = $clause == 'where_'
-                ? "`$key` IS NULL" : "`$key` = NULL";
+                ? $this->escape($key) . " IS NULL" : $this->escape($key) . " = NULL";
             } else {
                 $item     = $this->quote((string) $item);
-                $output[] = "`$key`=$item";
+                $output[] = $this->escape($key) . "=$item";
             }
         }
         return implode($glue, $output);
@@ -1115,9 +1102,9 @@ class Database implements LoggerAwareInterface
             $varname = str_replace("%", "_percent_", $key);
             if (is_null($item)) {
                 $output[] = $prefix == 'where_'
-                ? "`$key` IS NULL" : "`$key` = NULL";
+                ? $this->escape($key) . " IS NULL" : $this->escape($key) . " = NULL";
             } else {
-                $output[] = "`$key`=:$prefix$varname";
+                $output[] = $this->escape($key) . "=:$prefix$varname";
                 if ($exec_vals !== null) {
                     $exec_vals["$prefix$varname"] = $item;
                 }
@@ -1269,7 +1256,7 @@ class Database implements LoggerAwareInterface
     }
 
     /**
-     * Print a query if showDatabaseQueries defined in config file
+     * Logs a query if debug log level is on.
      *
      * @param string                $query  The query to replace
      * @param array<string, string> $params The prepared statement parameters
@@ -1288,12 +1275,6 @@ class Database implements LoggerAwareInterface
             $query = str_replace(array_keys($params), array_values($params), $query);
         }
         $this->logger->debug($query, []);
-        if (!$this->_showQueries) {
-            return;
-        }
-        print "$this->_databaseName:"
-            . date("j-M-Y G:i:s", time())
-            .": $query<br>\n";
     }
 
     /**
@@ -1615,5 +1596,38 @@ class Database implements LoggerAwareInterface
     public function getArchitecture(): string
     {
         return $this->_getServerVariable('version_comment');
+    }
+
+    /**
+     * Close the database connection.
+     *
+     * @return void
+     */
+    public function closeConnection(): void
+    {
+        $this->_preparedStoreHistory = null;
+
+        $this->_PDO        = null;
+        $this->_HistoryPDO = null;
+
+    }
+
+    /**
+     * Enable or disables query buffering on the underlying PDO
+     * connection.
+     *
+     * @param bool $buffered - true if query buffering should be enabled
+     *
+     * @return void
+     */
+    public function setBuffering(bool $buffered): void
+    {
+        if ($this->_PDO->setAttribute(
+            \PDO\Mysql::ATTR_USE_BUFFERED_QUERY,
+            $buffered
+        ) == false
+        ) {
+            throw new \DatabaseException("Could not use unbuffered queries");
+        };
     }
 }

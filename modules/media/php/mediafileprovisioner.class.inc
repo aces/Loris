@@ -1,9 +1,10 @@
 <?php declare(strict_types=1);
+
 /**
  * This file implements a data provisioner to get all possible files
  * for the media menu page.
  *
- * PHP Version 7
+ * PHP Version 8
  *
  * @category   Behavioural
  * @package    Main
@@ -19,7 +20,7 @@ namespace LORIS\media;
  * This class implements a data provisioner to get all possible files
  * for the media menu page.
  *
- * PHP Version 7
+ * PHP Version 8
  *
  * @category   Behavioural
  * @package    Main
@@ -46,6 +47,7 @@ class MediaFileProvisioner extends \LORIS\Data\Provisioners\DBRowProvisioner
     function __construct(protected \LORIS\LorisInstance $loris)
     {
         parent::__construct(
+            $loris,
             "SELECT m.file_name as fileName,
                     m.instrument as testName,
                     c.PSCID as pscid,
@@ -60,13 +62,16 @@ class MediaFileProvisioner extends \LORIS\Data\Provisioners\DBRowProvisioner
                		substring(m.comments, 1, 50) as comments,
                     m.last_modified as lastModified,
                		m.file_type as fileType,
-               		s.CandID as candidateId,
+               		c.CandID as candidateId,
                		s.ID as sessionId,
-               		m.hide_file as hideFile,
+                    CASE
+                        WHEN m.hide_file = 0 THEN 'visible'
+                        WHEN m.hide_file = 1 THEN 'hidden'
+                    END AS hideFile,
                		m.id
              FROM media m
              INNER JOIN session s ON m.session_id = s.ID
-             INNER JOIN candidate c ON c.CandID=s.CandID
+             INNER JOIN candidate c ON c.ID=s.CandidateID
              LEFT JOIN language l USING (language_id)
              WHERE s.Active='Y' and c.Active='Y'",
             []
@@ -87,13 +92,25 @@ class MediaFileProvisioner extends \LORIS\Data\Provisioners\DBRowProvisioner
 
         // make sure not to call the factory when $testname is null or ''
         if (!empty($testname) && !isset($this->_instrumentnames[$testname])) {
-            $this->_instrumentnames[$testname] = \NDB_BVL_Instrument::factory(
-                $this->loris,
-                $testname,
-            )->getFullname();
+            try {
+                $this->_instrumentnames[$testname] = \NDB_BVL_Instrument::factory(
+                    $this->loris,
+                    $testname,
+                )->getFullname();
+            } catch (\Exception $e) {
+                error_log(
+                    "There was a problem instantiating the instrument ".
+                    "'$testname'. Make sure the instrument is valid and ".
+                    "functional in order for it to be displayed in the media ".
+                    "module."
+                );
+            }
         }
         $row['fullName'] = $this->_instrumentnames[$testname] ?? null;
 
+        if (isset($row['visitLabel'])) {
+            $row['visitLabel'] = dgettext("visit", $row['visitLabel']);
+        }
         return new MediaFile($row);
     }
 }

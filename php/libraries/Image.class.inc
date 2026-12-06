@@ -1,8 +1,9 @@
 <?php declare(strict_types=1);
+
 /**
  * File that describe the Image class
  *
- * PHP Version 7
+ * PHP Version 8
  *
  *  @category Imaging
  *  @package  Main
@@ -38,6 +39,7 @@ class Image
     private \CenterID $_centerid;
 
     private $_entitytype;
+
     /**
      * Constructor
      *
@@ -53,18 +55,18 @@ class Image
                      SELECT
                        f.File as filelocation,
                        f.OutputType as outputtype,
-                       mst.Scan_type as acquisitionprotocol,
+                       mst.MriScanTypeName as acquisitionprotocol,
                        FileType as filetype,
                        s.CenterID as centerid,
                        c.Entity_type as entitytype
                      FROM
-                       files f 
+                       files f
                      LEFT JOIN session s
                        ON (f.SessionID = s.ID)
                      LEFT JOIN candidate c
-                       ON (s.CandID = c.CandID)
+                       ON (s.CandidateID = c.ID)
                      LEFT JOIN mri_scan_type mst
-                       ON (mst.ID = f.AcquisitionProtocolID)
+                       ON (mst.MriScanTypeID = f.MriScanTypeID)
                      WHERE f.FileID = :v_fileid
                     ',
                     ['v_fileid' => $fileid]
@@ -78,9 +80,10 @@ class Image
             $this->_outputtype   = $dbrow['outputtype'];
             $this->_acquisitionprotocol = $dbrow['acquisitionprotocol'];
             $this->_filetype            = $dbrow['filetype'];
-            $this->_centerid            = new \CenterID($dbrow['centerid']);
+            $this->_centerid            = $dbrow['centerid'] === null
+            ? null
+            : \CenterID::singleton($dbrow['centerid']);
             $this->_entitytype          = $dbrow['entitytype'];
-
         }
     }
 
@@ -100,7 +103,7 @@ class Image
                        SELECT
                          Value
                        FROM
-                         parameter_file pf 
+                         parameter_file pf
                        JOIN parameter_type pt
                          USING (ParameterTypeID)
                        JOIN files f
@@ -132,7 +135,7 @@ class Image
                          pt.Name as name,
                          pf.Value as value
                        FROM
-                         parameter_file pf 
+                         parameter_file pf
                        JOIN parameter_type pt
                          USING (ParameterTypeID)
                        JOIN files f
@@ -143,7 +146,7 @@ class Image
                 ['v_fileid' => $this->_fileid]
             );
         return array_reduce(
-            $dbrows,
+            iterator_to_array($dbrows),
             function ($carry, $row) {
                 $carry[$row['name']] = $row['value'];
                 return $carry;
@@ -239,7 +242,7 @@ class Image
                 $values = array_values($row);
                 return new \LORIS\ImageCaveats(...$values);
             },
-            $rows
+            iterator_to_array($rows)
         );
     }
 
@@ -251,6 +254,46 @@ class Image
     public function getFileInfo(): \SplFileInfo
     {
         return $this->_getFullPath($this->_filelocation);
+    }
+
+    /**
+     * Return a SPLFileInfo object based on this images's properties.
+     *
+     * @return \SplFileInfo
+     */
+    public function getNiiFileInfo(): \SplFileInfo
+    {
+        return $this->_getFullPath($this->getHeader('check_nii_filename'));
+    }
+
+    /**
+     * Return a SPLFileInfo object based on this images's properties.
+     *
+     * @return \SplFileInfo
+     */
+    public function getBvalFileInfo(): \SplFileInfo
+    {
+        return $this->_getFullPath($this->getHeader('check_bval_filename'));
+    }
+
+    /**
+     * Return a SPLFileInfo object based on this images's properties.
+     *
+     * @return \SplFileInfo
+     */
+    public function getBvecFileInfo(): \SplFileInfo
+    {
+        return $this->_getFullPath($this->getHeader('check_bvec_filename'));
+    }
+
+    /**
+     * Return a SPLFileInfo object based on this images's properties.
+     *
+     * @return \SplFileInfo
+     */
+    public function getBidsJsonFileInfo(): \SplFileInfo
+    {
+        return $this->_getFullPath($this->getHeader('bids_json_file'));
     }
 
     /**
@@ -291,6 +334,7 @@ class Image
 
         return new \SplFileInfo($fullpath);
     }
+
     /**
      * Creates an immutable object representation of this Image
      *

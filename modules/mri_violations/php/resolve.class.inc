@@ -1,7 +1,9 @@
-<?php
+<?php declare(strict_types=1);
+
 namespace LORIS\mri_violations;
-use \Psr\Http\Message\ServerRequestInterface;
-use \Psr\Http\Message\ResponseInterface;
+
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Message\ResponseInterface;
 
 /**
  * Implement and endpoint to handle POST requests which resolve
@@ -18,7 +20,8 @@ class Resolve extends \NDB_Page
      *
      * @return boolean true if the user is permitted to see violated scans
      */
-    function _hasAccess(\User $user) : bool
+    #[\Override]
+    public function isAccessibleBy(\User $user): bool
     {
         return $user->hasAnyPermission(
             [
@@ -36,17 +39,25 @@ class Resolve extends \NDB_Page
      *
      * @return ResponseInterface
      */
-    public function handle(ServerRequestInterface $request) : ResponseInterface
+    public function handle(ServerRequestInterface $request): ResponseInterface
     {
         $user = $request->getAttribute("user");
-        if (!$this->_hasAccess($user)) {
-            return new \LORIS\Http\Response\JSON\Forbidden("Access denied");
+        if (!$this->isAccessibleBy($user)) {
+            return new \LORIS\Http\Response\JSON\Forbidden(
+                dgettext(
+                    'loris',
+                    "Access denied"
+                )
+            );
         }
 
         $requestdata = json_decode((string) $request->getBody(), true);
         if (!is_array($requestdata)) {
             return new \LORIS\Http\Response\JSON\BadRequest(
-                "Must submit data in JSON format"
+                dgettext(
+                    'loris',
+                    "Must submit data in JSON format"
+                )
             );
         }
 
@@ -79,7 +90,7 @@ class Resolve extends \NDB_Page
                 // Not modified
                 $response = $response->withStatus(304);
             }
-        } else if ($val !== 'unresolved') {
+        } elseif ($val !== 'unresolved') {
             // no need to insert to DB for Unresolved value.
 
             // Base of the insert
@@ -98,7 +109,8 @@ class Resolve extends \NDB_Page
                 "SELECT ID
                 FROM mri_protocol_violated_scans
                 WHERE (:hash = md5(concat_WS(
-                          ':',minc_location,PatientName,SeriesUID,time_run)
+                          ':',minc_location,PatientName,SeriesUID,time_run,
+                                PhaseEncodingDirection,TE_range,EchoNumber)
                                )
                 )",
                 ['hash' => $hash]
@@ -106,30 +118,16 @@ class Resolve extends \NDB_Page
             if (!empty($ID_mri_protocol_violated_scans)) {
                 $newlyResolved['TypeTable'] = 'mri_protocol_violated_scans';
                 $newlyResolved['ExtID']     = $ID_mri_protocol_violated_scans;
+                $DB->insert('violations_resolved', $newlyResolved);
             }
 
-            // Table 2: mri_violations_log
-            $ID_mri_violations_log = $DB->pselectOne(
-                "SELECT LogID
-                FROM mri_violations_log
-                WHERE (:hash = md5(concat_WS(
-                                ':',MincFile,PatientName,SeriesUID,TimeRun)
-                               )
-                )",
-                ['hash' => $hash]
-            );
-
-            if (!empty($ID_mri_violations_log)) {
-                $newlyResolved['TypeTable'] = 'mri_violations_log';
-                $newlyResolved['ExtID']     = $ID_mri_violations_log;
-            }
-
-            // Table 3: MRICandidateErrors
+            // Table 2: MRICandidateErrors
             $ID_MRICandidateErrors = $DB->pselectOne(
                 "SELECT ID
                 FROM MRICandidateErrors
                 WHERE (:hash = md5(concat_WS(
-                                ':',MincFile,PatientName,SeriesUID,TimeRun)
+                                ':',MincFile,PatientName,SeriesUID,TimeRun,
+                                PhaseEncodingDirection,EchoTime,EchoNumber)
                                )
                 )",
                 ['hash' => $hash]
@@ -138,8 +136,27 @@ class Resolve extends \NDB_Page
             if (!empty($ID_MRICandidateErrors)) {
                 $newlyResolved['TypeTable'] = 'MRICandidateErrors';
                 $newlyResolved['ExtID']     = $ID_MRICandidateErrors;
+                $DB->insert('violations_resolved', $newlyResolved);
             }
-            $DB->insert('violations_resolved', $newlyResolved);
+
+            // Table 3: mri_violations_log
+            $mri_violations_log_ID_list = $DB->pselect(
+                "SELECT LogID
+                FROM mri_violations_log
+                WHERE (:hash = md5(concat_WS(
+                                ':',MincFile,PatientName,SeriesUID,TimeRun,
+                                PhaseEncodingDirection,EchoTime,EchoNumber)
+                               )
+                )",
+                ['hash' => $hash]
+            );
+            error_log(print_r($mri_violations_log_ID_list, true));
+
+            foreach ($mri_violations_log_ID_list as $entry) {
+                $newlyResolved['TypeTable'] = 'mri_violations_log';
+                $newlyResolved['ExtID']     = $entry['LogID'];
+                $DB->insert('violations_resolved', $newlyResolved);
+            }
 
             // Created
             $response = $response->withStatus(201);
@@ -147,4 +164,3 @@ class Resolve extends \NDB_Page
         return $response;
     }
 }
-

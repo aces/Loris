@@ -30,28 +30,28 @@ return [
     "unused_variable_detection" => true,
     "suppress_issue_types" => [
         "PhanUnusedPublicNoOverrideMethodParameter",
+        // Until phan/phan#4746 is fixed
+        "PhanTypeMismatchArgumentInternal"
     ],
     "analyzed_file_extensions" => ["php", "inc"],
     "directory_list" => [
         "php",
         "htdocs",
         "modules",
-        "src",
+	"src",
         "vendor",
         "test"
     ],
     'exclude_file_list' => [
-        'vendor/squizlabs/php_codesniffer/tests/Core/Tokenizer/DoubleQuotedStringTest.inc'
+        'vendor/squizlabs/php_codesniffer/tests/Core/Tokenizer/DoubleQuotedStringTest.inc',
+	'vendor/squizlabs/php_codesniffer/tests/Core/Tokenizers/PHP/OtherContextSensitiveKeywordsTest.inc',
     ],
     "exclude_analysis_directory_list" => [
         "vendor"
     ],
-    "autoload_internal_extension_signatures" => [
-        // Xdebug stubs are bundled with Phan 0.10.1+/0.8.9+ for usage,
-        // because Phan disables xdebug by default.
-        "xdebug"     => "vendor/phan/phan/.phan/internal_stubs/xdebug.phan_php",
-    ],
     "plugins" => [
+	"DollarDollarPlugin",
+	"UncoveredEnumCasesInMatchPlugin",
         "UnreachableCodePlugin",
     ]
 ];

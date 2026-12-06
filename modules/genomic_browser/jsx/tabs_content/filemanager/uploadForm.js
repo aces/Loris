@@ -2,6 +2,16 @@ import React, {Component} from 'react';
 import PropTypes from 'prop-types';
 import ProgressBar from 'ProgressBar';
 import Loader from 'jsx/Loader';
+import {
+  FormElement,
+  CheckboxElement,
+  FileElement,
+  TextareaElement,
+  SelectElement,
+  ButtonElement,
+} from 'jsx/Form';
+import swal from 'sweetalert2';
+import {withTranslation} from 'react-i18next';
 
 /**
  * Genomic Upload Form
@@ -73,6 +83,7 @@ class GenomicUploadForm extends Component {
    * @return {JSX} - React markup for the component
    */
   render() {
+    const {t} = this.props;
     // Waiting for data to load
     if (!this.state.isLoaded) {
       return <Loader/>;
@@ -92,7 +103,7 @@ class GenomicUploadForm extends Component {
     ) ? (
         <CheckboxElement
           name='pscidColumn'
-          label='Use PSCID in column headers'
+          label={t('Use PSCID in column headers', {ns: 'genomic_browser'})}
           id='pscidColumn'
           value={this.state.pscidColumn}
           onUserInput={this.setFileUploadFormData}
@@ -102,32 +113,32 @@ class GenomicUploadForm extends Component {
     const formElements = (
       this.state.formData.fileType !== ''
     ) ? (
-      <React.Fragment>
-        <FileElement
-          name='file'
-          id='mediaUploadEl'
-          onUserInput={this.setFileUploadFormData}
-          ref='file'
-          label='File to upload'
-          required={true}
-          value={this.state.formData.file}
-        />
-        <TextareaElement
-          name='fileDescription'
-          label='Description'
-          value={this.state.formData.fileDescription}
-          required={false}
-          onUserInput={this.setFileUploadFormData}
-        />
-        {checkbox}
-        <div className='row'>
-          <div className='col-sm-9 col-sm-offset-3'>
-            <ProgressBar value={this.state.uploadProgress}/>
+        <React.Fragment>
+          <FileElement
+            name='file'
+            id='mediaUploadEl'
+            onUserInput={this.setFileUploadFormData}
+            ref='file'
+            label={t('File to upload', {ns: 'loris'})}
+            required={true}
+            value={this.state.formData.file}
+          />
+          <TextareaElement
+            name='fileDescription'
+            label={t('Description', {ns: 'genomic_browser'})}
+            value={this.state.formData.fileDescription}
+            required={false}
+            onUserInput={this.setFileUploadFormData}
+          />
+          {checkbox}
+          <div className='row'>
+            <div className='col-sm-9 col-sm-offset-3'>
+              <ProgressBar value={this.state.uploadProgress}/>
+            </div>
           </div>
-        </div>
-        <ButtonElement label='Upload File'/>
-      </React.Fragment>
-    ) : null;
+          <ButtonElement label={t('Upload File', {ns: 'genomic_browser'})}/>
+        </React.Fragment>
+      ) : null;
 
     return (
       <div className='row'>
@@ -140,11 +151,10 @@ class GenomicUploadForm extends Component {
           >
             <SelectElement
               name='fileType'
-              label='File type'
+              label={t('File type', {ns: 'genomic_browser'})}
               options={this.state.options.fileTypes}
               onUserInput={this.setFileUploadFormData}
               ref='fileType'
-              hasError={false}
               required={true}
               value={this.state.formData.fileType}
             />
@@ -169,6 +179,7 @@ class GenomicUploadForm extends Component {
    * Uploads the file to the server
    */
   uploadFile() {
+    const {t} = this.props;
     // Set form data and upload the media file
     const state = Object.assign({}, this.state);
     let formObj = new FormData();
@@ -184,27 +195,28 @@ class GenomicUploadForm extends Component {
         body: formObj,
       }).then((resp) => resp.json())
       .then((data) => {
-          this.setState({
-            formData: {
-              file: '',
-              fileType: '',
-              fileDescription: '',
-              pscidColumn: false,
-            }, // reset form data after successful file upload
-            uploadProgress: -1,
-          });
-          swal('Upload Successful!', '', 'success');
-        }
+        this.setState({
+          formData: {
+            file: '',
+            fileType: '',
+            fileDescription: '',
+            pscidColumn: false,
+          }, // reset form data after successful file upload
+          uploadProgress: -1,
+        });
+        swal.fire(t('Upload successful!', {ns: 'loris'}), '', 'success');
+        this.props.closeFileUploadModal();
+      }
       ).catch((error) => {
         console.error(error);
         const msg = error.responseJSON ?
           error.responseJSON.message
-          : 'Upload error!';
+          : t('Upload error!', {ns: 'genomic_browser'});
         this.setState({
           errorMessage: msg,
           uploadProgress: -1,
         });
-        swal(msg, '', 'error');
+        swal.fire(msg, '', 'error');
       });
   }
 }
@@ -212,6 +224,8 @@ GenomicUploadForm.propTypes = {
   action: PropTypes.string,
   permissions: PropTypes.object,
   baseURL: PropTypes.string.isRequired,
+  closeFileUploadModal: PropTypes.func.isRequired,
+  t: PropTypes.func.isRequired,
 };
 
-export default GenomicUploadForm;
+export default withTranslation('genomic_browser', 'loris')(GenomicUploadForm);

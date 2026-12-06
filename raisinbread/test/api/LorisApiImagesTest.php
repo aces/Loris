@@ -15,6 +15,7 @@ require_once __DIR__ . "/LorisApiAuthenticatedTest.php";
  * @author     Simon Pelletier <simon.pelletier@mcin.ca>
  * @license    http://www.gnu.org/licenses/gpl-3.0.txt GPLv3
  * @link       https://www.github.com/aces/Loris/
+ * @group      api-v0.0.4-dev
  */
 class LorisApiImagesTest extends LorisApiAuthenticatedTest
 {
@@ -91,7 +92,7 @@ class LorisApiImagesTest extends LorisApiAuthenticatedTest
     public function testGetCandidatesCandidVisitImagesFilename(): void
     {
         $resource = fopen($this->imagefileTest, 'w');
-        $stream   = GuzzleHttp\Psr7\stream_for($resource);
+        $stream   = GuzzleHttp\Stream\Stream::factory($resource);
         $response = $this->client->request(
             'GET',
             "candidates/$this->candidTest/$this->visitTest/images/" .
@@ -136,7 +137,7 @@ class LorisApiImagesTest extends LorisApiAuthenticatedTest
             ),
             true
         );
-        $this->assertEquals(null, $imagesArray);    
+        $this->assertEquals(null, $imagesArray);
     }
 
     /**
@@ -285,7 +286,7 @@ class LorisApiImagesTest extends LorisApiAuthenticatedTest
                 'Visit'  => $visit,
                 'File'   => $filename
             ],
-            "QC"       => 'pass',
+            "QC"       => 'Pass',
             "Selected" => false,
             'Caveats'  => [
                 '0' => [
@@ -334,7 +335,7 @@ class LorisApiImagesTest extends LorisApiAuthenticatedTest
                 "candidates/$this->candidTest/$this->visitTest/images/" .
                 "$this->imagefileTest/format/brainbrowser"
             );
-        } 
+        }
         $this->assertEquals(200, $response->getStatusCode());
         // Verify the endpoint has a body
         $body = $response->getBody();
@@ -400,7 +401,7 @@ class LorisApiImagesTest extends LorisApiAuthenticatedTest
         $this->assertArrayHasKey('zspace', $imagesArray);
         $this->assertArrayHasKey('space_length', $imagesArray['zspace']);
         $this->assertArrayHasKey('start', $imagesArray['zspace']);
-        $this->assertArrayHasKey('step', $imagesArray['zspace']);    
+        $this->assertArrayHasKey('step', $imagesArray['zspace']);
     }
 
     /**
@@ -424,7 +425,7 @@ class LorisApiImagesTest extends LorisApiAuthenticatedTest
     void
     {
         $resource        = fopen($this->imagefileTest, 'w');
-        $stream          = GuzzleHttp\Psr7\stream_for($resource);
+        $stream          = GuzzleHttp\Stream\Stream::factory($resource);
         $response_stream = $this->client->request(
             'GET',
             "candidates/$this->candidTest/$this->visitTest/images/" .

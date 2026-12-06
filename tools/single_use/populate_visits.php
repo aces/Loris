@@ -1,4 +1,5 @@
-<?php
+<?php declare(strict_types=1);
+
 /**
  * This script populates the visits table based on the config.xml.
  * This should usually be run on a one time basis, and then the visits
@@ -7,7 +8,7 @@
  *
  * The script also populates the visits_cohort_project_rel table.
  *
- * PHP Version 7
+ * PHP Version 8
  *
  * @category Main
  * @package  Loris
@@ -30,16 +31,20 @@ class VisitsPopulator
 {
     var $DB;
     var $Config;
+
     /**
      * Constructor function. Instantiates references to database and
      * config class.
      *
+     * @param \Database $DB The database to populate visits on
+     *
      * @return VisitsPopulator
      */
-    function __construct()
+    function __construct(\Database $DB)
     {
-        $this->DB     = \Database::singleton();
+        $this->DB     = $DB;
         $this->Config = \NDB_Config::singleton();
+
     }
 
     /**
@@ -115,8 +120,6 @@ class VisitsPopulator
         }
     }
 
-
-
     /**
      * Runs the logic of the script.
      *
@@ -161,7 +164,7 @@ class VisitsPopulator
 }
 // Don't run if we're doing the unit tests, the unit test will call run..
 if (!class_exists('UnitTestCase')) {
-    $Runner = new VisitsPopulator();
+    $Runner = new VisitsPopulator($lorisInstance->getDatabaseConnection());
     $Runner->run();
 }
 

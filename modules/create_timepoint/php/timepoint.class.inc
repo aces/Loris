@@ -82,7 +82,7 @@ class Timepoint extends \NDB_Page implements ETagCalculator
         $cohortGroups = [];
         foreach ($projectOptions as $pid=>$pname) {
             $cohortGroups[$pid] = \Utility::getCohortList(
-                new \ProjectID(strval($pid))
+                \ProjectID::singleton($pid)
             );
         }
         $values['cohortGroups'] = $cohortGroups;
@@ -92,7 +92,7 @@ class Timepoint extends \NDB_Page implements ETagCalculator
         foreach ($cohortGroups as $pid=>$cohortList) {
             foreach ($cohortList as $sid=>$title) {
                 $visitGroups[$pid][$sid] = \Utility::getVisitsForProjectCohort(
-                    new \ProjectID(strval($pid)),
+                    \ProjectID::singleton($pid),
                     $sid
                 );
             }
@@ -109,6 +109,21 @@ class Timepoint extends \NDB_Page implements ETagCalculator
         }
         if (empty($values['psc'])) {
             unset($values['psc']);
+        } else {
+            // Suggested site is the site of the last registered visit
+            $DB = $this->loris->getDatabaseConnection();
+
+            $query  = "
+                SELECT CenterID
+                FROM session s
+                JOIN candidate c ON c.ID=s.CandidateID
+                WHERE c.CandID=:cid AND Date_visit IS NOT NULL
+                ORDER BY Date_visit DESC LIMIT 1
+            ";
+            $where  = ['cid' => $values['identifier']];
+            $result = iterator_to_array($DB->pselect($query, $where));
+
+            $values['defaultpsc'] = $result[0]['CenterID'];
         }
 
         return new \LORIS\Http\Response\JsonResponse(
@@ -151,7 +166,7 @@ class Timepoint extends \NDB_Page implements ETagCalculator
         if ($num_sites == 1) {
             $site = \Site::singleton($user_list_of_sites[0]);
         } else if ($num_sites > 1) {
-            $site = \Site::singleton(new \CenterID(($values['psc'])));
+            $site = \Site::singleton(\CenterID::singleton((intval($values['psc']))));
         }
 
         // Project
@@ -161,7 +176,7 @@ class Timepoint extends \NDB_Page implements ETagCalculator
             // if there is only one project, autoselect first project from array of 1
             $project = \Project::getProjectFromID(array_pop($user_list_of_projects));
         } else if (count($user_list_of_projects) > 1) {
-            $project_id = new \ProjectID($values['project']);
+            $project_id = \ProjectID::singleton(intval($values['project']));
             $project    = \Project::getProjectFromID($project_id);
         }
 
@@ -171,15 +186,9 @@ class Timepoint extends \NDB_Page implements ETagCalculator
             );
         }
 
-        //Visit - Get all visits to map ID back to label for session table
-        $visits     = \Utility::getVisitsForProjectCohort(
-            $project->getId(),
-            intval($values['cohort'])
-        );
-        $visitLabel = $visits[$values['visit']];
-        $visitName  = (new VisitController(
+        $visitName = (new VisitController(
             $this->loris->getDatabaseConnection()
-        ))->getVisitFromVisitLabel($visitLabel)->getName();
+        ))->getVisitFromVisitID(intval($values['visit']))->getName();
 
         \TimePoint::createNew(
             \Candidate::singleton(new CandID($values['candID'])),
@@ -234,44 +243,48 @@ class Timepoint extends \NDB_Page implements ETagCalculator
             null : $values['psc'];
 
         // validate site entered
-        $site = !empty($values['psc']) ? new \CenterID($values['psc']) : null;
+        $site = !empty($values['psc'])
+            ?  \CenterID::singleton(intval($values['psc']))
+            : null;
 
         $user_list_of_sites = $user->getCenterIDs();
         $num_sites          = count($user_list_of_sites);
         $conflict           = [];
         if ($num_sites == 0) {
-            $conflict['psc']
-                = "You must be affiliated with a site to create a timepoint.";
+            $conflict['psc'] = dgettext(
+                "create_timepoint",
+                "You must be affiliated with a site to create a timepoint."
+            );
         } else if ($num_sites > 1 && (empty($site) || !$user->hasCenter($site))) {
-            $conflict['psc']
-                = "Site must be selected from the available dropdown.";
+            $conflict['psc'] = dgettext(
+                "create_timepoint",
+                "Site must be selected from the available dropdown."
+            );
         }
 
         //Project
         $user_list_of_projects = $user->getProjectIDs();
         if (count($user_list_of_projects) == 0) {
-            $conflict['project']
-                = "You must be affiliated with a project to create a timepoint.";
+            $conflict['project'] = dgettext(
+                "create_timepoint",
+                "You must be affiliated with a project to create a timepoint."
+            );
         } else if (count($user_list_of_projects) > 1
             && is_null($values['project'])
         ) {
-            $conflict['project']
-                = "A project must be selected from the available dropdown.";
+            $conflict['project'] = dgettext(
+                "create_timepoint",
+                "A project must be selected from the available dropdown."
+            );
         }
 
         $candid    = $values['candID'];
         $cohortID  = intval($values['cohort']);
-        $projectID = new \ProjectID($values['project']);
+        $projectID = \ProjectID::singleton(intval($values['project']));
 
-        //Visit - Get all visits to map ID back to label for session table
-        $visits     = \Utility::getVisitsForProjectCohort(
-            $projectID,
-            intval($values['cohort'])
-        );
-        $visitLabel = $visits[$values['visit']];
-        $visitName  = (new VisitController(
+        $visitName = (new VisitController(
             $this->loris->getDatabaseConnection()
-        ))->getVisitFromVisitLabel($visitLabel)->getName();
+        ))->getVisitFromVisitID(intval($values['visit']))->getName();
 
         try {
             \TimePoint::isValidVisitLabel(
@@ -287,7 +300,10 @@ class Timepoint extends \NDB_Page implements ETagCalculator
         // validate language
         $languages = \Utility::getLanguageList();
         if (count($languages) > 1 && empty($values['languages'])) {
-            $conflict['languages'] = 'A language must be selected.';
+            $conflict['languages'] = dgettext(
+                "create_timepoint",
+                "A language must be selected."
+            );
         }
         // set form message if exists.
         if ($conflict) {
@@ -304,10 +320,12 @@ class Timepoint extends \NDB_Page implements ETagCalculator
      *
      * @return bool true if user has permission
      */
-    function _hasAccess(\User $user) : bool
+    #[\Override]
+    public function isAccessibleBy(\User $user) : bool
     {
         return $user->hasPermission('data_entry');
     }
+
     /**
      * An ETagCalculator provides the ability to calculate an ETag for
      * an incoming HTTP request.
@@ -323,6 +341,7 @@ class Timepoint extends \NDB_Page implements ETagCalculator
         }
         return md5(json_encode((string) $this->_handleGET($request)->getBody()));
     }
+
     /**
      * Return an array of valid HTTP methods for this endpoint
      *

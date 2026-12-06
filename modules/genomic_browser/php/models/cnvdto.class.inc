@@ -1,7 +1,9 @@
-<?php
-declare(strict_types=1);
+<?php declare(strict_types=1);
 
 namespace LORIS\genomic_browser\Models;
+
+use \LORIS\Data\DataInstance;
+use \LORIS\StudyEntities\SiteHaver;
 
 /**
  * A CnvDTO represents an CNV in the genomic browser module.
@@ -16,23 +18,23 @@ namespace LORIS\genomic_browser\Models;
  * @author   Xavier Lecours <xavier.lecours@mcin.ca>
  *           Alizée Wickenheiser <alizee.wickenheiser@mcin.ca>
  * @license  http://www.gnu.org/licenses/gpl-3.0.txt GPLv3
- * @link     https://github.com/aces/Loris-Trunk
+ * @link     https://github.com/aces/Loris
  */
-class CnvDTO implements \LORIS\Data\DataInstance
+class CnvDTO implements DataInstance, SiteHaver
 {
     /**
      * The centerID
      *
-     * @var string
+     * @var int
      */
-    private $_centerID = "";
+    private $_centerID;
 
     /**
      * The projectID
      *
-     * @var string
+     * @var int
      */
-    private $_projectID = "";
+    private $_projectID;
 
     /**
      * The PSC
@@ -68,13 +70,6 @@ class CnvDTO implements \LORIS\Data\DataInstance
      * @var string
      */
     private $_Cohort = "";
-
-    /**
-     * The DoB
-     *
-     * @var string
-     */
-    private $_DoB = "";
 
     /**
      * The ExternalID
@@ -222,7 +217,6 @@ class CnvDTO implements \LORIS\Data\DataInstance
             'PSCID'             => $this->_PSCID,
             'Sex'               => $this->_Sex,
             'Cohort'            => $this->_Cohort,
-            'DoB'               => $this->_DoB,
             'ExternalID'        => $this->_ExternalID,
             'Chromosome'        => $this->_Chromosome,
             'Strand'            => $this->_Strand,
@@ -248,20 +242,20 @@ class CnvDTO implements \LORIS\Data\DataInstance
     /**
      * Returns the CenterID for this row
      *
-     * @return integer The CenterID
+     * @return \CenterID The CenterID
      */
-    public function getCenterID(): int
+    public function getCenterID(): \CenterID
     {
-        return (int) $this->_centerID;
+        return \CenterID::singleton($this->_centerID);
     }
 
     /**
      * Returns the ProjectID for this row
      *
-     * @return integer The ProjectID
+     * @return \ProjectID The ProjectID
      */
-    public function getProjectID(): int
+    public function getProjectID(): \ProjectID
     {
-        return (int) $this->_projectID;
+        return \ProjectID::singleton($this->_projectID);
     }
 }

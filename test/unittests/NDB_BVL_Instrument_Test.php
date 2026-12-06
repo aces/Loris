@@ -1,8 +1,9 @@
-<?php
+<?php declare(strict_types=1);
+
 /**
  * Unit test for NDB_BVL_Instrument class
  *
- * PHP Version 7
+ * PHP Version 8
  *
  * @category Tests
  * @package  Main
@@ -11,9 +12,12 @@
  * @link     https://www.github.com/aces/Loris/
  */
 namespace Loris\Tests;
+use \LORIS\Data\Scope;
+use \LORIS\Data\Cardinality;
 set_include_path(get_include_path().":" .  __DIR__  . "/../../php/libraries:");
 use PHPUnit\Framework\TestCase;
 require_once __DIR__ . '/../../vendor/autoload.php';
+require_once __DIR__ . '/../../modules/instruments/php/dictionaryitem.class.inc';
 require_once __DIR__ . '/../../php/libraries/NDB_BVL_Instrument.class.inc';
 require_once 'Smarty_hook.class.inc';
 require_once 'NDB_Config.class.inc';
@@ -21,7 +25,7 @@ require_once 'SessionID.php';
 /**
  * Unit test for NDB_BVL_Instrument class
  *
- * PHP Version 7
+ * PHP Version 8
  *
  * @category Tests
  * @package  Main
@@ -35,6 +39,7 @@ class NDB_BVL_Instrument_Test extends TestCase
      * The instrument (or instrument mock) being tested.
      *
      * @var \NDB_BVL_Instrument
+     *      | \PHPUnit\Framework\MockObject\MockObject&\NDB_BVL_Instrument
      */
     private $_instrument;
 
@@ -118,14 +123,14 @@ class NDB_BVL_Instrument_Test extends TestCase
 
         $this->quickForm = new \LorisForm();
 
-        $dictionaryItem = $this->getMockBuilder(
-            \LORIS\Data\Dictionary\DictionaryItem::class
-        )
-            ->disableOriginalConstructor()
-            ->getMock();
-        $dictionaryItem->method('getName')
-            ->willReturn('Test_Date_taken');
-        '@phan-var \LORIS\Data\Dictionary\DictionaryItem $dictionaryItem';
+        $dictionaryItem = new \LORIS\instruments\DictionaryItem(
+            'Test_Date_taken',
+            'Date of Administration',
+            new Scope(Scope::SESSION),
+            new \LORIS\Data\Types\DateType(),
+            new Cardinality(Cardinality::SINGLE),
+            'Date_taken',
+        );
 
         $instrument = $this->getMockBuilder(\NDB_BVL_Instrument::class)
             ->disableOriginalConstructor()
@@ -141,13 +146,13 @@ class NDB_BVL_Instrument_Test extends TestCase
 
         $instrument->form     = $this->quickForm;
         $instrument->testName = "Test";
+        $instrument->name     = "Test";
 
         // Use reflection to set the internal
         // loris object that should have been
         // set by the instrument constructor,
         // if PHPunit hadn't disabled the constructor
         $ref = new \ReflectionProperty(get_class($instrument), 'loris');
-        $ref->setAccessible(true);
         $ref->setValue(
             $instrument,
             new \LORIS\LorisInstance(
@@ -303,7 +308,6 @@ class NDB_BVL_Instrument_Test extends TestCase
         );
     }
 
-
     /**
      * Test that addTextElement and addTextAreaElement adds the correct data to
      * the instrument
@@ -454,7 +458,7 @@ class NDB_BVL_Instrument_Test extends TestCase
                     ],
                     ['label' => '',
                         'name'    => 'hourMinField_status',
-                        'class'   => 'form-control input-sm',
+                        'class'   => 'form-control input-sm not-answered',
                         'type'    => 'select',
                         'options' => [
                             ''             => '',
@@ -468,7 +472,7 @@ class NDB_BVL_Instrument_Test extends TestCase
                 ],
                 'label'     => 'hourMinLabel',
                 'delimiter' => ' ',
-                'options'   => false,
+                'options'   => null,
                 'html'      => $this->_instrument->form->groupHTML($groupEl)
             ]
         );
@@ -542,7 +546,10 @@ class NDB_BVL_Instrument_Test extends TestCase
                         'type'    => 'date',
                         'html'    => $this->_instrument->form
                             ->renderElement($groupEl['elements'][0]),
-                        'options' => ['value' => 'Option']
+                        'options' => [
+                            'value'   => 'Option',
+                            'maxYear' => '9999'
+                        ]
                     ],
                     [
                         'label'   => null,
@@ -584,6 +591,7 @@ class NDB_BVL_Instrument_Test extends TestCase
             ]
         );
     }
+
     /**
      * Test that addNumericElement adds the correct data to the instrument
      *
@@ -827,8 +835,12 @@ class NDB_BVL_Instrument_Test extends TestCase
         $i = $this->getMockBuilder(\NDB_BVL_Instrument::class)
             ->disableOriginalConstructor()
             ->onlyMethods(
-                ["getFullName", "getSubtestList", "getDataDictionary"]
-            )->addMethods(['_setupForm'])->getMock();
+                [
+                    "getFullName",
+                    "getSubtestList",
+                    "getDataDictionary"
+                ]
+            )->getMock();
         $i->method('getFullName')->willReturn("Test Instrument");
         $i->method('getSubtestList')->willReturn(
             [
@@ -845,8 +857,10 @@ class NDB_BVL_Instrument_Test extends TestCase
         $json     = $i->toJSON();
         $outArray = json_decode($json, true);
         assert(is_array($outArray));
+
         $page1 = $outArray['Elements'][0];
         $page2 = $outArray['Elements'][1];
+
         $this->assertEquals(
             $page1,
             [
@@ -856,6 +870,7 @@ class NDB_BVL_Instrument_Test extends TestCase
                 'Description' => 'The first page'
             ]
         );
+
         $this->assertEquals(
             $page2,
             [
@@ -1043,15 +1058,11 @@ class NDB_BVL_Instrument_Test extends TestCase
     function testGetVisitLabel()
     {
         $this->_instrument->commentID = 'commentID1';
-        $this->_mockDB->expects($this->any(0))->method('pselectOne')
-            ->with(
-                "SELECT SessionID FROM flag WHERE CommentID = :CID",
-                ['CID' => 'commentID1']
-            )
+        $this->_mockDB->expects($this->atLeastOnce())->method('pselectOne')
             ->willReturn('123');
-        $this->_mockDB->expects($this->any())->method('pselectRow')
+        $this->_mockDB->method('pselectRow')
             ->willReturn(
-                ['CohortID' => '2', 'ProjectID' => '1',
+                ['CohortID' => '2', 'ProjectID' => 1,
                     'Visit_label' => 'V1', 'CandID' => '300123'
                 ]
             );
@@ -1068,14 +1079,20 @@ class NDB_BVL_Instrument_Test extends TestCase
     function testGetCohortID()
     {
         $this->_instrument->commentID = 'commentID1';
-        $this->_mockDB->expects($this->any(0))->method('pselectOne')
+        $this->_mockDB->expects($this->atLeastOnce())->method('pselectOne')
             ->with(
                 "SELECT SessionID FROM flag WHERE CommentID = :CID",
                 ['CID' => 'commentID1']
             )
             ->willReturn('123');
-        $this->_mockDB->expects($this->any())->method('pselectRow')
-            ->willReturn(['CohortID' => '2','ProjectID' => '1']);
+        $this->_mockDB->method('pselectRow')
+            ->willReturn(
+                [
+                    'CohortID'  => '2',
+                    'ProjectID' => '1',
+                    'CandID'    => '300123'
+                ]
+            );
         $this->assertEquals(2, $this->_instrument->getCohortID());
     }
 
@@ -1138,18 +1155,16 @@ class NDB_BVL_Instrument_Test extends TestCase
         $this->assertEquals(
             $defaults,
             [
-                'ID'                          => '1000',
-                'SessionID'                   => '123',
-                'Test_name'                   => 'Test_name1',
-                'CommentID'                   => 'commentID1',
+                'ID'                          => 1000,
+                'SessionID'                   => 123,
+                'TestID'                      => 1000,
                 'Data_entry'                  => '',
                 'Required_elements_completed' => 'N',
                 'Administration'              => '',
                 'Validity'                    => '',
                 'Exclusion'                   => null,
-                'UserID'                      => '456',
                 'Testdate'                    => '2020-01-01 00:00:00',
-                'Data'                        => null
+                'DataID'                      => null,
             ]
         );
     }
@@ -1202,7 +1217,7 @@ class NDB_BVL_Instrument_Test extends TestCase
     {
         $this->_setUpMockDB();
         $this->_setTableData();
-        $this->_DB->run("UPDATE candidate SET DoD=null WHERE CandID=1");
+        $this->_DB->run("UPDATE candidate SET DoD=null WHERE ID=1");
         $this->_instrument->commentID = 'commentID1';
         $this->_instrument->table     = 'medical_history';
         $this->assertEquals(
@@ -1222,7 +1237,7 @@ class NDB_BVL_Instrument_Test extends TestCase
     {
         $this->_setUpMockDB();
         $this->_setTableData();
-        $this->_DB->run("UPDATE candidate SET DoD='2005-06-02' WHERE CandID=1");
+        $this->_DB->run("UPDATE candidate SET DoD='2005-06-02' WHERE ID=1");
         $this->_instrument->commentID = 'commentID1';
         $this->_instrument->table     = 'medical_history';
         $this->assertEquals(
@@ -1334,16 +1349,19 @@ class NDB_BVL_Instrument_Test extends TestCase
     {
         $this->_setUpMockDB();
         $this->_setTableData();
-        $this->_instrument->commentID = 'commentID1';
-        $this->_instrument->table     = 'medical_history';
-        $this->_instrument->testName  = 'Test';
-        $this->_instrument->formType  = "XIN";
+        $this->_instrument->commentID     = 'commentID1';
+        $this->_instrument->table         = 'medical_history';
+        $this->_instrument->testName      = 'Test';
+        $this->_instrument->formType      = "XIN";
+        $this->_instrument->DataEntryType = "normal";
         $values = ['Date_taken' => '2005-06-06',
             'arthritis_age'        => 2,
             'arthritis_age_status' => 'status'
         ];
         $this->_instrument->_saveValues($values);
-        $dbData = $this->_DB->pselect("SELECT * FROM medical_history", []);
+        $dbData = iterator_to_array(
+            $this->_DB->pselect("SELECT * FROM medical_history", [])
+        );
         $this->assertEquals('77.2', $dbData[0]['Candidate_Age']);
         $this->assertEquals('0', $dbData[0]['Window_Difference']);
         $this->assertEquals(null, $dbData[0]['arthritis_age']);
@@ -1395,6 +1413,7 @@ class NDB_BVL_Instrument_Test extends TestCase
         ];
         $this->assertTrue($this->_instrument->XINValidate($elements));
     }
+
     /**
      * Test that XINRegisterRule sets the values in the XINRules
      * array for the appropriate element name
@@ -1604,7 +1623,6 @@ class NDB_BVL_Instrument_Test extends TestCase
         // set by the instrument constructor,
         // if PHPunit hadn't disabled the constructor
         $ref = new \ReflectionProperty(get_class($otherInstrument), 'loris');
-        $ref->setAccessible(true);
         $ref->setValue(
             $otherInstrument,
             new \LORIS\LorisInstance(
@@ -1621,7 +1639,7 @@ class NDB_BVL_Instrument_Test extends TestCase
             $this->_instrument->diff($otherInstrument),
             [
                 [
-                    'TableName'      => 'medical_history',
+                    'TestName'       => 'Test',
                     'ExtraKeyColumn' => null,
                     'ExtraKey1'      => ' ',
                     'ExtraKey2'      => ' ',
@@ -1649,7 +1667,7 @@ class NDB_BVL_Instrument_Test extends TestCase
         $conflicts_data = [
             [
                 'ConflictID'     => '123',
-                'TableName'      => '',
+                'TestName'       => '',
                 'ExtraKeyColumn' => null,
                 'ExtraKey1'      => '',
                 'ExtraKey2'      => '',
@@ -1666,15 +1684,19 @@ class NDB_BVL_Instrument_Test extends TestCase
         );
         $this->_instrument->commentID = 'commentID1';
         $this->_instrument->table     = 'medical_history';
-        $conflictsBefore = $this->_DB->pselect(
-            "SELECT * FROM conflicts_unresolved",
-            []
+        $conflictsBefore = iterator_to_array(
+            $this->_DB->pselect(
+                "SELECT * FROM conflicts_unresolved",
+                []
+            )
         );
         $this->_instrument->clearInstrument();
         $data           = $this->_instrument->getInstanceData();
-        $conflictsAfter = $this->_DB->pselect(
-            "SELECT * FROM conflicts_unresolved",
-            []
+        $conflictsAfter = iterator_to_array(
+            $this->_DB->pselect(
+                "SELECT * FROM conflicts_unresolved",
+                []
+            )
         );
         $this->_DB->run("DROP TEMPORARY TABLE IF EXISTS conflicts_unresolved");
         $this->assertEquals(null, $data['Examiner']);
@@ -1689,24 +1711,258 @@ class NDB_BVL_Instrument_Test extends TestCase
 
     /**
      * Test that determineDataEntryAllowed returns true if the Data_entry is anything
-     * but 'Complete' and returns false if Data_entry is 'Complete. Test that
-     * validate simply calls determineDataEntryAllowed and has the same output.
+     * but 'Complete' and returns false if Data_entry is 'Complete.
      *
      * @covers NDB_BVL_Instrument::determineDataEntryAllowed
-     * @covers NDB_BVL_Instrument::validate
+     *
      * @return void
      */
-    function testDetermineDataEntryAllowed()
+    public function testDetermineDataEntryAllowed()
     {
         $this->_setUpMockDB();
         $this->_setTableData();
         $this->_instrument->commentID = 'commentID1';
         $this->_instrument->table     = 'medical_history';
         $this->assertTrue($this->_instrument->determineDataEntryAllowed());
-        $this->assertTrue($this->_instrument->validate(['value1']));
         $this->_instrument->commentID = 'commentID2';
         $this->assertFalse($this->_instrument->determineDataEntryAllowed());
-        $this->assertFalse($this->_instrument->validate(['value1']));
+    }
+
+    /**
+     * Test that check validation method with received data.
+     * Empty array parameter case.
+     *
+     * @covers NDB_BVL_Instrument::validate
+     *
+     * @return void
+     */
+    public function testValidateEmptyParameter(): void
+    {
+        $this->_setUpMockDB();
+        $this->_setTableData();
+        $this->_instrument->table     = 'medical_history';
+        $this->_instrument->commentID = 'commentID1';
+        $this->expectException("LorisException");
+        $this->expectExceptionMessage("No data provided.");
+        $this->_instrument->validate([]);
+    }
+
+    /**
+     * Test that check validation method with received data.
+     * Keys validation case - missing keys
+     *
+     * @covers NDB_BVL_Instrument::validate
+     *
+     * @phan-suppress PhanUndeclaredProperty
+     * @phan-suppress PhanUndeclaredMethod
+     *
+     * @return void
+     */
+    public function testValidateMissingRequiredKeys(): void
+    {
+        $this->_setUpMockDB();
+        $this->_setTableData();
+
+        /**
+          * Phan-var
+          *
+          * @phan-var \NDB_BVL_Instrument $instrument
+          */
+
+        $instrument = $this->getMockBuilder(
+            \NDB_BVL_Instrument::class
+        )->disableOriginalConstructor()
+            ->onlyMethods(
+                ["getFullName",
+                    "getSubtestList",
+                    "getDataDictionary"
+                ]
+            )->getMock();
+
+        $instrument->method('getDataDictionary')->willReturn(
+            [
+                (object)['fieldname' => 'arthritis'],
+                (object)['fieldname' => 'hypertension'],
+                (object)['fieldname' => 'concussion_or_head_trauma'],
+            ]
+        );
+
+        // Stub abstract methods so PHPUnit can instantiate the mock
+        $instrument->method('getFullName')->willReturn('Test Instrument');
+        $instrument->method('getSubtestList')->willReturn([]);
+        // phan-suppress-next-line PhanUndeclaredProperty
+        $instrument->_requiredElements = ['arthritis', 'hypertension'];
+
+        // Now call validate with data missing required fields
+        $this->expectException(\LorisException::class);
+        $this->expectExceptionMessageMatches(
+            '/arthritis.*hypertension|hypertension.*arthritis/'
+        );
+
+        // phan-suppress-next-line PhanUndeclaredMethod
+        $instrument->validate(
+            [
+                'concussion_or_head_trauma' => null,
+            ]
+        );
+    }
+
+    /**
+     * Test that check validation method with received data.
+     * Keys validation case - additional keys.
+     *
+     * @covers NDB_BVL_Instrument::validate
+     *
+     * @return void
+     */
+    public function testValidateAdditionalKeys(): void
+    {
+        $this->_setUpMockDB();
+        $this->_setTableData();
+        $this->_instrument->table     = 'medical_history';
+        $this->_instrument->commentID = 'commentID1';
+
+        // using factory to init the instrument
+        // not doing doe snot pass the comparison
+        // (not the full list of fields)
+
+        // data - complete keys + empty values
+        $instrumentQuestions = [
+            // p1
+            "arthritis"                       => null, // required
+            "arthritis_age"                   => null,
+            "pulmonary_issues"                => null,
+            "pulmonary_issues_specific"       => null,
+            // p2
+            "hypertension"                    => null, // required
+            "hypertension_while_pregnant"     => null,
+            "hypertension_while_pregnant_age" => null,
+            // p3
+            "concussion_or_head_trauma"       => null, // required
+            "concussion_1_description"        => null,
+            "concussion_1_hospitalized"       => null,
+            "concussion_1_age"                => null,
+            "concussion_2_description"        => null,
+            "concussion_2_hospitalized"       => null,
+            "concussion_2_age"                => null,
+            "concussion_3_description"        => null,
+            "concussion_3_hospitalized"       => null,
+            "concussion_3_age"                => null,
+            "current_concussion_symptoms"     => null,
+        ];
+
+        // additional keys, adding two new unexpected keys
+        $instrumentQuestions["aaa"] = 123;
+        $instrumentQuestions["bbb"] = "a text";
+
+        // expect error on these 2 additional fields
+        $this->expectException("LorisException");
+        $this->expectExceptionMessageMatches(
+            '/Additional field\(s\) not permitted:.*aaa,bbb/'
+        );
+        // phan-suppress-next-line PhanUndeclaredMethod
+        $this->_instrument->validate($instrumentQuestions);
+    }
+
+    /**
+     * Test that check validation method with received data.
+     * Values validation case.
+     *
+     * @covers NDB_BVL_Instrument::validate
+     *
+     * @phan-suppress PhanUndeclaredProperty
+     * @phan-suppress PhanUndeclaredMethod
+     * @return        void
+     */
+    public function testValidateValues(): void
+    {
+        $this->_setUpMockDB();
+        $this->_setTableData();
+
+        $this->_instrument = $this->getMockBuilder(
+            \NDB_BVL_Instrument::class
+        )
+            ->disableOriginalConstructor()
+            ->onlyMethods(["getFullName", "getSubtestList", "getDataDictionary"])
+            ->getMock();
+        // phan-suppress-next-line PhanUndeclaredProperty
+        $this->_instrument->_requiredElements = [
+            'arthritis', 'hypertension', 'concussion_or_head_trauma'
+        ];
+
+        $instrumentQuestions = [
+        // p1
+            "arthritis"                       => 'string', // required
+            "arthritis_age"                   => 'string',
+            "pulmonary_issues"                => 'string',
+            "pulmonary_issues_specific"       => 'string',
+        // p2
+            "hypertension"                    => 'string', // required
+            "hypertension_while_pregnant"     => 'string',
+            "hypertension_while_pregnant_age" => 'string',
+        // p3
+            "concussion_or_head_trauma"       => 'string', // required
+            "concussion_1_description"        => 'string',
+            "concussion_1_hospitalized"       => 'string',
+            "concussion_1_age"                => 'string',
+            "concussion_2_description"        => 'string',
+            "concussion_2_hospitalized"       => 'string',
+            "concussion_2_age"                => 'string',
+            "concussion_3_description"        => 'string',
+            "concussion_3_hospitalized"       => 'string',
+            "concussion_3_age"                => 'string',
+            "current_concussion_symptoms"     => 'string',
+        ];
+
+        $this->_instrument->method('getDataDictionary')->willReturn(
+            array_map(
+                fn($field) => new class($field) {
+                public string $fieldname;
+
+                /**
+                 * Constructor.
+                 *
+                 * @param {string} $field field
+                 *
+                 * @return void
+                 */
+                public function __construct($field)
+                {
+                                $this->fieldname = $field;
+                }
+
+                /**
+                 * GetDataType.
+                 *
+                 * @return \LORIS\Data\Types\StringType
+                 */
+                public function getDataType()
+                {
+                                return new \LORIS\Data\Types\StringType();
+
+                }
+                },
+                array_keys($instrumentQuestions)
+            )
+        );
+        // phan-suppress-next-line PhanUndeclaredProperty
+        $this->_instrument->table = 'medical_history';
+        // phan-suppress-next-line PhanUndeclaredProperty
+        $this->_instrument->commentID = 'commentID1';
+
+        $mockConfig = $this->createMock(\NDB_Config::class);
+        $mockConfig->method('getSetting')->with(
+            'dateDisplayFormat'
+        )->willReturn('Y-m-d');
+
+        $mockLoris = $this->createMock(\LORIS\LorisInstance::class);
+        $mockLoris->method('getConfiguration')->willReturn($mockConfig);
+
+        $ref = new \ReflectionProperty(get_class($this->_instrument), 'loris');
+        $ref->setValue($this->_instrument, $mockLoris);
+        // phan-suppress-next-line PhanUndeclaredMethod
+        $this->_instrument->validate($instrumentQuestions);
+
     }
 
     /**
@@ -1790,7 +2046,8 @@ class NDB_BVL_Instrument_Test extends TestCase
         $this->_setUpMockDB();
         $this->_setTableData();
         $this->_instrument->setup("commentID1", "page");
-        $this->_instrument->table = 'medical_history';
+        $this->_instrument->table         = 'medical_history';
+        $this->_instrument->DataEntryType = "normal";
         $this->assertStringContainsString(
             "<input  name=\"candID\" value=\"\" type=\"hidden\">\n",
             $this->_instrument->display()
@@ -1848,14 +2105,32 @@ class NDB_BVL_Instrument_Test extends TestCase
         $this->_DB->run("DROP TEMPORARY TABLE IF EXISTS test_battery");
         $this->_DB->run("DROP TEMPORARY TABLE IF EXISTS parameter_type");
         $this->_DB->setFakeTableData(
+            "test_names",
+            [
+                [
+                    'ID'            => '1000',
+                    'Test_name'     => 'Test_name',
+                    'Full_name'     => 'Test Test',
+                    'Sub_group'     => '1',
+                    'IsDirectEntry' => '0',
+                ],
+                [
+                    'ID'            => '1001',
+                    'Test_name'     => 'Test_name2',
+                    'Full_name'     => 'Test Test 2',
+                    'Sub_group'     => '1',
+                    'IsDirectEntry' => '0',
+                ],
+            ]
+        );
+        $this->_DB->setFakeTableData(
             "flag",
             [
                 [
                     'ID'                          => '1000',
                     'SessionID'                   => '123',
                     'CommentID'                   => 'commentID1',
-                    'Test_name'                   => 'Test_name1',
-                    'UserID'                      => '456',
+                    'TestID'                      => '1000',
                     'Data_entry'                  => 'Incomplete',
                     'Administration'              => 'admin1',
                     'Validity'                    => 'valid1',
@@ -1865,8 +2140,7 @@ class NDB_BVL_Instrument_Test extends TestCase
                     'ID'                          => '2000',
                     'SessionID'                   => '234',
                     'CommentID'                   => 'commentID2',
-                    'Test_name'                   => 'Test_name2',
-                    'UserID'                      => '457',
+                    'TestID'                      => '1001',
                     'Data_entry'                  => 'Complete',
                     'Administration'              => 'admin2',
                     'Validity'                    => 'valid2',
@@ -1878,13 +2152,15 @@ class NDB_BVL_Instrument_Test extends TestCase
             "candidate",
             [
                 [
-                    'CandID' => 1,
+                    'ID'     => 1,
+                    'CandID' => 100000,
                     'DoB'    => '1999-01-01',
                     'DoD'    => '2016-01-01',
                     'PSCID'  => '345'
                 ],
                 [
-                    'CandID' => 2,
+                    'ID'     => 2,
+                    'CandID' => 100001,
                     'DoB'    => '1999-01-01',
                     'DoD'    => '2016-01-01',
                     'PSCID'  => '346'
@@ -1895,14 +2171,14 @@ class NDB_BVL_Instrument_Test extends TestCase
             "session",
             [
                 [
-                    'ID'       => '123',
-                    'CandID'   => 1,
-                    'CohortID' => '12'
+                    'ID'          => '123',
+                    'CandidateID' => 1,
+                    'CohortID'    => '12'
                 ],
                 [
-                    'ID'       => '234',
-                    'CandID'   => 2,
-                    'CohortID' => '12'
+                    'ID'          => '234',
+                    'CandidateID' => 2,
+                    'CohortID'    => '12'
                 ]
             ]
         );
@@ -1911,13 +2187,11 @@ class NDB_BVL_Instrument_Test extends TestCase
             [
                 [
                     'CommentID'  => 'commentID1',
-                    'UserID'     => '456',
                     'Examiner'   => 'Test Examiner1',
                     'Date_taken' => '2010-05-05'
                 ],
                 [
                     'CommentID'  => 'commentID2',
-                    'UserID'     => '457',
                     'Examiner'   => 'Test Examiner2',
                     'Date_taken' => '2010-05-05'
                 ],
@@ -1927,11 +2201,12 @@ class NDB_BVL_Instrument_Test extends TestCase
             "test_battery",
             [
                 [
-                    'Active'     => 'Y',
-                    'Test_name'  => 'TestName1_proband',
-                    'CohortID'   => '12',
-                    'AgeMinDays' => 0,
-                    'AgeMaxDays' => 100
+                    'Active'                 => 'Y',
+                    'Test_name'              => 'TestName1_proband',
+                    'CohortID'               => '12',
+                    'AgeMinDays'             => 0,
+                    'AgeMaxDays'             => 100,
+                    'DoubleDataEntryEnabled' => 'Y'
                 ]
             ]
         );
@@ -1978,7 +2253,6 @@ class NDB_BVL_Instrument_Test extends TestCase
         $this->_factoryForDB->setConfig($this->_config);
 
         $ref = new \ReflectionProperty(get_class($this->_instrument), 'loris');
-        $ref->setAccessible(true);
         $ref->setValue(
             $this->_instrument,
             new \LORIS\LorisInstance(

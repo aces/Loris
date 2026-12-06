@@ -1,8 +1,9 @@
 <?php declare(strict_types=1);
+
 /**
  * File that describe the Recording class
  *
- * PHP Version 7
+ * PHP Version 8
  *
  *  @category Recording
  *  @package  Main
@@ -41,6 +42,7 @@ class Recording
     private ?string $_electrode_file_path;
     private ?string $_event_file_path;
     private ?string $_archive_file_path;
+
     /**
      * Constructor
      *
@@ -60,16 +62,45 @@ class Recording
                        FileType                 as filetype,
                        s.CenterID               as centerid,
                        c.Entity_type            as entitytype,
-                       pc.FilePath              as channel_file_path,
-                       pe.FilePath              as electrode_file_path,
-                       pte.FilePath             as event_file_path,
-                       pa.FilePath              as archive_file_path
+                       (
+                         SELECT pc.FilePath
+                         FROM physiological_channel pc
+                         WHERE pc.PhysiologicalFileID = f.PhysiologicalFileID
+                         ORDER BY pc.PhysiologicalChannelID
+                         LIMIT 1
+                       ) as channel_file_path,
+                       (
+                         SELECT pe.FilePath
+                         FROM physiological_electrode pe
+                         INNER JOIN physiological_coord_system_electrode_rel pcser
+                           USING (PhysiologicalElectrodeID)
+                         WHERE pcser.PhysiologicalFileID
+                           = f.PhysiologicalFileID
+                         ORDER BY pe.PhysiologicalElectrodeID
+                         LIMIT 1
+                       ) as electrode_file_path,
+                       (
+                         SELECT pef.FilePath
+                         FROM physiological_task_event pte
+                         INNER JOIN physiological_event_file pef
+                           USING (EventFileID)
+                         WHERE pte.PhysiologicalFileID = f.PhysiologicalFileID
+                         ORDER BY pte.PhysiologicalTaskEventID
+                         LIMIT 1
+                       ) as event_file_path,
+                       (
+                         SELECT pa.FilePath
+                         FROM physiological_archive pa
+                         WHERE pa.PhysiologicalFileID = f.PhysiologicalFileID
+                         ORDER BY pa.PhysiologicalArchiveID
+                         LIMIT 1
+                       ) as archive_file_path
                      FROM
-                       physiological_file f 
+                       physiological_file f
                      LEFT JOIN session s
                        ON (f.SessionID = s.ID)
                      LEFT JOIN candidate c
-                       ON (s.CandID = c.CandID)
+                       ON (s.CandidateID = c.ID)
                      LEFT JOIN  physiological_output_type pot
                        ON (
                         pot.PhysiologicalOutputTypeID = f.PhysiologicalOutputTypeID
@@ -78,26 +109,6 @@ class Recording
                        ON (
                         pm.PhysiologicalModalityID = f.PhysiologicalModalityID
                        )
-                     LEFT JOIN (
-                       SELECT PhysiologicalFileID, FilePath
-                       FROM physiological_channel
-                       LIMIT 1
-                     ) pc
-                       ON (pc.PhysiologicalFileID = f.PhysiologicalFileID)
-                     LEFT JOIN (
-                       SELECT PhysiologicalFileID, FilePath
-                       FROM physiological_electrode
-                       LIMIT 1
-                     ) pe
-                       ON (pe.PhysiologicalFileID = f.PhysiologicalFileID)
-                     LEFT JOIN (
-                       SELECT PhysiologicalFileID, FilePath
-                       FROM physiological_task_event
-                       LIMIT 1
-                     ) pte
-                       ON (pte.PhysiologicalFileID = f.PhysiologicalFileID)
-                     LEFT JOIN physiological_archive pa
-                       ON (pa.PhysiologicalFileID = f.PhysiologicalFileID)
                      WHERE f.PhysiologicalFileID = :v_fileid
                     ',
                     ['v_fileid' => $fileid]
@@ -111,7 +122,7 @@ class Recording
             $this->_outputtype   = $dbrow['outputtype'];
             $this->_acquisitionmodality = $dbrow['acquisitionmodality'];
             $this->_filetype            = $dbrow['filetype'];
-            $this->_centerid            = new \CenterID($dbrow['centerid']);
+            $this->_centerid            = \CenterID::singleton($dbrow['centerid']);
             $this->_entitytype          = $dbrow['entitytype'];
             $this->_channel_file_path   = $dbrow['channel_file_path'];
             $this->_electrode_file_path = $dbrow['electrode_file_path'];
@@ -139,7 +150,7 @@ class Recording
                          physiological_parameter_file
                        WHERE
                          ParameterTypeID = (
-                           SELECT ParameterTypeID 
+                           SELECT ParameterTypeID
                            FROM parameter_type
                            WHERE Name = :v_headername
                          )
@@ -169,7 +180,7 @@ class Recording
                          pt.Name as name,
                          pf.Value as value
                        FROM
-                         physiological_parameter_file pf 
+                         physiological_parameter_file pf
                        JOIN parameter_type pt
                          USING (ParameterTypeID)
                        WHERE
@@ -178,7 +189,7 @@ class Recording
                 ['v_fileid' => $this->_fileid]
             );
         return array_reduce(
-            $dbrows,
+            iterator_to_array($dbrows),
             function ($carry, $row) {
                 $carry[$row['name']] = $row['value'];
                 return $carry;
@@ -305,7 +316,7 @@ class Recording
                          pc.Unit                as unit,
                          pc.FilePath            as filepath
                        FROM
-                         physiological_channel pc 
+                         physiological_channel pc
                        JOIN physiological_channel_type pct
                          USING (PhysiologicalChannelTypeID)
                        JOIN physiological_status_type pst
@@ -320,7 +331,7 @@ class Recording
                 $values = array_values($row);
                 return new \LORIS\RecordingChannels(...$values);
             },
-            $dbrows
+            iterator_to_array($dbrows)
         );
     }
 
@@ -340,28 +351,37 @@ class Recording
                          pe.Name                as electrodename,
                          pet.ElectrodeType      as electrodetype,
                          pem.ElectrodeMaterial  as electrodematerial,
-                         pe.X                   as x,
-                         pe.Y                   as y,
-                         pe.Z                   as z,
+                         po.X                   as x,
+                         po.Y                   as y,
+                         po.Z                   as z,
                          pe.Impedance           as Impedance,
                          pe.FilePath            as filepath
                        FROM
-                         physiological_electrode pe 
+                         physiological_electrode pe
                        JOIN physiological_electrode_type pet
                          USING (PhysiologicalElectrodeTypeID)
                        JOIN physiological_electrode_material pem
                          USING (PhysiologicalElectrodeMaterialID)
+                       JOIN point_3d po
+                         USING (Point3DID)
+                       JOIN physiological_coord_system_electrode_rel pcser
+                         USING (PhysiologicalElectrodeID)
                        WHERE
-                         pe.PhysiologicalFileID = :v_fileid
+                        pcser.PhysiologicalFileID = :v_fileid
                       ',
                 ['v_fileid' => $this->_fileid]
             );
         return array_map(
             function ($row) {
-                $values = array_values($row);
+                $values = array_map(
+                    function ($val) {
+                           return $val === null ? null : strval($val);
+                    },
+                    array_values($row)
+                );
                 return new \LORIS\RecordingElectrodes(...$values);
             },
-            $dbrows
+            iterator_to_array($dbrows)
         );
     }
 
@@ -385,9 +405,11 @@ class Recording
                          pte.EventType    as eventtype,
                          pte.TrialType    as trialtype,
                          pte.ResponseTime as responsetime,
-                         pte.FilePath     as filepath
+                         pef.FilePath     as filepath
                        FROM
-                         physiological_task_event pte 
+                         physiological_task_event pte
+                        JOIN physiological_event_file pef
+                         USING (EventFileID)
                        WHERE
                          pte.PhysiologicalFileID = :v_fileid
                       ',
@@ -398,7 +420,7 @@ class Recording
                 $values = array_values($row);
                 return new \LORIS\RecordingEvents(...$values);
             },
-            $dbrows
+            iterator_to_array($dbrows)
         );
     }
 

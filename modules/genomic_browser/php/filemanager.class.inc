@@ -22,7 +22,6 @@ use \LORIS\Middleware\ETagCalculator;
  */
 class FileManager extends \NDB_Page implements ETagCalculator
 {
-
     /**
      * This function will return a json response.
      *
@@ -44,6 +43,7 @@ class FileManager extends \NDB_Page implements ETagCalculator
             );
         }
     }
+
     /**
      * Initialize setup, the extra values for the
      * create timepoint form. (psc & errors)
@@ -54,6 +54,33 @@ class FileManager extends \NDB_Page implements ETagCalculator
      */
     private function _handleGET(ServerRequestInterface $request) : ResponseInterface
     {
+        // Parse GET query params.
+        $values = $request->getQueryParams();
+        // GET request for downloading file by ID.
+        if ($values['filename'] ?? false) {
+            $factory  = \NDB_Factory::singleton();
+            $config   = $factory->config();
+            $filesDir = \Utility::appendForwardSlash(
+                $config->getSetting('GenomicDataPath')
+            );
+            try {
+                $downloadhandler = new \LORIS\FilesDownloadHandler(
+                    new \SplFileInfo($filesDir)
+                );
+                $request         = $request->withAttribute(
+                    'filename',
+                    $values['filename']
+                );
+                return $downloadhandler->handle($request);
+            } catch (\LorisException $e) {
+                // FilesUploadHandler throws an exception if there's a problem with
+                // the downloaddir.
+                return new \LORIS\Http\Response\JSON\InternalServerError(
+                    $e->getMessage()
+                );
+            }
+        }
+
         $provisioner = new FilesProvisioner();
         $user        = $request->getAttribute('user');
 
@@ -102,9 +129,12 @@ class FileManager extends \NDB_Page implements ETagCalculator
         // handles upload process - returns status of file upload.
         $response = $genomicFile->setupUploading(
             $request->getAttribute('user'), // user
-            $_FILES, // file data
+            $request->getUploadedFiles(), // file data
             $values // post request values.
         );
+        if (empty($response)) {
+            return new \LORIS\Http\Response\JSON\BadRequest();
+        }
 
         // Send file upload status.
         return new \LORIS\Http\Response\JsonResponse(
@@ -133,7 +163,8 @@ class FileManager extends \NDB_Page implements ETagCalculator
      *
      * @return bool true if user has permission
      */
-    function _hasAccess(\User $user) : bool
+    #[\Override]
+    public function isAccessibleBy(\User $user) : bool
     {
         return $user->hasAnyPermission(
             [
@@ -155,5 +186,4 @@ class FileManager extends \NDB_Page implements ETagCalculator
             'POST',
         ];
     }
-
 }

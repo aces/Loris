@@ -1,4 +1,5 @@
 <?php declare(strict_types=1);
+
 /**
  * This class features the code for the menu portion of the LORIS
  * electrophysiology browser module.
@@ -14,10 +15,10 @@
  */
 namespace LORIS\electrophysiology_browser;
 
+use LORIS\electrophysiology_browser\Models\DatasetTags;
 use \Psr\Http\Message\ServerRequestInterface;
 use \Psr\Http\Message\ResponseInterface;
 use LORIS\electrophysiology_browser\Models\ElectrophysioFile;
-use LORIS\electrophysiology_browser\Models\ElectrophysioAnnotations;
 use LORIS\electrophysiology_browser\Models\ElectrophysioEvents;
 
 /**
@@ -46,11 +47,12 @@ class Sessions extends \NDB_Page
      *
      * @return bool whether the user has access
      */
-    function _hasAccess(\User $user) : bool
+    #[\Override]
+    public function isAccessibleBy(\User $user) : bool
     {
         return (($user->hasPermission('electrophysiology_browser_view_allsites')
                 || ($user->hasCenter($this->timepoint->getCenterID())
-                && $user->hasPermission('electrophysiology_browser_view_site'))
+                    && $user->hasPermission('electrophysiology_browser_view_site'))
             ) && $user->hasProject($this->timepoint->getProject()->getId()));
     }
 
@@ -102,7 +104,7 @@ class Sessions extends \NDB_Page
         $parameters = $request->getQueryParams();
         $user       = $request->getAttribute('user');
 
-        if (!$this->_hasAccess($user)) {
+        if (!$this->isAccessibleBy($user)) {
             return (new \LORIS\Middleware\PageDecorationMiddleware($user))
                 ->process(
                     $request,
@@ -137,9 +139,10 @@ class Sessions extends \NDB_Page
                 'Invalid output type'
             ));
         }
-        return $this->getSessionData($outputType);
+        // Header fixes tab re-open bug (json payload)
+        return $this->getSessionData($outputType)
+            ->withHeader("Cache-Control", "no-store");
     }
-
 
     /**
      * Get the session data information.
@@ -151,26 +154,28 @@ class Sessions extends \NDB_Page
     function getSessionData($outputType)
     {
 
-        $db = \NDB_Factory::singleton()->database();
+        $db = $this->loris->getDatabaseConnection();
 
-        $query = 'SELECT
+        $query = "SELECT
                 DISTINCT(pf.SessionID)
               FROM physiological_file pf
+                JOIN ephys_browser_file_type ebft ON (pf.FileType = ebft.Type)
                 LEFT JOIN session s ON (s.ID=pf.SessionID)
-                LEFT JOIN candidate c USING (CandID)
+                LEFT JOIN candidate c ON (c.ID=s.CandidateID)
                 LEFT JOIN psc ON (s.CenterID=psc.CenterID)
                 LEFT JOIN physiological_output_type pot
                   USING (PhysiologicalOutputTypeID)
               WHERE
-                s.Active = "Y"
-                AND pf.FileType IN ('.
-                '"bdf", "cnt", "edf", "set", "vhdr", "vsm", "archive"'.
-                ') ORDER BY pf.SessionID';
+                s.Active = 'Y'
+                ORDER BY pf.SessionID";
 
         $response = [];
 
         $sessions            = $db->pselect($query, []);
-        $sessions            = array_column($sessions, 'SessionID');
+        $sessions            = array_column(
+            iterator_to_array($sessions),
+            'SessionID'
+        );
         $response['patient'] = $this->getSubjectData($outputType);
         $response['database']    = array_values(
             $this->getFilesData($outputType)
@@ -182,7 +187,6 @@ class Sessions extends \NDB_Page
 
         return new \LORIS\Http\Response\JSON\OK($response);
     }
-
 
     /**
      * Get the subject data information.
@@ -211,8 +215,6 @@ class Sessions extends \NDB_Page
         return $subjectData;
     }
 
-
-
     /**
      * Get the list of electrophysiology recordings with their recording information.
      *
@@ -222,14 +224,14 @@ class Sessions extends \NDB_Page
      */
     function getFilesData(string $outputType)
     {
-        $db = \NDB_Factory::singleton()->database();
+        $db = $this->loris->getDatabaseConnection();
 
         $fileCollection = [];
         $params         = [];
         $params['SID']  = $this->sessionID;
         $query          = 'SELECT
                          pf.PhysiologicalFileID
-                       FROM
+                         FROM
                          physiological_file pf ';
 
         if ($outputType != 'all_types') {
@@ -252,7 +254,6 @@ class Sessions extends \NDB_Page
         return $fileCollection;
     }
 
-
     /**
      * Get the electrophysiology recording summary metadata.
      *
@@ -262,11 +263,11 @@ class Sessions extends \NDB_Page
      */
     function getSummary(array $file) : array
     {
-        $db = \NDB_Factory::singleton()->database();
+        $db = $this->loris->getDatabaseConnection();
 
         $fileSummary     = [];
         $physioFileID    = intval($file['PhysiologicalFileID']);
-        $physioFileObj   = new ElectrophysioFile($physioFileID);
+        $physioFileObj   = new ElectrophysioFile($this->loris, $physioFileID);
         $physioFile      = $physioFileObj->getParameter('FilePath');
         $modality        = $physioFileObj->getParameter('Modality');
         $modalityPrefix  = $modality === 'ieeg' ? 'iEEG' : 'EEG';
@@ -284,7 +285,10 @@ class Sessions extends \NDB_Page
 
         $fileSummary['summary'] = [
             [
-                'name'  => 'Sampling Frequency',
+                'name'  => dgettext(
+                    'electrophysiology_browser',
+                    'Sampling Frequency'
+                ),
                 'value' => $physioFileObj->getParameter('SamplingFrequency'),
             ],
         ];
@@ -292,12 +296,15 @@ class Sessions extends \NDB_Page
             $fileSummary['summary'],
             array_map(
                 fn($channel) =>
-                    [
-                        'name'  => $channel.' Channel Count',
-                        'value' => $physioFileObj->getParameter(
-                            $channel.'ChannelCount'
-                        ),
-                    ],
+                [
+                    'name'  => sprintf(
+                        dgettext('electrophysiology_browser', '%s Channel Count'),
+                        $channel,
+                    ),
+                    'value' => $physioFileObj->getParameter(
+                        $channel.'ChannelCount'
+                    ),
+                ],
                 $channels
             )
         );
@@ -305,13 +312,19 @@ class Sessions extends \NDB_Page
             $fileSummary['summary'],
             [
                 [
-                    'name'  => 'Reference',
+                    'name'  => dgettext(
+                        'electrophysiology_browser',
+                        'Reference'
+                    ),
                     'value' => $physioFileObj->getParameter(
                         $modalityPrefix.'Reference'
                     ),
                 ],
                 [
-                    'name'  => 'Powerline Frequency',
+                    'name'  => dgettext(
+                        'electrophysiology_browser',
+                        'Powerline Frequency'
+                    ),
                     'value' => $physioFileObj->getParameter('PowerLineFrequency'),
                 ],
             ]
@@ -321,135 +334,225 @@ class Sessions extends \NDB_Page
 
         $fileSummary['details'] = [
             [
-                'name'  => 'Task Name',
+                'name'  => dgettext(
+                    'electrophysiology_browser',
+                    'Task Name',
+                ),
                 'value' => $physioFileObj->getParameter('TaskName'),
             ],
             [
-                'name'  => 'Task Description',
+                'name'  => dgettext(
+                    'electrophysiology_browser',
+                    'Task Description',
+                ),
                 'value' => $physioFileObj->getParameter('TaskDescription'),
             ],
             [
-                'name'  => 'Instructions',
+                'name'  => dgettext(
+                    'electrophysiology_browser',
+                    'Instructions',
+                ),
                 'value' => $physioFileObj->getParameter('Instructions'),
             ],
             [
-                'name'  => 'Recording Type',
+                'name'  => dgettext(
+                    'electrophysiology_browser',
+                    'Recording Type',
+                ),
                 'value' => $physioFileObj->getParameter('RecordingType'),
             ],
             [
-                'name'  => 'Recording Split Count',
+                'name'  => dgettext(
+                    'electrophysiology_browser',
+                    'Recording Split Count',
+                ),
                 'value' => $physioFileObj->getParameter('SplitCount'),
             ],
             [
-                'name'  => 'Recording Duration',
+                'name'  => dgettext(
+                    'electrophysiology_browser',
+                    'Recording Duration',
+                ),
                 'value' => $physioFileObj->getParameter('RecordingDuration'),
             ],
             [
-                'name'  => 'Epoch Length',
+                'name'  => dgettext(
+                    'electrophysiology_browser',
+                    'Epoch Length',
+                ),
                 'value' => $physioFileObj->getParameter('EpochLength'),
             ],
             [
-                'name'  => 'Subject Artefact Description',
+                'name'  => dgettext(
+                    'electrophysiology_browser',
+                    'Subject Artefact Description',
+                ),
                 'value' => $physioFileObj->getParameter(
                     'SubjectArtefactDescription'
                 ),
             ],
             [
-                'name'  => 'Head Circumference',
+                'name'  => dgettext(
+                    'electrophysiology_browser',
+                    'Head Circumference',
+                ),
                 'value' => $physioFileObj->getParameter('HeadCircumference'),
             ],
             [
-                'name'  => 'Placement Scheme',
+                'name'  => dgettext(
+                    'electrophysiology_browser',
+                    'Placement Scheme',
+                ),
                 'value' =>  $physioFileObj->getParameter(
                     $modalityPrefix.'PlacementScheme'
                 ),
             ],
             [
-                'name'  => 'Ground',
+                'name'  => dgettext(
+                    'electrophysiology_browser',
+                    'Ground',
+                ),
                 'value' => $physioFileObj->getParameter($modalityPrefix.'Ground'),
             ],
             [
-                'name'  => 'Trigger Channel Count',
+                'name'  => dgettext(
+                    'electrophysiology_browser',
+                    'Trigger Channel Count',
+                ),
                 'value' => $physioFileObj->getParameter('TriggerChannelCount'),
             ],
             [
-                'name'  => 'Misc Channel Count',
+                'name'  => dgettext(
+                    'electrophysiology_browser',
+                    'Misc Channel Count',
+                ),
                 'value' => $physioFileObj->getParameter('MiscChannelCount'),
             ],
             [
-                'name'  => 'CogAtlas ID',
+                'name'  => dgettext(
+                    'electrophysiology_browser',
+                    'CogAtlas ID',
+                ),
                 'value' => $physioFileObj->getParameter('CogAtlasID'),
             ],
             [
-                'name'  => 'CogPO ID',
+                'name'  => dgettext(
+                    'electrophysiology_browser',
+                    'CogPO ID',
+                ),
                 'value' => $physioFileObj->getParameter('CogPOID'),
             ],
             [
-                'name'  => 'Institution Name',
+                'name'  => dgettext(
+                    'electrophysiology_browser',
+                    'Institution Name',
+                ),
                 'value' => $physioFileObj->getParameter('InstitutionName'),
             ],
             [
-                'name'  => 'Institution Address',
+                'name'  => dgettext(
+                    'electrophysiology_browser',
+                    'Institution Address',
+                ),
                 'value' => $physioFileObj->getParameter('InstitutionAddress'),
             ],
             [
-                'name'  => 'Manufacturer',
+                'name'  => dgettext(
+                    'electrophysiology_browser',
+                    'Manufacturer',
+                ),
                 'value' => $physioFileObj->getParameter('Manufacturer'),
             ],
             [
-                'name'  => 'Manufacturers Model Name',
+                'name'  => dgettext(
+                    'electrophysiology_browser',
+                    'Manufacturers Model Name',
+                ),
                 'value' => $physioFileObj->getParameter(
                     'ManufacturersModelName'
                 ),
             ],
             [
-                'name'  => $modalityCapName.' Manufacturer',
+                'name'  => sprintf(
+                    dgettext('electrophysiology_browser', '%s Manufacturer'),
+                    $modalityCapName,
+                ),
                 'value' => $physioFileObj->getParameter(
                     $modalityCapName.'Manufacturer'
                 ),
             ],
             [
-                'name'  => $modalityCapName.' Manufacturer\'s Model Name',
+                'name'  => sprintf(
+                    dgettext(
+                        'electrophysiology_browser',
+                        '%s Manufacturer\'s Model Name',
+                    ),
+                    $modalityCapName,
+                ),
                 'value' => $physioFileObj->getParameter(
                     $modalityCapName.'ManufacturersModelName'
                 ),
             ],
             [
-                'name'  => 'Device Serial Number',
+                'name'  => dgettext(
+                    'electrophysiology_browser',
+                    'Device Serial Number'
+                ),
                 'value' => $physioFileObj->getParameter('DeviceSerialNumber'),
             ],
             [
-                'name'  => 'Hardware Filters',
+                'name'  => dgettext(
+                    'electrophysiology_browser',
+                    'Hardware Filters'
+                ),
                 'value' => $physioFileObj->getParameter('HardwareFilters'),
             ],
             [
-                'name'  => 'Software Versions',
+                'name'  => dgettext(
+                    'electrophysiology_browser',
+                    'Software Versions'
+                ),
                 'value' => $physioFileObj->getParameter('SoftwareVersions'),
             ],
             [
-                'name'  => 'Software Filters',
+                'name'  => dgettext(
+                    'electrophysiology_browser',
+                    'Software Filters'
+                ),
                 'value' => $physioFileObj->getParameter('SoftwareFilters'),
             ],
         ];
 
         if ($modality == 'ieeg') {
             $fileSummary['details'][] = [
-                'name'  => 'DC Offset Correction',
+                'name'  => dgettext(
+                    'electrophysiology_browser',
+                    'DC Offset Correction'
+                ),
                 'value' => $physioFileObj->getParameter('DCOffsetCorrection'),
             ];
 
             $fileSummary['details'][] = [
-                'name'  => 'Electrode Groups',
+                'name'  => dgettext(
+                    'electrophysiology_browser',
+                    'Electrode Groups'
+                ),
                 'value' => $physioFileObj->getParameter('ElectrodeGroups'),
             ];
 
             $fileSummary['details'][] = [
-                'name'  => 'Electrical Stimulation',
+                'name'  => dgettext(
+                    'electrophysiology_browser',
+                    'Electrical Stimulation'
+                ),
                 'value' => $physioFileObj->getParameter('ElectricalStimulation'),
             ];
 
             $fileSummary['details'][] = [
-                'name'  => 'Electrical Stimulation Parameters',
+                'name'  => dgettext(
+                    'electrophysiology_browser',
+                    'Electrical Stimulation Parameters'
+                ),
                 'value' => $physioFileObj->getParameter(
                     'ElectricalStimulationParameters'
                 ),
@@ -460,13 +563,6 @@ class Sessions extends \NDB_Page
 
         $fileSummary['downloads']   = $this->getDownloadLinks($physioFileObj);
         $fileSummary['chunks_urls'] = $physioFileObj->getChunksURLs();
-        $fileSummary['epochsURL']   = $db->pselectOne(
-            "SELECT FilePath
-            FROM physiological_event_file
-            WHERE PhysiologicalFileID=:physioFileID
-            AND FileType='tsv'",
-            ['physioFileID' => $physioFileID]
-        );
 
         $fileOutput = $db->pselectone(
             'SELECT pot.OutputTypeName
@@ -477,27 +573,46 @@ class Sessions extends \NDB_Page
             ['PFID' => $physioFileID]
         );
 
-        // Get the annotation data
-        $annotations = new ElectrophysioAnnotations(
-            intval($physioFileID)
-        );
-        $fileSummary['annotations'] = $annotations->getData();
-
-        // Get the task events data
+        // Get the task's event data
         $events = new ElectrophysioEvents(
-            intval($physioFileID)
+            $this->loris,
+            $physioFileID
         );
         $fileSummary['events'] = $events->getData();
 
-        $fileSummary['epochsURL']   = $db->pselectOne(
+        $datasetTags = new DatasetTags(
+            $this->loris,
+            $physioFileID
+        );
+        $fileSummary['datasetTags']            = $datasetTags->getData();
+        $fileSummary['datasetTagEndorsements'] = $datasetTags->getHEDEndorsements();
+
+        $fileSummary['epochsURL'] = $db->pselectOne(
             "SELECT FilePath
             FROM physiological_event_file
             WHERE PhysiologicalFileID=:physioFileID
             AND FileType='tsv'",
             ['physioFileID' => $physioFileID]
         );
+
         $fileSummary['output_type'] = $fileOutput;
         $fileSummary['splitData']   = $physioFileObj->getSplitData(0);
+
+        // TODO: Fetch all relevant ones and merge beforehand (project_schema_rel?)
+        $hedSchema = $db->pselect(
+            "SELECT node.ID as id,
+           node.ParentID as parentID,
+           node.SchemaID as schemaID,
+           node.Name as name,
+           node.LongName as longName,
+           node.Description as description,
+           hs.Name as schemaName
+           FROM hed_schema_nodes AS node
+           LEFT JOIN hed_schema AS hs ON (hs.ID = node.SchemaID)",
+            []
+        );
+
+        $fileSummary['hedSchema'] = iterator_to_array($hedSchema);
 
         return $fileSummary;
     }
@@ -530,7 +645,10 @@ class Sessions extends \NDB_Page
                 $splitPhysioFile = $splitData['splitPhysioFile'];
 
                 $downloadLinks[] = [
-                    'groupName' => 'Split '.($i+1),
+                    'groupName' => sprintf(
+                        dgettext('electrophysiology_browser', 'Split %s'),
+                        $i + 1,
+                    ),
                     'links'     => $this->getPhysioFileDownloadlinks(
                         $splitPhysioFile
                     ),
@@ -553,13 +671,13 @@ class Sessions extends \NDB_Page
     {
         $physioFileID  = $physioFileObj->getParameter('PhysiologicalFileID');
         $physioFile    = $physioFileObj->getParameter('FilePath');
-        $db            = \NDB_Factory::singleton()->database();
+        $db            = $this->loris->getDatabaseConnection();
         $downloadLinks = [];
 
         $downloadLinks[] = [
             'type'  => 'physiological_file',
             'file'  => $physioFile,
-            'label' => 'EEG File(s)',
+            'label' => dgettext('electrophysiology_browser', 'EEG File(s)'),
         ];
 
         $queryFDT = "SELECT
@@ -583,32 +701,65 @@ class Sessions extends \NDB_Page
         // Metadata
 
         $queries = [
-            'physiological_electrode'          => 'physiological_electrode_file',
-            'physiological_channel'            => 'physiological_channel_file',
-            'physiological_event_archive'      => 'physiological_event_files',
-            'physiological_annotation_archive' => 'physiological_annotation_files',
-            'physiological_archive'            => 'all_files',
+            'physiological_electrode'     => 'physiological_electrode_file',
+            'physiological_coord_system'  => 'physiological_coord_system_file',
+            'physiological_channel'       => 'physiological_channel_file',
+            'physiological_event_archive' => 'physiological_event_files',
+            'physiological_archive'       => 'all_files',
         ];
 
         $labels = [
-            'physiological_electrode_file'   => 'Electrodes',
-            'physiological_channel_file'     => 'Channels',
-            'physiological_event_files'      => 'Events',
-            'physiological_annotation_files' => 'Annotations',
-            'all_files'                      => 'All Files',
+            'physiological_electrode_file'    => dgettext(
+                'electrophysiology_browser',
+                'Electrodes'
+            ),
+            'physiological_coord_system_file' => dgettext(
+                'electrophysiology_browser',
+                'Coordinate System'
+            ),
+            'physiological_channel_file'      => dngettext(
+                'electrophysiology_browser',
+                'Channel',
+                'Channels',
+                99,
+            ),
+            'physiological_event_files'       => dgettext(
+                'electrophysiology_browser',
+                'Events'
+            ),
+            'all_files'                       => dgettext(
+                'electrophysiology_browser',
+                'All Files'
+            ),
         ];
 
         foreach ($queries as $query_key => $query_value) {
-            $query_statement = "SELECT
-                            DISTINCT(FilePath)
-                            FROM
-                            $query_key
-                            WHERE
-                            PhysiologicalFileID=:PFID";
+            // TODO: Revisit logic if we plan to support multiple electrode spaces
+            if ($query_key == 'physiological_electrode') {
+                // electrode filepath linked to coordinate system
+                $query_statement = "SELECT DISTINCT (FilePath)
+                        FROM physiological_electrode
+                        JOIN physiological_coord_system_electrode_rel
+                            USING (PhysiologicalElectrodeID)
+                        WHERE PhysiologicalFileID=:PFID";
+            } else if ($query_key == 'physiological_coord_system') {
+                // coordinate system json
+                $query_statement = "SELECT DISTINCT (FilePath)
+                          FROM physiological_coord_system
+                          JOIN physiological_coord_system_electrode_rel
+                              USING (PhysiologicalCoordSystemID)
+                          WHERE PhysiologicalFileID=:PFID";
+            } else {
+                // others metadata
+                $query_statement = "SELECT DISTINCT FilePath
+                    FROM $query_key
+                    WHERE PhysiologicalFileID=:PFID";
+            }
             $query_statement = $db->pselectRow(
                 $query_statement,
                 ['PFID' => $physioFileID]
             );
+
             if ($query_statement) {
                 $downloadLinks[$query_value] = [
                     'file'  => $query_statement['FilePath'],
@@ -621,7 +772,6 @@ class Sessions extends \NDB_Page
                 ];
             }
         }
-
         return $downloadLinks;
     }
 
@@ -674,11 +824,11 @@ class Sessions extends \NDB_Page
     {
         return new \LORIS\BreadcrumbTrail(
             new \LORIS\Breadcrumb(
-                'Electrophysiology Browser',
+                dgettext('electrophysiology_browser', 'Electrophysiology Browser'),
                 '/electrophysiology_browser'
             ),
             new \LORIS\Breadcrumb(
-                'View Session',
+                dgettext('electrophysiology_browser', 'View Session'),
                 "/electrophysiology_browser/sessions/$this->sessionID"
             )
         );

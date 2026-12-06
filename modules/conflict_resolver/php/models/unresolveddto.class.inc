@@ -1,4 +1,5 @@
 <?php declare(strict_types=1);
+
 /**
  * PHP version 7
  *
@@ -36,6 +37,7 @@ class UnresolvedDTO implements DataInstance, SiteHaver
     protected $conflictid;
     protected $projectid;
     protected $project;
+    protected $cohort;
     protected $centerid;
     protected $site;
     protected $candid;
@@ -43,6 +45,7 @@ class UnresolvedDTO implements DataInstance, SiteHaver
     protected $visitlabel;
     protected $instrument;
     protected $question;
+    protected $description;
     protected $value1;
     protected $value2;
 
@@ -55,13 +58,15 @@ class UnresolvedDTO implements DataInstance, SiteHaver
     {
         return [
             'ConflictID'  => $this->conflictid,
-            'Project'     => $this->project,
-            'Site'        => $this->site,
+            'Project'     => dgettext('Project', $this->project),
+            'Cohort'      => dgettext('cohort', $this->cohort),
+            'Site'        => dgettext('psc', $this->site),
             'CandID'      => $this->candid,
             'PSCID'       => $this->pscid,
-            'Visit Label' => $this->visitlabel,
+            'Visit Label' => dgettext('visit', $this->visitlabel),
             'Instrument'  => $this->instrument,
             'Question'    => $this->question,
+            'Description' => "",
             'Value 1'     => $this->value1,
             'Value 2'     => $this->value2,
         ];
@@ -75,7 +80,7 @@ class UnresolvedDTO implements DataInstance, SiteHaver
      */
     public function getCenterID(): \CenterID
     {
-        return new \CenterID(strval($this->centerid));
+        return \CenterID::singleton($this->centerid);
     }
 
     /**
@@ -86,6 +91,6 @@ class UnresolvedDTO implements DataInstance, SiteHaver
      */
     public function getProjectID(): \ProjectID
     {
-        return new \ProjectID(strval($this->projectid));
+        return \ProjectID::singleton($this->projectid);
     }
 }

@@ -10,36 +10,36 @@
  * indicating whether the end of the stream has been reached.
  */
 async function processLines(data, rowcb, endstreamcb) {
-    const utf8Decoder = new TextDecoder('utf-8');
-    let row = [];
-    let colStart = -1;
-    let rowStart = 0;
-    for (let i = 0; i < data.length; i++) {
-        switch (data[i]) {
-            case 0x1e: // end of column
-                const rowdata = data.slice(colStart+1, i);
-                const encoded = utf8Decoder.decode(rowdata);
-                colStart = i;
-                row.push(encoded);
-                continue;
-            case 0x1f: // end of row
-                const rowdata2 = data.slice(colStart+1, i);
-                const encoded2 = utf8Decoder.decode(rowdata2);
-                row.push(encoded2);
+  const utf8Decoder = new TextDecoder('utf-8');
+  let row = [];
+  let colStart = -1;
+  let rowStart = 0;
+  for (let i = 0; i < data.length; i++) {
+    switch (data[i]) {
+    case 0x1e: // end of column
+      const rowdata = data.slice(colStart+1, i);
+      const encoded = utf8Decoder.decode(rowdata);
+      colStart = i;
+      row.push(encoded);
+      continue;
+    case 0x1f: // end of row
+      const rowdata2 = data.slice(colStart+1, i);
+      const encoded2 = utf8Decoder.decode(rowdata2);
+      row.push(encoded2);
 
-                rowcb(row);
+      rowcb(row);
 
-                rowStart = i+1;
-                colStart = i;
-                row = [];
-                continue;
-            case 0x04: // end of stream
-                endstreamcb(row);
-                return {remainder: [], eos: true};
-        }
+      rowStart = i+1;
+      colStart = i;
+      row = [];
+      continue;
+    case 0x04: // end of stream
+      endstreamcb(row);
+      return {remainder: [], eos: true};
     }
-    return {remainder: data.slice(rowStart), eos: false};
-};
+  }
+  return {remainder: data.slice(rowStart), eos: false};
+}
 
 /**
  * fetchDataStream fetches a data stream from dataURL where
@@ -52,43 +52,61 @@ async function processLines(data, rowcb, endstreamcb) {
  *                             read from the stream.
  * @param {function} endstreamcb - A callback to call when the final
  *                             byte is read from the stream.
+ * @param {string} method    - the HTTP method to use for the request
  */
-async function fetchDataStream(dataURL, rowcb, chunkcb, endstreamcb) {
-    const response = await fetch(
-        dataURL,
-        {credentials: 'same-origin'},
-    );
+async function fetchDataStream(dataURL, rowcb, chunkcb, endstreamcb, method) {
+  const response = await fetch(
+    dataURL,
+    {
+      method: method || 'get',
+      credentials: 'same-origin',
+    },
+  );
 
-    const reader = response.body.getReader();
+  const reader = response.body.getReader();
 
-    let remainder = [];
-    let doneLoop = false;
-    while (!doneLoop) {
-        await reader.read().then(({done, value}) => {
-            let combined;
-            if (remainder.length == 0) {
-                combined = value;
-            } else {
-                combined = new Uint8Array(
-                    value.length + remainder.length
-                );
-                for (let i = 0; i < remainder.length; i++) {
-                    combined[i] = remainder[i];
-                }
-                for (let i = 0; i < value.length; i++) {
-                    combined[i+remainder.length] = value[i];
-                }
-            }
-            return processLines(combined, rowcb, endstreamcb);
-        }).then(({remainder: rem, eos}) => {
-            chunkcb(eos);
-            doneLoop = eos;
-            remainder = rem;
-        }).catch((err) => {
-            console.error(err);
-            doneLoop = true;
-        });
-    };
-};
+  let remainder = [];
+  let doneLoop = false;
+  let ended = false;
+  while (!doneLoop) {
+    await reader.read().then(({done, value}) => {
+      if (done) {
+        return {remainder: [], eos: true};
+      }
+      let combined;
+      if (remainder.length == 0) {
+        combined = value;
+      } else {
+        combined = new Uint8Array(
+          value.length + remainder.length
+        );
+        for (let i = 0; i < remainder.length; i++) {
+          combined[i] = remainder[i];
+        }
+        for (let i = 0; i < value.length; i++) {
+          combined[i+remainder.length] = value[i];
+        }
+      }
+      return processLines(combined, rowcb, (row) => {
+        ended = true;
+        endstreamcb(row);
+      });
+    }).then(({remainder: rem, eos}) => {
+      chunkcb(eos);
+      doneLoop = eos;
+      remainder = rem;
+    }).catch((err) => {
+      console.error(err);
+      doneLoop = true;
+    });
+  }
+
+  // The caller waits on the end of stream callback to know it can stop. A
+  // stream that errors, or that closes without its terminating byte, must
+  // still reach it or the caller waits forever.
+  if (!ended) {
+    endstreamcb([]);
+  }
+}
 
 export default fetchDataStream;

@@ -1,6 +1,7 @@
 <?php declare(strict_types=1);
+
 /**
- * PHP Version 7
+ * PHP Version 8
  *
  * @category ApiViews
  * @package  Loris
@@ -34,13 +35,13 @@ class Project
     /**
      * Constructor
      *
-     * @param \Project $project The project to format
+     * @param \Project $project    The project to format
+     * @param string   $apiversion The version of the API being accessed
      */
-    public function __construct(\Project $project)
+    public function __construct(\Project $project, private string $apiversion = '')
     {
         $this->_project = $project;
     }
-
 
     /**
      * Produce an array representation of this project.
@@ -51,12 +52,29 @@ class Project
     {
         $meta = ['Project' => $this->_project->getName()];
 
-        return [
+        $centerIDs = \User::singleton()->hasPermission('access_all_profiles')
+            ? []
+            : \User::singleton()->getCenterIDs();
+
+        $obj = [
             'Meta'        => $meta,
-            'Candidates'  => $this->_project->getCandidateIds(),
+            'Candidates'  => $this->_project->getCandidateIds($centerIDs),
             'Instruments' => array_keys(\Utility::getAllInstruments()),
             'Visits'      => $this->_getVisits(),
         ];
+        switch ($this->apiversion) {
+        case 'v0.0.3':
+            return $obj;
+        default:
+            // >= v0.0.4
+            $obj['Cohorts'] = array_map(
+                function ($cohort) {
+                    return $cohort['title'];
+                },
+                $this->_project->getCohorts()
+            );
+        }
+        return $obj;
     }
 
     /**
@@ -69,9 +87,13 @@ class Project
     {
         $meta = ['Project' => $this->_project->getName()];
 
+        $centerIDs = \User::singleton()->hasPermission('access_all_profiles')
+            ? []
+            : \User::singleton()->getCenterIDs();
+
         return [
             'Meta'       => $meta,
-            'Candidates' => $this->_project->getCandidateIds(),
+            'Candidates' => $this->_project->getCandidateIds($centerIDs),
         ];
     }
 

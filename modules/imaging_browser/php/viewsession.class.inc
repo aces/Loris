@@ -1,4 +1,4 @@
-<?php
+<?php declare(strict_types=1);
 
 /**
  * Form_imaging_browser class file
@@ -54,7 +54,8 @@ class ViewSession extends \NDB_Form
      *
      * @return bool whether the user has access
      */
-    function _hasAccess(\User $user) : bool
+    #[\Override]
+    public function isAccessibleBy(\User $user) : bool
     {
         /* User has access if they have an 'all site' permission or if they are
         * part of a study site and are permitted to view their own site.
@@ -107,7 +108,7 @@ class ViewSession extends \NDB_Form
 
         if (!empty($this->sessionID) && is_numeric($this->sessionID)) {
             $user = \User::singleton();
-            if ($this->_hasAccess($user) && isset($_POST['save_changes'])) {
+            if ($this->isAccessibleBy($user) && isset($_POST['save_changes'])) {
                 $this->_updateStatus($_POST);
                 $this->_updateSelected();
                 $this->_updateVisitStatus();
@@ -119,17 +120,6 @@ class ViewSession extends \NDB_Form
 
             $this->tpl_data['showFloatJIV'] = true;
 
-            $file = $this->_DB->pselectOne(
-                "SELECT File FROM files f
-                JOIN session s
-                ON (s.ID=f.SessionID)
-                WHERE s.ID=:sid AND FileType='obj'",
-                ['sid' => $this->sessionID]
-            );
-            if (!empty($file)) {
-                $this->tpl_data['show3DViewer'] = true;
-            }
-
             $this->tpl_data['status_options']    = [
                 ''     => '&nbsp;',
                 'Pass' => 'Pass',
@@ -140,8 +130,7 @@ class ViewSession extends \NDB_Form
                 'true'  => 'True',
                 'false' => 'False',
             ];
-            $this->tpl_data['has_permission']    = ($this->_hasAccess($user)) ?
-                                                 true : false;
+            $this->tpl_data['has_permission']    = $this->isAccessibleBy($user);
             $this->tpl_data['has_qc_permission'] = ($this->_hasQCPerm()) ?
                                                     true : false;
             if ($this->_hasQCPerm()) {
@@ -174,7 +163,7 @@ class ViewSession extends \NDB_Form
                 $extra_where_string .= " AND OutputType='native'";
             } elseif ($outputType=="skull_mask") {
                 $extra_where_string .= " AND (OutputType='skull_mask'
-                    OR  (OutputType='native' AND AcquisitionProtocolID='44') )";
+                    OR  (OutputType='native' AND MriScanTypeID='44') )";
             } else {
                 $extra_where_string .= " AND (OutputType=:outputType
                     OR OutputType='linreg')";
@@ -186,11 +175,11 @@ class ViewSession extends \NDB_Form
             "SELECT files.FileID, files.ScannerID FROM files
              LEFT JOIN files_qcstatus as sel
              on (files.FileID=sel.FileID)
-            WHERE SessionID=:SID AND (AcquisitionProtocolID IS NULL
-            OR AcquisitionProtocolID not in (1, 2, 3, 52))
+            WHERE SessionID=:SID AND (MriScanTypeID IS NULL
+            OR MriScanTypeID not in (1, 2, 3, 52))
             $extra_where_string
             ORDER BY files.OutputType,
-                     files.AcquisitionProtocolID,
+                     files.MriScanTypeID,
                      files.File",
             $args
         );
@@ -308,65 +297,74 @@ class ViewSession extends \NDB_Form
             $XMLreport   = $FileObj->getParameter('processing:DTIPrepXmlReport');
             $XMLprotocol = $FileObj->getParameter('ProtocolFile');
             $NrrdFile    = $FileObj->getParameter('processing:nrrd_file');
+            $NiiFile     = $FileObj->getParameter('check_nii_filename');
             $BvalFile    = $FileObj->getParameter('check_bval_filename');
             $BvecFile    = $FileObj->getParameter('check_bvec_filename');
             $JsonFile    = $FileObj->getParameter('bids_json_file');
             $OtherTimepoints = $this->_getFilesAcrossTimepoints(
                 (int)$FileObj->getParameter('SessionID'),
-                (int)$FileObj->getParameter('AcquisitionProtocolID')
+                (int)$FileObj->getParameter('MriScanTypeID')
             );
 
-            $caveatViolationsResolvedID
+            $manualCaveatViolationsResolvedID
                 = $this->_getManualCaveatViolationsResolvedID($FileID);
-            $caveat = $caveatViolationsResolvedID ? 1 : 0;
-            $file   = [
-                'FileID'                     => $FileID,
-                'Filename'                   => $Filename,
-                'APIFile'                    => $APIFile,
-                'FullFilename'               => $FullFilename,
-                'New'                        => $New,
-                'OutputType'                 => $OutputType,
-                'AcquisitionProtocol'        => $AcquisitionProtocol,
-                'CoordinateSpace'            => $CoordinateSpace,
-                'AcquisitionDate'            => $AcquisitionDate,
-                'ProcDate'                   => $ProcDate,
-                'FileInsertDate'             => $FileInsertDate,
-                'SeriesDescription'          => $SeriesDescription,
-                'SeriesNumber'               => $SeriesNumber,
-                'SeriesUID'                  => $SeriesUID,
-                'EchoTime'                   => $EchoTime,
-                'InversionTime'              => $InversionTime,
-                'RepetitionTime'             => $RepetitionTime,
-                'SliceThickness'             => $SliceThickness,
-                'Time'                       => $Time,
-                'ImageType'                  => $ImageType,
-                'PhaseEncodingDirection'     => $PhaseEncodingDirection,
-                'EchoNumber'                 => $EchoNumber,
-                'Comment'                    => $Comment,
-                'ProcessingPipeline'         => $ProcessingPipeline,
-                'TotalRejected'              => $TotalRejected,
-                'SourceFile'                 => $SourceFile,
-                'Tool'                       => $Tool,
-                'SlicewiseRejected'          => $SlicewiseRejected,
-                'InterlaceRejected'          => $InterlaceRejected,
-                'IntergradientRejected'      => $IntergradientRejected,
-                'Xstep'                      => $Xstep,
-                'Ystep'                      => $Ystep,
-                'Zstep'                      => $Zstep,
-                'Selected'                   => $Selected,
-                'QCStatus'                   => $QCStatus,
-                'QCDate'                     => $QCDate,
-                'Caveat'                     => $caveat,
-                'SNR'                        => $SNR,
-                'XMLreport'                  => $XMLreport,
-                'XMLprotocol'                => $XMLprotocol,
-                'NrrdFile'                   => $NrrdFile,
-                'BvalFile'                   => $BvalFile,
-                'BvecFile'                   => $BvecFile,
-                'JsonFile'                   => $JsonFile,
-                'OtherTimepoints'            => $OtherTimepoints,
-                'CaveatViolationsResolvedID' => $caveatViolationsResolvedID,
+            $caveat = $manualCaveatViolationsResolvedID ? 1 : 0;
+            $foundProtocolViolations = $this->_getProtocolViolations($FileID);
+            $editableCaveat          = true;
+            if ($foundProtocolViolations) {
+                $caveat         = 1;
+                $editableCaveat = false;
+            }
+            $file = [
+                'FileID'                 => $FileID,
+                'Filename'               => $Filename,
+                'APIFile'                => $APIFile,
+                'FullFilename'           => $FullFilename,
+                'New'                    => $New,
+                'OutputType'             => $OutputType,
+                'AcquisitionProtocol'    => $AcquisitionProtocol,
+                'CoordinateSpace'        => $CoordinateSpace,
+                'AcquisitionDate'        => $AcquisitionDate,
+                'ProcDate'               => $ProcDate,
+                'FileInsertDate'         => $FileInsertDate,
+                'SeriesDescription'      => $SeriesDescription,
+                'SeriesNumber'           => $SeriesNumber,
+                'SeriesUID'              => $SeriesUID,
+                'EchoTime'               => $EchoTime,
+                'InversionTime'          => $InversionTime,
+                'RepetitionTime'         => $RepetitionTime,
+                'SliceThickness'         => $SliceThickness,
+                'Time'                   => $Time,
+                'ImageType'              => $ImageType,
+                'PhaseEncodingDirection' => $PhaseEncodingDirection,
+                'EchoNumber'             => $EchoNumber,
+                'Comment'                => $Comment,
+                'ProcessingPipeline'     => $ProcessingPipeline,
+                'TotalRejected'          => $TotalRejected,
+                'SourceFile'             => $SourceFile,
+                'Tool'                   => $Tool,
+                'SlicewiseRejected'      => $SlicewiseRejected,
+                'InterlaceRejected'      => $InterlaceRejected,
+                'IntergradientRejected'  => $IntergradientRejected,
+                'Xstep'                  => $Xstep,
+                'Ystep'                  => $Ystep,
+                'Zstep'                  => $Zstep,
+                'Selected'               => $Selected,
+                'QCStatus'               => $QCStatus,
+                'QCDate'                 => $QCDate,
+                'Caveat'                 => $caveat,
+                'SNR'                    => $SNR,
+                'XMLreport'              => $XMLreport,
+                'XMLprotocol'            => $XMLprotocol,
+                'NrrdFile'               => $NrrdFile,
+                'NiiFile'                => $NiiFile,
+                'BvalFile'               => $BvalFile,
+                'BvecFile'               => $BvecFile,
+                'JsonFile'               => $JsonFile,
+                'OtherTimepoints'        => $OtherTimepoints,
+                'EditableCaveat'         => $editableCaveat,
             ];
+
             $this->tpl_data['files'][] = $file;
         }
     }
@@ -400,6 +398,29 @@ class ViewSession extends \NDB_Form
     }
 
     /**
+     * Gets the ID of the record in table violations_resolved associated
+     * to the manual caveat set on a given file.
+     *
+     * @param $fileID int the ID of the record in table files.
+     *
+     * @return ?array array of IDs of the associated records in table
+     *              mri_violations_log or null if there is none.
+     */
+    function _getProtocolViolations(int $fileID): ?array
+    {
+        $query = "
+            SELECT mvl.LogID
+            FROM files f
+            JOIN mri_violations_log mvl
+              ON (mvl.MincFile = f.File)
+            WHERE f.FileID =:fileID
+            AND mvl.Header NOT LIKE 'Manual Caveat Set by %';
+        ";
+
+        return iterator_to_array($this->_DB->pselect($query, ['fileID' => $fileID]));
+    }
+
+    /**
      * Gets a rejected parameter according to its type
      *
      * @param \MRIFile $file file object
@@ -426,6 +447,7 @@ class ViewSession extends \NDB_Form
             return $file->getParameter($parameter);
         }
     }
+
     /**
      * Gets the date according to the type
      *
@@ -455,6 +477,7 @@ class ViewSession extends \NDB_Form
             return "";
         }
     }
+
     /**
      * Updates QCStatus in the form
      *
@@ -522,6 +545,7 @@ class ViewSession extends \NDB_Form
                 new \SessionID(strval($this->sessionID))
             );
             $candid      = $timePoint->getCandID();
+            $candidateID = \Candidate::singleton($candid)->getID();
             $visit_label = $timePoint->getData('Visit_label');
 
             foreach ($values['caveat'] as $curFileID => $curCaveat) {
@@ -534,11 +558,11 @@ class ViewSession extends \NDB_Form
                     ['FileID' => $curFileID]
                 );
 
-                $caveatViolationsResolvedID
+                $manualCaveatViolationsResolvedID
                     = $this->_getManualCaveatViolationsResolvedID($curFileID);
                 // If Caveat was set to true and there is not already a manual
                 // caveat for that scan, then the user wants to create one
-                if ($curCaveat === '1' && !$caveatViolationsResolvedID) {
+                if ($curCaveat === '1' && !$manualCaveatViolationsResolvedID) {
                     //----------------------------------------------------------//
                     // Insert a record in mri_violations_log to indicate that   //
                     // there is an MRI violation for that scan. The Header      //
@@ -553,21 +577,25 @@ class ViewSession extends \NDB_Form
                     $insertSet['PhaseEncodingDirection'] = $file->getParameter(
                         'PhaseEncodingDirection'
                     );
-                    $insertSet['EchoTime']    = $file->getParameter('echo_time');
-                    $insertSet['EchoNumber']  = $file->getParameter('echo_numbers');
-                    $insertSet['TarchiveID']  = $file->getParameter(
+                    $insertSet['EchoTime']      = $file->getParameter('echo_time');
+                    $insertSet['EchoNumber']    = $file->getParameter(
+                        'echo_numbers'
+                    );
+                    $insertSet['TarchiveID']    = $file->getParameter(
                         'TarchiveSource'
                     );
-                    $insertSet['MincFile']    = $file->getParameter('File');
-                    $insertSet['PatientName'] = $file->getParameter('patient_name');
-                    $insertSet['CandID']      = $candid;
-                    $insertSet['Visit_label'] = $visit_label;
-                    $insertSet['CheckID']     = null;
-                    $insertSet['Scan_type']   = $file->getParameter(
-                        'AcquisitionProtocolID'
+                    $insertSet['MincFile']      = $file->getParameter('File');
+                    $insertSet['PatientName']   = $file->getParameter(
+                        'patient_name'
                     );
-                    $insertSet['Severity']    = 'warning';
-                    $insertSet['Header']      = 'Manual Caveat Set by '
+                    $insertSet['CandidateID']   = $candidateID;
+                    $insertSet['Visit_label']   = $visit_label;
+                    $insertSet['CheckID']       = null;
+                    $insertSet['MriScanTypeID'] = $file->getParameter(
+                        'MriScanTypeID'
+                    );
+                    $insertSet['Severity']      = 'warning';
+                    $insertSet['Header']        = 'Manual Caveat Set by '
                         . $user->getUsername();
 
                     // The TimeRun column is really the time at which the
@@ -619,9 +647,9 @@ class ViewSession extends \NDB_Form
                         ['Caveat' => 1],
                         ['FileID' => $curFileID],
                     );
-                } elseif ($curCaveat === '0' && $caveatViolationsResolvedID) {
+                } elseif ($curCaveat === '0' && $manualCaveatViolationsResolvedID) {
                     $quotedViolationsResolvedID
-                        = $this->_DB->quote("$caveatViolationsResolvedID");
+                        = $this->_DB->quote("$manualCaveatViolationsResolvedID");
                     $query = "
                         DELETE FROM mri_violations_log
                         WHERE LogID = (
@@ -635,7 +663,7 @@ class ViewSession extends \NDB_Form
 
                     $this->_DB->delete(
                         'violations_resolved',
-                        ['ID' => $caveatViolationsResolvedID]
+                        ['ID' => $manualCaveatViolationsResolvedID]
                     );
 
                     $quotedFileID = $this->_DB->quote($curFileID);
@@ -662,6 +690,7 @@ class ViewSession extends \NDB_Form
             }
         }
     }
+
     /**
      * Updates selections
      *
@@ -727,6 +756,7 @@ class ViewSession extends \NDB_Form
             }
         }
     }
+
     /**
      * Updates status
      *
@@ -826,9 +856,9 @@ class ViewSession extends \NDB_Form
 
         $selectResults = $this->_DB->pselect(
             "SELECT FileID FROM files ".
-            "WHERE AcquisitionProtocolID =:initialFileAcquisitionID ".
+            "WHERE MriScanTypeID =:initialFileAcquisitionID ".
             "AND SessionID in (SELECT s2.ID FROM session s1 RIGHT JOIN session s2 ".
-            "ON s1.CandID = s2.CandID WHERE s1.ID =:initialFileID)",
+            "ON s1.CandidateID = s2.CandidateID WHERE s1.ID =:initialFileID)",
             [
                 'initialFileAcquisitionID' => $initialFileAcquisitionID,
                 'initialFileID'            => $initialFileID,
@@ -879,12 +909,13 @@ class ViewSession extends \NDB_Form
             $tpl_data['useEDC'] = true;
         }
 
-        $smarty = new \Smarty_neurodb('imaging_browser');
+        $smarty = new \Smarty_NeuroDB('imaging_browser');
 
         $smarty->assign($tpl_data);
         $html = $smarty->fetch("table_session_header.tpl");
         return $html;
     }
+
     /**
      * Populates data for the template
      *
@@ -950,6 +981,7 @@ class ViewSession extends \NDB_Form
         // Cache the data
         return $subjectData;
     }
+
     /**
      * Gets control panel
      *
@@ -962,6 +994,7 @@ class ViewSession extends \NDB_Form
         );
         return $controlPanel->display();
     }
+
     /**
      * Get js Dependencies
      *
@@ -1007,12 +1040,14 @@ class ViewSession extends \NDB_Form
     public function getBreadcrumbs(): \LORIS\BreadcrumbTrail
     {
         return new \LORIS\BreadcrumbTrail(
-            new \LORIS\Breadcrumb('Imaging Browser', '/imaging_browser'),
             new \LORIS\Breadcrumb(
-                'View Session',
+                dgettext("imaging_browser", 'Imaging Browser'),
+                '/imaging_browser'
+            ),
+            new \LORIS\Breadcrumb(
+                dgettext("imaging_browser", 'View Session'),
                 "/imaging_browser/viewSession/?sessionID=$this->sessionID"
             )
         );
     }
-
 }

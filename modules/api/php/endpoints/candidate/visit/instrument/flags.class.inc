@@ -1,8 +1,9 @@
 <?php declare(strict_types=1);
+
 /**
  * This implements the Visit specific instrument flags  endpoint class
  *
- * PHP Version 7
+ * PHP Version 8
  *
  * @category API
  * @package  Loris
@@ -146,7 +147,7 @@ class Flags extends Endpoint implements \LORIS\Middleware\ETagCalculator
     private function _handlePUT(ServerRequestInterface $request) : ResponseInterface
     {
         $user = $request->getAttribute('user');
-        if (!$this->_instrument->_hasAccess($user)) {
+        if (!$this->_instrument->isAccessibleBy($user)) {
             return new \LORIS\Http\Response\JSON\Forbidden(
                 'This user can not update this instrument'
             );
@@ -156,27 +157,19 @@ class Flags extends Endpoint implements \LORIS\Middleware\ETagCalculator
         $this->_instrumentStatus = new \NDB_BVL_InstrumentStatus($loris);
         $this->_instrumentStatus->select($this->_instrument->commentID);
 
-        if (!$this->_instrument->determineDataEntryAllowed()) {
-            return new \LORIS\Http\Response\JSON\Forbidden(
-                'Can not update instruments that are flagged as complete.'
-            );
-        }
-
         $data = json_decode((string) $request->getBody(), true);
-
         if (!is_array($data)) {
             return new \LORIS\Http\Response\JSON\BadRequest(
                 'Invalid request'
             );
         }
-        if (!$this->_instrument->validate($data)) {
-            return new \LORIS\Http\Response\JSON\Forbidden(
-                'Could not update.'
+        if (!array_key_exists('Flags', $data)) {
+            return new \LORIS\Http\Response\JSON\BadRequest(
+                "Invalid request. 'Flags' missing."
             );
         }
 
         try {
-
             $requiredfields = [
                 'Data_entry',
                 'Administration',
@@ -219,7 +212,7 @@ class Flags extends Endpoint implements \LORIS\Middleware\ETagCalculator
     private function _handlePATCH(ServerRequestInterface $request): ResponseInterface
     {
         $user = $request->getAttribute('user');
-        if (!$this->_instrument->_hasAccess($user)) {
+        if (!$this->_instrument->isAccessibleBy($user)) {
             return new \LORIS\Http\Response\JSON\Forbidden(
                 'This user can not update this instrument'
             );
@@ -229,22 +222,15 @@ class Flags extends Endpoint implements \LORIS\Middleware\ETagCalculator
         $this->_instrumentStatus = new \NDB_BVL_InstrumentStatus($loris);
         $this->_instrumentStatus->select($this->_instrument->commentID);
 
-        if (!$this->_instrument->determineDataEntryAllowed()) {
-            return new \LORIS\Http\Response\JSON\Forbidden(
-                'Can not update instruments that are flagged as complete.'
-            );
-        }
-
         $data = json_decode((string) $request->getBody(), true);
         if (!is_array($data)) {
             return new \LORIS\Http\Response\JSON\BadRequest(
                 'Invalid request'
             );
         }
-
-        if (!$this->_instrument->validate($data)) {
-            return new \LORIS\Http\Response\JSON\Forbidden(
-                'Could not update.'
+        if (!array_key_exists('Flags', $data)) {
+            return new \LORIS\Http\Response\JSON\BadRequest(
+                "Invalid request. 'Flags' missing."
             );
         }
 
@@ -271,7 +257,6 @@ class Flags extends Endpoint implements \LORIS\Middleware\ETagCalculator
         return (new \LORIS\Http\Response())
             ->withStatus(204);
     }
-
 
     /**
      * Implements the ETagCalculator interface

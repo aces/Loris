@@ -33,6 +33,32 @@
         <adminpass>%COUCH_PASSWORD%</adminpass>
     </CouchDB>
 
+    <!-- REDCap module configuration -->
+    <redcap>
+        <!-- Should be an existing user ID -->
+        <issue-assignee>admin</issue-assignee>
+        <instance>
+            <redcap-url>https://www.example.net/redcap/</redcap-url>
+            <!-- one instance can have multiple projects -->
+            <project>
+                <redcap-project-id>111</redcap-project-id>
+                <redcap-api-token>token_1</redcap-api-token>
+            </project>
+            <project>
+                <redcap-project-id>222</redcap-project-id>
+                <redcap-api-token>token_2</redcap-api-token>
+            </project>
+        </instance>
+        <instance>
+            <redcap-url>https://www.example-bis.net/redcap/</redcap-url>
+            <!-- one instance can have multiple projects -->
+            <project>
+                <redcap-project-id>333</redcap-project-id>
+                <redcap-api-token>token_3</redcap-api-token>
+            </project>
+        </instance>
+    </redcap>
+
     <!-- study variables -->
     <study>
         <PSCID>
@@ -77,34 +103,4 @@
 
     </study>
     <!-- end of study definition -->
-
-    <gui>
-        <showDatabaseQueries>0</showDatabaseQueries>
-    </gui>
-
-    <!-- used by _hasAccess in NDB_BVL_Instrument to determine
-         what permissions should be required for each instrument
-         on a configurable basis. -->
-    <instrumentPermissions>
-        <!-- By default anyone has permission -->
-        <useInstrumentPermissions>false</useInstrumentPermissions>
-        <!-- Add one instrument tag for each instrument that is
-             having it's permissions configured. If an instrument
-             is missing, the default is for users to have access
-             -->
-        <instrument>
-            <!-- Instrument name -->
-            <Test_name>sampleInstrument</Test_name>
-            <!-- Permission required for accessing instrument.
-                 If multiple permissions are added, *any* of
-                 them individually will allow access to the
-                 instrument -->
-            <permission>sampleInstrumentPermissionName</permission>
-        </instrument>
-        <instrument>
-            <Test_name>sampleInstrument2</Test_name>
-            <permission>sampleInstrument2PermissionName</permission>
-        </instrument>
-    </instrumentPermissions>
-
 </config>

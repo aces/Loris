@@ -1,4 +1,5 @@
-<?php
+<?php declare(strict_types=1);
+
 /**
  * This class defines a factory which can be used to generate other objects that
  * are usually singletons. Instead of directly calling class::singleton staticly,
@@ -6,7 +7,7 @@
  *
  * Mocks are injected using the setDatabase/setConfig/etc methods.
  *
- * PHP Version 7
+ * PHP Version 8
  *
  * @category Main
  * @package  Main
@@ -173,9 +174,10 @@ class NDB_Factory
         putenv("LORIS_{$dbname}_PASSWORD=" . $settings->dbPassword());
         putenv("LORIS_{$dbname}_HOST=" . $settings->dbHost());
 
-        $db_ref = \Database::singleton(
+        $db_ref = new Database();
+        $db_ref->connect(
             $settings->dbName(),
-            true
+            true,
         );
 
         // Unset the variables now that they're no longer needed.
@@ -327,6 +329,7 @@ class NDB_Factory
         self::$_settings = null;
         $this->_baseURL  = $baseURL;
     }
+
     /**
      * Returns a singleton settings object
      *

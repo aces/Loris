@@ -1,8 +1,9 @@
-<?php
+<?php declare(strict_types=1);
+
 /**
  * This file contains the endpoint for Test field options.
  *
- * PHP Version 7
+ * PHP Version 8
  *
  * @category Module
  * @package  Battery_Manager
@@ -11,6 +12,7 @@
  * @link     https://www.github.com/aces/Loris/
  */
 namespace LORIS\battery_manager;
+use LORIS\VisitController;
 use \Psr\Http\Message\ServerRequestInterface;
 use \Psr\Http\Message\ResponseInterface;
 
@@ -21,7 +23,7 @@ use \Psr\Http\Message\ResponseInterface;
  * Displays a list of records in the test battery and control panel to search them
  * Allows user to add, activate, and deactivate entries in the test battery
  *
- * PHP Version 7
+ * PHP Version 8
  *
  * @category Module
  * @package  Battery_Manager
@@ -48,7 +50,12 @@ class TestOptionsEndpoint extends \NDB_Page
             return new \LORIS\Http\Response\JSON\OK($this->_getOptions());
         }
 
-        return new \LORIS\Http\Response\JSON\BadRequest('Unspecified Request');
+        return new \LORIS\Http\Response\JSON\BadRequest(
+            dgettext(
+                "battery_manager",
+                "Unspecified Request"
+            )
+        );
     }
 
     /**
@@ -58,14 +65,20 @@ class TestOptionsEndpoint extends \NDB_Page
      */
     private function _getOptions() : array
     {
+        $visitController = new VisitController(
+            $this->loris->getDatabaseConnection()
+        );
         return [
-            'instruments' => \Utility::getAllInstruments(),
-            'stages'      => $this->_getStageList(),
-            'cohorts'     => \Utility::getCohortList(null),
-            'visits'      => \Utility::getVisitList(),
-            'sites'       => \Utility::getSiteList(false),
-            'firstVisit'  => $this->_getYesNoList(),
-            'active'      => $this->_getYesNoList(),
+            'instruments'            => \NDB_BVL_Instrument::getInstrumentNamesList(
+                $this->loris
+            ),
+            'stages'                 => $this->_getStageList(),
+            'cohorts'                => \Utility::getCohortList(null),
+            'visits'                 => $visitController->getVisitlabels(),
+            'sites'                  => \Utility::getSiteList(false),
+            'firstVisit'             => $this->_getYesNoList(),
+            'DoubleDataEntryEnabled' => $this->_getYesNoList(),
+            'active'                 => $this->_getYesNoList(),
         ];
     }
 

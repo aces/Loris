@@ -10,7 +10,7 @@
  * affected table:
  * - mri_violations_log
  *
- * PHP Version 7
+ * PHP Version 8
  *
  * @category Main
  * @package  Loris
@@ -19,31 +19,29 @@
  * @link     https://github.com/aces/Loris
  */
 require_once __DIR__ . '/../generic_includes.php';
-require_once 'Database.class.inc';
 
 // select all SeriesUID missing data from mri_violations_log
-$seriesUIDs_list = selectManualCaveat();
-// loop through all SeriesUID to update the Scan_type field in
+$db = $lorisInstance->getDatabaseConnection();
+$seriesUIDs_list = selectManualCaveat($db);
+// loop through all SeriesUID to update the MriScanTypeID field in
 // mri_violations_log
 foreach ($seriesUIDs_list as $seriesUID) {
-    updateScanType($seriesUID['SeriesUID']);
+    updateScanType($seriesUID['SeriesUID'], $db);
 }
 
 /**
- * Selects all SeriesUIDs for which Scan_type is set to NULL and Headers set
+ * Selects all SeriesUIDs for which MriScanTypeID is set to NULL and Headers set
  * to "Manual Caveat Set by%" in the mri_violations_log.
  *
- * @return array of seriesUID without Scan_type set in mri_violations_log
+ * @return array of seriesUID without MriScanTypeID set in mri_violations_log
  * @throws DatabaseException
  */
-function selectManualCaveat()
+function selectManualCaveat($db)
 {
-    $db = Database::singleton();
-
     $query = "SELECT DISTINCT(SeriesUID) 
               FROM mri_violations_log 
               WHERE HEADER LIKE \"Manual Caveat Set by%\" 
-              AND Scan_type IS NULL";
+              AND MriScanTypeID IS NULL";
 
     $result = $db->pselect($query, []);
 
@@ -61,13 +59,11 @@ function selectManualCaveat()
  * @return nothing
  * @throws DatabaseException
  */
-function updateScanType($seriesUID)
+function updateScanType($seriesUID, $db)
 {
-    $db = Database::singleton();
-
     // select scan type for the SeriesUID given as an argument
     $scan_type_list = $db->pselectCol(
-        "SELECT AcquisitionProtocolID FROM files WHERE SeriesUID=:seriesUID",
+        "SELECT MriScanTypeID FROM files WHERE SeriesUID=:seriesUID",
         ['seriesUID' => $seriesUID]
     );
 
@@ -77,7 +73,7 @@ function updateScanType($seriesUID)
         print "Updating scan type to $scan_type for SeriesUID $seriesUID \n";
         $db->update(
             'mri_violations_log',
-            ['Scan_type'=>$scan_type],
+            ['MriScanTypeID'=>$scan_type],
             ['SeriesUID'=>$seriesUID]
         );
     } elseif (count($scan_type_list) == 0) {

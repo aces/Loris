@@ -1,6 +1,7 @@
 <?php declare(strict_types=1);
+
 /**
- * PHP Version 7
+ * PHP Version 8
  *
  * @category API
  * @package  Loris
@@ -26,6 +27,7 @@ class CandidatesRow implements \LORIS\Data\DataInstance,
     private $_candid;
     private $_projectname;
     private $_projectid;
+    private $_registrationcohort;
     private $_pscid;
     private $_sitename;
     private $_edc;
@@ -36,21 +38,25 @@ class CandidatesRow implements \LORIS\Data\DataInstance,
     /**
      * Create a new CandidatesRow.
      *
-     * @param array $row An array of candidate's properties
+     * @param array $row           An array of candidate's properties
+     * @param bool  $includeCohort Include cohort metadata.
      */
-    public function __construct(array $row)
-    {
-        $this->_candid      = $row['CandID'] ?? null;
+    public function __construct(
+        array $row,
+        private bool $includeCohort = false
+    ) {
+        $this->_candid      = strval($row['CandID']) ?? null;
         $this->_projectname = $row['ProjectName'] ?? null;
         if ($row['ProjectID'] !== null) {
-            $this->_projectid = new \ProjectID($row['ProjectID']);
+            $this->_projectid = \ProjectID::singleton(intval($row['ProjectID']));
         }
+        $this->_registrationcohort = $row['RegistrationCohort'] ?? '';
         $this->_pscid    = $row['PSCID'] ?? null;
         $this->_sitename = $row['SiteName'] ?? null;
         $this->_edc      = $row['EDC'] ?? null;
         $this->_dob      = $row['DoB'] ?? null;
         $this->_sex      = $row['Sex'] ?? null;
-        $this->_centerid = new \CenterID($row['CenterID']);
+        $this->_centerid = \CenterID::singleton(intval($row['CenterID']));
     }
 
     /**
@@ -61,15 +67,18 @@ class CandidatesRow implements \LORIS\Data\DataInstance,
     public function jsonSerialize() : array
     {
         $obj = [
-            'CandID'    => $this->_candid,
-            'Project'   => $this->_projectname,
-            'ProjectID' => $this->_projectid,
-            'PSCID'     => $this->_pscid,
-            'Site'      => $this->_sitename,
-            'EDC'       => $this->_edc,
-            'DoB'       => $this->_dob,
-            'Sex'       => $this->_sex,
+            'CandID'  => $this->_candid,
+            'Project' => $this->_projectname,
+            'PSCID'   => $this->_pscid,
+            'Site'    => $this->_sitename,
+            'EDC'     => $this->_edc,
+            'DoB'     => $this->_dob,
+            'Sex'     => $this->_sex,
         ];
+
+        if ($this->includeCohort) {
+            $obj['RegistrationCohort'] = $this->_registrationcohort;
+        }
 
         return $obj;
     }

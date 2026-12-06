@@ -1,8 +1,9 @@
-<?php
+<?php declare(strict_types=1);
+
 /**
  * Server_processes_manager module automated integration tests
  *
- * PHP Version 7
+ * PHP Version 8
  *
  * @category Test
  * @package  Loris
@@ -17,7 +18,7 @@ require_once __DIR__ .
 /**
  * Server_processes_manager module automated integration tests
  *
- * PHP Version 7
+ * PHP Version 8
  *
  * @category Test
  * @package  Loris
@@ -104,6 +105,7 @@ class Server_Processes_ManagerTest extends LorisIntegrationTest
         $this->resetPermissions();
         $this->restoreConfigSetting("mriCodePath");
     }
+
     /**
      * Tests that the page does not load if the user does not have correct
      * permissions
@@ -123,7 +125,7 @@ class Server_Processes_ManagerTest extends LorisIntegrationTest
             $bodyText
         );
         $this->assertStringNotContainsString(
-            "An error occured while loading the page.",
+            "An error occurred while loading the page.",
             $bodyText
         );
         $this->resetPermissions();
@@ -147,6 +149,7 @@ class Server_Processes_ManagerTest extends LorisIntegrationTest
         }
         $this->restoreConfigSetting("mriCodePath");
     }
+
     /**
      * Testing React filter in this page.
      *

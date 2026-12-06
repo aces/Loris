@@ -103,10 +103,10 @@ class Tabs extends Component {
           key={tab.id}
         >
           <a id={tabID}
-             href={href}
-             role="tab"
-             data-toggle="tab"
-             onClick={this.handleClick.bind(null, tab.id)}
+            href={href}
+            role="tab"
+            data-toggle="tab"
+            onClick={this.handleClick.bind(null, tab.id)}
           >
             {tab.label}
           </a>
@@ -166,6 +166,8 @@ Tabs.propTypes = {
   tabs: PropTypes.array.isRequired,
   defaultTab: PropTypes.string,
   updateURL: PropTypes.bool,
+  onTabChange: PropTypes.func,
+  children: PropTypes.node,
 };
 Tabs.defaultProps = {
   onTabChange: function() {},
@@ -251,10 +253,10 @@ class VerticalTabs extends Component {
           key={tab.id}
         >
           <a id={tabID}
-             href={href}
-             role="tab"
-             data-toggle="tab"
-             onClick={this.handleClick.bind(null, tab.id)}
+            href={href}
+            role="tab"
+            data-toggle="tab"
+            onClick={this.handleClick.bind(null, tab.id)}
           >
             {tab.label}
           </a>
@@ -280,7 +282,7 @@ class VerticalTabs extends Component {
             key: key,
           });
         }
-    }.bind(this));
+      }.bind(this));
 
     return tabPanes;
   }
@@ -302,9 +304,9 @@ class VerticalTabs extends Component {
       <div>
         <div className="tabbable col-md-3 col-sm-3">
           <ul
-              className="nav nav-pills nav-stacked"
-              role="tablist"
-              style={tabStyle}>
+            className="nav nav-pills nav-stacked"
+            role="tablist"
+            style={tabStyle}>
             {tabs}
           </ul>
         </div>
@@ -319,6 +321,8 @@ VerticalTabs.propTypes = {
   tabs: PropTypes.array.isRequired,
   defaultTab: PropTypes.string,
   updateURL: PropTypes.bool,
+  onTabChange: PropTypes.func,
+  children: PropTypes.node,
 };
 VerticalTabs.defaultProps = {
   onTabChange: function() {},
@@ -332,11 +336,11 @@ VerticalTabs.defaultProps = {
  * Used to wrap content for every tab.
  */
 class TabPane extends Component {
-    /**
-     * React lifecycle method
-     *
-     * @return {object}
-     */
+  /**
+   * React lifecycle method
+   *
+   * @return {object}
+   */
   render() {
     let classList = 'tab-pane';
     let title;
@@ -360,6 +364,7 @@ TabPane.propTypes = {
   TabId: PropTypes.string.isRequired,
   Title: PropTypes.string,
   activeTab: PropTypes.string,
+  children: PropTypes.node,
 };
 
 export {

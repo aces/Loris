@@ -1,8 +1,9 @@
-<?php
+<?php declare(strict_types=1);
+
 /**
  * This file contains the VisitController class.
  *
- * PHP Version 7
+ * PHP Version 8
  *
  * @category Controller
  * @package  Visits
@@ -54,20 +55,31 @@ class VisitController
         return array_map(
             function ($row) {
                 return new \LORIS\Visit(
-                    $row['name'],
-                    $row['ID']
+                    $row['VisitName'],
+                    $row['VisitLabel']
                 );
             },
-            $this->database->pselect(
-                'SELECT
-                 v.VisitID as "ID", v.VisitName as "name"
-                FROM
-                 visit v
-ORDER BY ID
-                ',
-                []
+            iterator_to_array(
+                $this->database->pselect(
+                    'SELECT VisitName, VisitLabel FROM visit ORDER BY VisitName',
+                    []
+                )
             )
         );
+    }
+
+    /**
+     * Get an associative array of the type
+     *
+     * @return array
+     */
+    public function getVisitlabels(): array
+    {
+        $visitLabels = [];
+        foreach ($this->getAllVisits() as $visitObj) {
+            $visitLabels[$visitObj->getName()] = $visitObj->getLabel();
+        }
+        return $visitLabels;
     }
 
     /**
@@ -86,8 +98,9 @@ ORDER BY ID
                     $row['ID']
                 );
             },
-            $this->database->pselect(
-                'SELECT
+            iterator_to_array(
+                $this->database->pselect(
+                    'SELECT
                  v.VisitID as "ID", v.VisitName as "name"
                 FROM
                  visit v
@@ -95,39 +108,40 @@ ORDER BY ID
                  v.VisitName = :name
                 ORDER BY ID
                 ',
-                ['name' => $visit]
+                    ['name' => $visit]
+                )
             )
         );
     }
 
     /**
-     * Instanciate a visit object using the visit label value
+     * Instantiate a visit object using the visit ID
      *
-     * @param string $visitLabel Label for which the Visit object s requested
+     * @param int $visitId ID for which the Visit object is requested
      *
      * @return Visit Visit associated with the supplied label
      *
      * @throws \NotFound
      */
-    public function getVisitFromVisitLabel(string $visitLabel) : \LORIS\Visit
+    public function getVisitFromVisitID(int $visitId) : \LORIS\Visit
     {
         $visitData = $this->database->pselectRow(
             'SELECT
-                 v.VisitID, v.VisitName
+                 v.VisitID, v.VisitName, v.VisitLabel
                 FROM
                  visit v
                 WHERE
-                 v.VisitLabel = :vl',
-            ['vl' => $visitLabel]
+                 v.VisitID = :vid',
+            ['vid' => $visitId]
         );
 
         if (empty($visitData)) {
             throw new \NotFound(
-                "No visits found in the database with label: $visitLabel"
+                "No visits found in the database with id: $visitId"
             );
         }
 
-        return new \LORIS\Visit($visitData['VisitName'], $visitLabel);
+        return new \LORIS\Visit($visitData['VisitName'], $visitData['VisitLabel']);
     }
 
     /**
@@ -141,14 +155,15 @@ ORDER BY ID
         return array_map(
             function ($row) {
                 return [
-                    new \LORIS\Visit($row['name'], $row['ID']),
+                    new \LORIS\Visit($row['name'], $row['label']),
                     $row['project'],    // will be modified to object when
                     $row['cohort'], // available
                 ];
             },
-            $this->database->pselect(
-                'SELECT
-                  v.VisitID as "ID",
+            iterator_to_array(
+                $this->database->pselect(
+                    'SELECT
+                  v.VisitLabel as "label",
                   v.VisitName as "name",
                   psr.ProjectID as "project",
                   psr.CohortID as "cohort"
@@ -160,11 +175,11 @@ ORDER BY ID
                  JOIN
                   project_cohort_rel psr
                  ON vps.ProjectCohortRelID = psr.ProjectCohortRelID
-                ORDER BY ID, project, cohort
+                ORDER BY label, project, cohort
                 ',
-                []
+                    []
+                )
             )
         );
     }
-
 }

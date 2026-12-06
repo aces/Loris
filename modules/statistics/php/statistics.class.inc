@@ -1,8 +1,9 @@
-<?php
+<?php declare(strict_types=1);
+
 /**
  * The module to display study statistics
  *
- * PHP Version 7
+ * PHP Version 8
  *
  * @category Loris
  * @package  Main
@@ -15,7 +16,7 @@ namespace LORIS\statistics;
 /**
  * The module to display study statistics
  *
- * PHP Version 7
+ * PHP Version 8
  *
  * @category Loris
  * @package  Main
@@ -32,7 +33,8 @@ class Statistics extends \NDB_Form
      *
      * @return bool
      */
-    function _hasAccess(\User $user) : bool
+    #[\Override]
+    public function isAccessibleBy(\User $user) : bool
     {
         return $user->hasPermission('data_entry');
     }
@@ -47,13 +49,22 @@ class Statistics extends \NDB_Form
         parent::setup();
 
         $DB = $this->loris->getDatabaseConnection();
-        $this->tpl_data['StatsTabs'] = $DB->pselect(
-            "SELECT ModuleName, SubModuleName, Description
-                 FROM StatisticsTabs
-                 ORDER BY OrderNo",
-            []
+        $this->tpl_data['StatsTabs'] = iterator_to_array(
+            $DB->pselect(
+                "SELECT ModuleName, SubModuleName, Description
+                     FROM StatisticsTabs
+                     ORDER BY OrderNo",
+                []
+            )
         );
 
+        foreach ($this->tpl_data['StatsTabs'] as &$tab) {
+            $tab['Description'] = dgettext(
+                'StatisticsTabs',
+                $tab['Description']
+            );
+        }
+        unset($tab);
     }
 
     /**
@@ -74,6 +85,7 @@ class Statistics extends \NDB_Form
             ]
         );
     }
+
     /**
      * Include additional CSS files:
      *

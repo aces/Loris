@@ -8,44 +8,177 @@ core section.***
 - ***When possible please provide the number of the pull request(s) containing the 
 changes in the following format: PR #1234***
 
-## LORIS 25.0 (Release Date: ????-??-??)
+## LORIS 28.0 (Release Date: 2026-02-27)
+### Core
+#### Summary
+The LORIS 28 release primarily adds multilingual support, although is also includes
+other improvements such as
+- Add dicom upload to API
+- New biobank module
+- Add infrastructure to track user decisions to policies 
+- Add Support for TOTP / 2FA
+
+### Notes For Existing Projects
+
+Upgrading LORIS requires following the upgrade process each major and minor release (bug fix releases can be script) to ensure the schema is up to date.
+
+For upgrading to 28 from 27:
+- Source the `SQL/Release_patches/27.0_To_28.0_upgrade.sql`
+- Run the `tools/single_use/27_Publication_Collaborators_Into_New_Entries.php` to move publication collaborators into their own database entries rather than relying on eachother.
+
+## LORIS 27.0 (Release Date: 2025-06-20)
+### Core
+#### Summary
+The LORIS 27 release adds many new features and optimizations detailed below such as:
+- Optimizations for the new dataquery tool which also optimize various components throughout LORIS
+- Improvements to permission handling through different modules
+- A new "Batch Mode" for the issue tracker
+- The CandID in LORIS is now 10 digits instead of 6 to support larger projects
+- Foreign Key references to the `candidate` table are now standardized: `CandidateID` which refers to `candidate`.`ID`
+- Instrument's `flag`.`data` moved to `instrument_data` table
+- LORIS now has the ability to display summary statistics of the LORIS instance (either from an SQL query or a query built with the new data query tool) on the login page.
+- A new redcap module allows to importing of data from redcap into LORIS
+- Various other bug fixes and features detailed below
+
+### Notes For Existing Projects
+
+Upgrading LORIS requires following the upgrade process each major and minor release (bug fix releases can be script) to ensure the schema is up to date.
+
+For upgrading to 27 from 26:
+- Source the `SQL/Release_patches/26.0_To_27.0_upgrade.sql`
+- Run the `tools/update_issues_with_description.php` to back-populate the new issue tracker description column. (The description was previously based on the first comment.)
+
+
+## LORIS 26.0 (Release Date: 2024-06-13)
+### Core
+#### Features
+- Add OpenID Connect authorization support to LORIS (PR #8255)
+
+#### Updates and Improvements
+- Create new `sex` table to hold candidate sex options, and change Sex and ProbandSex columns of `candidate` table to a varchar(255) datatype that is restricted by the `sex` table (PR #9025)
+- Add Project filter for "My tasks" counts in dashboard (PR #9220)
+
+#### Bug Fixes
+- Fix examiner site display (PR #8967)
+- bvl_feedback updates in real-time (PR #8966)
+- DoB and DoD format respected in candidate parameters (PR #9001)
+- Fix delete file in upload (PR #9181)
+- Fix profile level feedback display in behavioural QC module (PR #9192)
+- While proposing a project or editing a project in publications module, prevent indefinite "File to upload" fields from being added if files are browsed then cancelled (PR #9179)
+- Conflict resolver fixed when Test_name is not equal to table name. This is done be replacing the "TableName" variable with "TestName" everywhere in resolved & unresolved conflicts tables as well as modules (PR #9270)
+
+## LORIS 25.0 (Release Date: 2023-07-17)
 ### Core
 #### Features
 - Added new interface intended to be used for querying module data from PHP (PR #8215) 
 - Added the NOT NULL constraint on Project Name (PR #8295)
+- Added ability to display images in issue tracker tickets (PR #8346)
+- Migrated instrument permissions from config.xml to database and added the ability
+  to manage instrument permissions in the frontend from the `instrument_manager`
+  module. (PR #8302)
+- new postinstall script that automatically installs /project and eeg-browser additional npm dependencies 
+  when `make` or `npm ci` is executed (PR #8244)
 
 #### Updates and Improvements
-- Rename subproject to Cohort (PR #7817)
+- Upgrade react to version 18 (PR #8188)
+- Rename subproject to Cohort (PR #7817, applied changes in LORIS-MRI PR #882)
 - Create new CohortData and CohortController classes to use as data access model 
   and transfer object (PR #7817)
 - BVL Feedback widget only shows notifications for the users sites / projects (PR #7848)
+- Add Date status change value in session table (PR #8350)
+- Fixed the Candidate Age at Death field label and Data Dictionary item for LINST instruments (PR #8362)
+- Allow clearing a previously entered consent status in candidate parameters (PR #7772)
+- Add code sanitizer before dangerouslySetInnerHTML is used in login to protect against XSS attacks (PR #7491)
+- npm package freeze with versionning of `package-lock.json` and switch from `npm install` to `npm ci` (PR #8224)
+- New imaging config to set:
+  - createVisit
+  - a default project (default_project) used if createVisit or createCandidate is set to true, or for phantom scans
+  - a default cohort (default_cohort) used if createVisit is set to true (PR #8384)
+- Help and help editor reactification (PR #8309)
+- In document repository: Add Upload / edit permission, add "Edit Categories" tab, create category permission (PR #7103)
 
 #### Bug Fixes
-- placeholder
+- Fix a Fatal error on the Genomic Browser tabs (PR #8468)
 
 ### Modules
-#### ModuleName
-- placeholder
+
+#### API
+- Modified in v0.0.4-dev the candidate instrument data format returned by a GET request or
+provided as the body of a PUT/PATCH request. The values of all fields are now defined by
+the `Data` key instead of `$InstrumentName` (PR #7857)
+- Fix Candidate endpoint error:
+The candidates/{CanID} endpoint throws a fatal error if a missing but valid (format pass validation) CanID is provided (PR #8417)
+
+
+#### Candidate Parameters
+- Added date restriction for consent withdrawal so that withdrawal date cannot be earlier
+than the given consent response date (PR #8298)
 
 #### EEG Browser
 - Visualization:
   - Electrode 2D montage: detect if the coordinate space is in the ALS orientation to convert to RAS (nose up)
   - Use the optimal signal sampling that fulfills number of chunk displayed < MAX_VIEWED_CHUNKS
-  - Fixes UI panels open/close glitches
+  - Fixes UI panels open/close glitches (PR #8238)
+  - Upgrade codebase to Typescript 4.0 syntax (PR #8211)
+  - New config (GUI/useEEGBrowserVisualizationComponents) to enable the EEG visualization (PR #8263)
+  - Annotations: HED tags support (PR #8236)
+- Added a SQL table to save any additional task events property data imported through BIDS files (PR #8237)
+  - Added method to extract from BIDS files in LORIS-MRI (LORIS-MRI PR #873)
+- Added SQL tables to save coordinate system data imported through BIDS files (PR #8242)
+  - Added method to extract from BIDS files in LORIS-MRI (LORIS-MRI PR #885)
+- Fix a few issues with EEGLAB set/fdt files:
+  - Download link broken
+  - Incorrect placement, it should be logically after the .set file (PR #8323)
+- Download All files fails when no annotations exists (PR #8323)
+- Clean dependency tree and fix security issues (PR #8486)
+
+#### Instrument Builder
+- Fixed display order of select options that were previously ordered alphabetically.
+Now the options correctly display in order of how they are defined in the instrument. (PR #8361)
+
+#### Instruments
+- Added `postMortem` functionality for LINST instruments, fixing display of 'Candidate Age at Death' when `postMortem` is set to true (PR #8362)
+- Added/modified documentation for configuring 'Candidate Age at Death' field display in instruments (PR #8362)
+
+#### Issue Tracker
+- Modified username (i.e. user ID) to full names throughout the main table, edit form and history sections (PR #8451)
+
+#### EEG uploader
+- New module (PR #8409)
+
+#### Dashboard
+- Reactification (PR #8476)
+
+#### MRI violation
+- Reactification (PR #7473)
+- Fixes links to BrainBrowser from the MRI violations module (PR #8392)
+- Remove MRI violation module tabs (PR #8399)
+- Fix multiple rows for file protocol violations not resolvable (PR #8661)
+- Fix hashing algorithm for `violations_resolved` table's `hash` column (PR #8664)
+
+#### Statistics
+- Reactification (PR #8476)
 
 ### Tools
-- placeholder
+- Fix CouchDB_MRI_Importer.php script for PHP > 8.0 (PR #8369) 
 
 ### Clean Up
-- placeholder
+- Fixed inconsistency in candidate consent data and history in Raisinbread (PR #8297)
+- Removed references to `participant_accounts` `Email` column in Raisinbread,
+SQL schema, and automated testing (PR #8313)
 
 ### Notes For Existing Projects
-- placeholder
-
+- API: Modified in v0.0.4-dev the candidate instrument data format returned by a GET request or
+provided as the body of a PUT/PATCH request. The values of all fields are now defined by
+the `Data` key instead of `$InstrumentName` (PR #7857)
+- Run the script `tools/single_use/update_violations_resolved_hashes.sql.php` to update hashes
+  for the `violations_resolved` table according to the new hashing nomenclature. Not doing so 
+  will result in duplication of data in the `violations_resolved` table when users update
+  a resolution status for a violation.
 
 ### Notes For Developers
-- placeholder
-
+- Require jsodc comments to have correct `@return` and `@param` values in javascript (PR #8266)
+- Disable ESLint on build (prod instances) (PR #8229)
 
 
 
@@ -74,6 +207,8 @@ changes in the following format: PR #1234***
 - Add psr/log to composer (PR #8109)
 - Fixed broken DB calls in `assign_missing_instruments` and `instruments` (PR #8162)
 - Add support for PHP 8.1 (PR #7989)
+- Fix Project tab of Configuration module to give correct errors, and prevent saving without Alias (PR #8349)
+- Fix BVL feedback summary in instruments (PR #8889)
 ### Modules
 #### API
 - Ability to use PSCID instead of the CandID in the candidates API (PR #8138)
@@ -155,6 +290,7 @@ if a candidate has some visits that the user should not see. Fixes error where p
 #### API
 - Creation of a new version of the API under development (v0.0.4-dev) (PR #6944)
 - Deletion of support for the oldest version of the API (v0.0.2) (PR #6944)
+- Adding `GET /sites` endpoint to list available sites in version 0.0.4-dev.
 - Addition of a PATCH request for `/candidates/$CandID/$VisitLabel` to start next 
 stage when the payload contains a "Visit" stage with "In Progress" as Status, 
 when the current status of the Visit stage is "Not Started". (PR #7479)
@@ -395,6 +531,7 @@ or not matching password confirmation. (PR #6615, #6705, #6611)
 
 #### DQT
 - Improve the visibility of some dropdown elements (PR #6602)
+- ADD delete the saved query feature (PR #8078)
 
 ### Clean Up
 - New tool for detection of multiple first visits for a candidate (prevents a database
@@ -427,3 +564,6 @@ be used by projects having custom modules not in LORIS. (PR #5913)
 - Dashboard was refactored to turn panels into module widgets. (PR #5896)
 - Add CSSGrid component type (PR #6090)
 - React Form Select Element now has the ability to set an option in the element as a disabled option. (PR #7306)
+
+#### Schedule Module
+- New module created to schedule appointment within LORIS. (PR #6150)

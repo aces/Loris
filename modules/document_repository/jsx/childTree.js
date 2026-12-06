@@ -15,7 +15,6 @@ const spanStyle = {
   marginRight: '15px',
   fontSize: '110%',
   fontWeight: 'bold',
-  fontFamily: 'verdana, sans-serif, bold',
   color: '#034785',
   border: '0px',
   display: 'inline-block',
@@ -30,7 +29,6 @@ const commentStyle = {
   paddingLeft: '10px',
   paddingRight: '10px',
   borderRadius: '5px',
-  fontFamily: 'verdana, sans-serif',
   fontStyle: 'italic',
   color: '#034785',
   backgroundColor: '#E4EBF2',
@@ -97,12 +95,12 @@ class ChildTree extends Component {
               <div style={spanStyle} className="tool">
                 {Object.values(node)[1]}
               </div>
-                {
-                  Object.values(node)[2] !== null &&
+              {
+                Object.values(node)[2] !== null &&
                     <div style={commentStyle}
-                         className="tip">{Object.values(node)[2]}
+                      className="tip">{Object.values(node)[2]}
                     </div>
-                }
+              }
             </div>
           </td>
         </tr>

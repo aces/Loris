@@ -1,9 +1,11 @@
-<?php
+<?php declare(strict_types=1);
+
 use \Psr\Http\Message\ServerRequestInterface;
 use \Psr\Http\Server\RequestHandlerInterface;
 use \Psr\Http\Message\ResponseInterface;
 
-use \Loris\StudyEntities\Candidate\CandID;
+use \LORIS\StudyEntities\Candidate\CandID;
+use \LORIS\Data\Dictionary\DictionaryItem;
 
 /**
  * Base class for all LORIS behavioural instruments.
@@ -23,11 +25,12 @@ abstract class NDB_BVL_Instrument extends NDB_Page
     protected $jsonData = false;
 
     /**
-     * The form object for this instrument.
+     * Whether the instrument was imported from REDCap.
      *
-     * @var LorisForm
+     * REDCap field names are not subject to LORIS's special handling of
+     * fields whose names end in "_status".
      */
-    public $form;
+    protected bool $isRedcap = false;
 
     /**
      * Variable defining the type of form in use
@@ -37,13 +40,6 @@ abstract class NDB_BVL_Instrument extends NDB_Page
      * @var string
      */
     public $formType;
-
-    /**
-     * Array holding the date format
-     *
-     * @var array
-     */
-    public $dateOptions;
 
     /**
      * Type of instrument. Can be 'normal' or 'DirectEntry'
@@ -195,7 +191,21 @@ abstract class NDB_BVL_Instrument extends NDB_Page
     /**
      * Array containing all multiselect elements in an instrument.
      */
-    protected $selectMultipleElements;
+    protected $selectMultipleElements = [];
+
+    /**
+     * Array containing all metadata elements in an instrument.
+     *
+     * @var array
+     *
+     * @access protected
+     */
+    protected array $metadataElements = [
+        "Date_taken",
+        "Examiner",
+        "Window_Difference",
+        "Candidate_Age",
+    ];
 
     /**
      * Factory generates a new instrument instance of type
@@ -245,6 +255,9 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         ) {
             return null;
         }
+
+        \bind_textdomain_codeset($instrument, 'UTF-8');
+        \bindtextdomain($instrument, __DIR__ . "/../../project/locale");
         if (file_exists($base."project/instruments/$instrument.linst")
         ) {
             include_once 'NDB_BVL_Instrument_LINST.class.inc';
@@ -280,9 +293,13 @@ abstract class NDB_BVL_Instrument extends NDB_Page
             );
         }
 
+        $origlang = \getenv("LANG");
+        $obj->form->textdomain = $instrument;
         // if a script is loading this form without a commentID, display all fields
-        if (!isset($commentID)) {
+        if (empty($commentID)) {
             $obj->displayAllFields = true;
+        } else {
+            $obj->commentID = $commentID;
         }
 
         // Set page name to testName
@@ -292,11 +309,23 @@ abstract class NDB_BVL_Instrument extends NDB_Page
 
         if (!empty($commentID)) {
             $obj->setupCandidateInfoTables();
+
+            $timepoint = \TimePoint::singleton($obj->getSessionID());
+            $ilang     = $timepoint->getLanguage();
+            \putenv("LANG=" . $ilang->code . ".utf8");
+            \putenv("LANGUAGE=" . $ilang->code . ".utf8");
         }
+
         if (file_exists($base."project/instruments/$instrument.meta")) {
             $obj->loadInstrumentMetadata(
                 $base . "project/instruments/$instrument.meta"
             );
+        }
+        // Set DataEntryType to normal or DirectEntry
+        if (isset($_REQUEST['key'])) {
+            $obj->DataEntryType = 'DirectEntry';
+        } else {
+            $obj->DataEntryType = 'normal';
         }
         // Adds all of the form element and form rules to the page after
         // having instantiated the form above
@@ -308,9 +337,10 @@ abstract class NDB_BVL_Instrument extends NDB_Page
             $base . "project/instruments/$instrument.rules"
         );
 
+        \putenv("LANG=$origlang");
+        \putenv("LANGUAGE=$origlang");
         return $obj;
     }
-
 
     /**
      * Checks if the user has permissions to view the instrument.
@@ -327,50 +357,30 @@ abstract class NDB_BVL_Instrument extends NDB_Page
      *
      * @return bool
      */
-    function _hasAccess(\User $user) : bool
+    #[\Override]
+    public function isAccessibleBy(\User $user) : bool
     {
-        //get config
-        $config = \NDB_Config::singleton();
-        $instrumentPermissions = $config->getSetting("instrumentPermissions");
-        $instrumentPerms       = [];
+        $DB = $this->loris->getDatabaseConnection();
 
-        //check if instrumentPermissions are being used.
-        if (!is_array($instrumentPermissions)) {
-            //instrument permissions not used...
-            return true; //default
-        } else if (!array_key_exists(
-            'useInstrumentPermissions',
-            $instrumentPermissions
-        )
-        ) {
-            //instrument permissions not used...
-            return true; //default
-        } else if ($instrumentPermissions['useInstrumentPermissions'] == 'false') {
-            //instrument permissions not used...
-            return true; //default
-        } else { //check if user has instrument's permissions
-            //is the instrument listed at all in instrumentPermissions?
-            $instrumentListed = false;
-            foreach ($instrumentPermissions["instrument"] as $instrument) {
-                if ($instrument["Test_name"] == $this->testName) {
-                    $instrumentListed = true;
-                    $instrumentPerms  = Utility::asArray($instrument["permission"]);
-                }
-            }
-
-            //no permissions defined
-            if (!$instrumentListed) {
-                return true;
-            }
-
-            //check if user possesses ANY of the required permissions
-            foreach ($instrumentPerms as $instrumentPerm) {
-                if ($user->hasPermission($instrumentPerm)) {
-                    return true;
-                }
-            }
+        //check if user has site's permission
+        $sessionID = $this->getSessionID();
+        $timepoint = \TimePoint::singleton($sessionID);
+        if (!$timepoint->isAccessibleBy($user)) {
             return false;
         }
+
+        $instrumentPermissions = $DB->pselectCol(
+            "SELECT code FROM testnames_permissions_rel rel
+                LEFT JOIN test_names ON (test_names.ID=rel.TestID)
+                LEFT JOIN permissions ON (permissions.permID=rel.PermID)
+              WHERE test_names.Test_name=:tn",
+            ['tn' => $this->testName]
+        );
+        if (empty($instrumentPermissions)) {
+            // no permissions configured for this instrument
+            return true;
+        }
+        return $user->hasAnyPermission($instrumentPermissions);
     }
 
     /**
@@ -411,6 +421,65 @@ abstract class NDB_BVL_Instrument extends NDB_Page
 
         $this->tpl_data['candidate'] = $candidate->getData();
         $this->tpl_data['timePoint'] = $timePoint->getData();
+
+        $this->tpl_data['display'] = $timePoint->getData();
+
+        // Ideally this would be handled by $this->timePoint->getDate but other code
+        // depends on Date_visit being a string
+        $dateFormatter = new \IntlDateFormatter(
+            "",
+            \IntlDateFormatter::SHORT,
+            \IntlDateFormatter::NONE,
+        );
+        if (isset($this->tpl_data['display']['Date_screening'])) {
+            $this->tpl_data['display']['Date_screening'] = $dateFormatter->format(
+                new \DateTimeImmutable($this->tpl_data['display']['Date_screening'])
+            );
+        }
+        if (isset($this->tpl_data['display']['Date_visit'])) {
+            $this->tpl_data['display']['Date_visit'] = $dateFormatter->format(
+                new \DateTimeImmutable($this->tpl_data['display']['Date_visit'])
+            );
+        }
+        if (isset($this->tpl_data['display']['Date_approval'])) {
+            $this->tpl_data['display']['Date_approval'] = $dateFormatter->format(
+                new \DateTimeImmutable($this->tpl_data['display']['Date_approval'])
+            );
+        }
+
+        // convert DoB date to age and months and rename it to Derived Age
+        $dob = $candidate->getData();
+        if (isset($dob['DoB']) && is_string($dob['DoB'])) {
+            $dob_date = date_create_from_format('Y-m-d', $dob['DoB']);
+            if ($dob_date !== false) {
+                $current_date = new \DateTime();
+                $dob_year     = abs($current_date->diff($dob_date)->y);
+                $dob_month    = abs($current_date->diff($dob_date)->m);
+                $dob_age      = sprintf(
+                    dgettext("loris", "%d y / %d m"),
+                    $dob_year,
+                    $dob_month,
+                );
+                $this->tpl_data['dob_age'] = $dob_age;
+            }
+
+        }
+        // convert EDC date to age and months and rename it to EDC Age
+        $edc = $candidate->getData();
+        if (isset($edc['EDC']) && is_string($edc['EDC'])) {
+            $edc_date = date_create_from_format('Y-m-d', $edc['EDC']);
+            if ($edc_date !== false) {
+                $current_date = new \DateTime();
+                $edc_year     = abs($current_date->diff($edc_date)->y);
+                $edc_month    = abs($current_date->diff($edc_date)->m);
+                $edc_age      = sprintf(
+                    dgettext("loris", "%d y / %d m"),
+                    $edc_year,
+                    $edc_month,
+                );
+                $this->tpl_data['edc_age'] = $edc_age;
+            }
+        }
     }
 
     /**
@@ -427,8 +496,16 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         $config = NDB_Config::singleton();
         $base   = $config->getSetting('base');
         $scorer = $base . "project/instruments/" . $this->testName . ".score";
-
+        $this->logger->debug("Running scoring script $scorer");
         if (file_exists($scorer)) {
+            if (is_executable($scorer) === false) {
+                $this->logger->critical(
+                    "Scoring script $scorer exists but is not executable"
+                );
+                throw new \ConfigurationException(
+                    "Scoring script not executable"
+                );
+            }
             $output = [];
             exec(
                 escapeshellarg($scorer) . " " . escapeshellarg(
@@ -438,13 +515,13 @@ abstract class NDB_BVL_Instrument extends NDB_Page
                 $retVal
             );
             if ($retVal != 0) {
-                print "An error occurred while running the scoring
-                algorithm of instrument ".$this->testName.".";
+                $this->logger->warning(
+                    "An error occurred while running the scoring
+                    algorithm of instrument ".$this->testName."."
+                );
             }
         }
     }
-
-
 
     /**
      * Method to display the form for an instrument
@@ -456,10 +533,7 @@ abstract class NDB_BVL_Instrument extends NDB_Page
     {
         // ALWAYS INCLUDE THESE!
 
-        if (isset($_REQUEST['key'])) {
-            $this->DataEntryType = 'DirectEntry';
-        } else {
-            $this->DataEntryType = 'normal';
+        if ($this->DataEntryType === 'normal') {
             // These are required for Save Data to work properly, but not when it's
             // a direct data entry page
             $this->addHidden(
@@ -484,7 +558,7 @@ abstract class NDB_BVL_Instrument extends NDB_Page
             $buttons[] = $this->form->createElement(
                 'submit',
                 'fire_away',
-                'Save Data',
+                dgettext('loris', 'Save'),
                 ['class' => 'button']
             );
             //$buttons[] = $this->form->createElement('reset', null, 'Reset');
@@ -576,6 +650,7 @@ abstract class NDB_BVL_Instrument extends NDB_Page
             $this->form->process([&$this, '_saveValues'], true);
             $this->score();
             $this->updateRequiredElementsCompletedFlag();
+            $this->propagateData();
         } else {
             $submittedData = $this->form->getSubmitValues();
 
@@ -650,7 +725,8 @@ abstract class NDB_BVL_Instrument extends NDB_Page
                 $validage = $DB->pselectOne(
                     "SELECT MAX($agedays BETWEEN AgeMinDays AND AgeMaxDays)
                         FROM test_battery tb
-                            JOIN flag f USING(Test_name)
+                            JOIN test_names tn USING(Test_name)
+                            JOIN flag f ON (f.TestID=tn.ID)
                             JOIN session s ON (s.ID=f.SessionID)
                         WHERE tb.Active='Y'
                             AND tb.Test_name=:TN
@@ -667,7 +743,8 @@ abstract class NDB_BVL_Instrument extends NDB_Page
                     $Windows = $DB->pselect(
                         "SELECT AgeMinDays, AgeMaxDays
                         FROM test_battery tb
-                            JOIN flag f USING(Test_name)
+                            JOIN test_names tn USING(Test_name)
+                            JOIN flag f ON (f.TestID=tn.ID)
                             JOIN session s ON (s.ID=f.SessionID)
                         WHERE tb.Active='Y' AND tb.Test_name=:TN
                             AND tb.CohortID=s.CohortID
@@ -726,6 +803,18 @@ abstract class NDB_BVL_Instrument extends NDB_Page
     }
 
     /**
+     * Determine whether a field is a LORIS response-status field.
+     *
+     * @param string $field The field name
+     *
+     * @return bool
+     */
+    protected function isStatusField(string $field): bool
+    {
+        return !$this->isRedcap && str_ends_with($field, '_status');
+    }
+
+    /**
      * This removes all the value of any field which has its accompagning
      * _status field set.
      *
@@ -738,7 +827,7 @@ abstract class NDB_BVL_Instrument extends NDB_Page
     {
         //Remove the values of all fields who have had statuses assigned
         foreach (array_keys($values) AS $field) {
-            if (substr($field, -7)=="_status") {
+            if ($this->isStatusField($field)) {
                 if (!empty($values[$field])) {
                     $baseField          = substr($field, 0, (strlen($field)-7));
                     $values[$baseField] = "";
@@ -799,7 +888,6 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         $this->_save($values);
     }
 
-
     /**
      * Uses the array generated by _saveValues() and runs the
      * Database::update() call.
@@ -832,42 +920,59 @@ abstract class NDB_BVL_Instrument extends NDB_Page
 
         // Extract the old data and merge it with what was submitted so that we
         // don't overwrite data from other pages.
-        $oldData = $db->pselectOne(
-            "SELECT Data FROM flag WHERE CommentID=:cid",
-            ['cid' => $this->getCommentID()]
-        );
+        $newData = array_merge($this->getInstanceData() ?? [], $values);
 
-        // (The PDO driver seems to return null as "null" for JSON column types)
-        if (!empty($oldData) && $oldData !== "null") {
-            $oldData = json_decode($oldData, true);
-        } else {
-            $oldData = [];
+        $userID = $db->pselectOne(
+            "SELECT ID FROM users WHERE UserID=:uid",
+            ['uid' => $newData['UserID'] ?? ""]
+        );
+        if (($userID ?? "") != "") {
+            $db->insertOnDuplicateUpdate(
+                "flag_editors",
+                [
+                    'userID'    => $userID,
+                    'CommentID' => $this->getCommentID(),
+                ],
+            );
         }
-        $newData = array_merge($oldData ?? [], $values);
-
-        // Save the JSON to the flag.Data column.
-        //
-        // json_encode ensures that this is safe. If we use the safe wrapper,
-        // HTML encoding the quotation marks will make it invalid JSON.
-        $db->unsafeUpdate(
-            "flag",
-            ["Data" => json_encode($newData)],
-            ['CommentID' => $this->getCommentID()]
+        // If there's already a row with the same data, re-use the DataID.
+        // Otherwise, insert it, then update the DataID on flag.
+        $jsonencoded = json_encode($newData);
+        $newDataID   = $db->pselectOne(
+            "SELECT ID FROM instrument_data WHERE Data=:json",
+            [ 'json' => $jsonencoded]
         );
+        if ($newDataID === null) {
+            $db->unsafeInsert(
+                "instrument_data",
+                ['Data' => $jsonencoded],
+            );
+            $newDataID = $db->getLastInsertId();
+        }
+        assert($newDataID !== null);
+        $db->update(
+            "flag",
+            ["DataID" => $newDataID],
+            ['CommentID' => $this->getCommentID()],
+        );
+
         $this->instanceData = $newData;
     }
 
-
     /**
      * Adds metadata fields (such as Examiner and Date_taken) to the
-     * current form
+     * current form. Note that NDB_BVL_Instrument_LINST.class.inc mimics the logic
+     * of this function to build the data dictionary, so any changes here should
+     * be reflected there as well.
      *
      * @return void
      * @access private
      */
     function _addMetadataFields(): void
     {
-        $config      = \NDB_Config::singleton();
+        $factory = \NDB_Factory::singleton();
+        $config  = $factory->config();
+
         $dateOptions = [
             'language'         => 'en',
             'format'           => 'YMd',
@@ -879,27 +984,35 @@ abstract class NDB_BVL_Instrument extends NDB_Page
 
         $this->dateOptions = $dateOptions;
 
-        $this->addBasicDate('Date_taken', 'Date of Administration', $dateOptions);
+        $this->addBasicDate(
+            'Date_taken',
+            dgettext('instruments', 'Date of Administration'),
+            $dateOptions
+        );
 
-        if (strrpos($this->testName, '_proband') === false) {
+        if (strrpos($this->testName ?? '', '_proband') === false) {
             if (!$this->postMortem) {
                 $this->addScoreColumn(
                     'Candidate_Age',
-                    'Candidate Age (Months)'
+                    dgettext("instruments", 'Candidate Age (Months)')
                 );
             } else {
                 $this->addScoreColumn(
                     'Candidate_Age',
-                    'Candidate Age at Death (Months)'
+                    dgettext("instruments", 'Candidate Age at Death (Months)')
                 );
             }
             $this->addScoreColumn(
                 'Window_Difference',
-                'Window Difference (+/- Days)'
+                dgettext("instruments", 'Window Difference (+/- Days)')
             );
         }
         $examiners = $this->_getExaminerNames();
-        $this->addSelect('Examiner', 'Examiner', $examiners);
+        $this->addSelect(
+            'Examiner',
+            dgettext("instruments", 'Examiner'),
+            array_merge(['' => ''], $examiners)
+        );
 
         $this->addRule(
             'Date_taken',
@@ -980,7 +1093,6 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         ];
     }
 
-
     /**
      * Gets the list of examiners for the site of the current instrument
      *
@@ -988,11 +1100,20 @@ abstract class NDB_BVL_Instrument extends NDB_Page
      */
     function _getExaminerNames(): array
     {
-        if (empty($this->getCommentID())) {
-            return [];
-        }
+        $db = \NDB_Factory::singleton()->database();
 
-        $db = $this->loris->getDatabaseConnection();
+        if (empty($this->getCommentID())) {
+            $results =  $db->pselectWithIndexKey(
+                "SELECT DISTINCT e.examinerID, e.full_name, u.Email
+               FROM examiners e
+               JOIN users u ON u.ID=e.userID
+               WHERE u.Active = 'Y'
+               ORDER BY full_name",
+                [],
+                'examinerID'
+            );
+            return $this->_buildExaminers($results);
+        }
 
         $centerID = $db->pselectOne(
             "SELECT session.CenterID FROM session, flag
@@ -1007,12 +1128,17 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         $sessionID = $this->getSessionID();
 
         $project = $db->pselectOne(
-            "SELECT ProjectID from session where CandID =:cnd_id AND ID=:sid",
+            "SELECT ProjectID FROM session s
+                 JOIN candidate c ON c.ID=s.CandidateID
+                 WHERE c.CandID=:cnd_id AND s.ID=:sid",
             [
                 'cnd_id' => $candID,
                 'sid'    => $sessionID,
             ]
         );
+
+        $allValues       = $this->getInstanceData();
+        $curr_examinerID = $allValues['Examiner'];
 
         list(
             $CertificationEnabled,
@@ -1027,7 +1153,7 @@ abstract class NDB_BVL_Instrument extends NDB_Page
                 ['tst_name' => $this->testName]
             );
             $results = $db->pselectWithIndexKey(
-                "SELECT c.examinerID, e.full_name, u.Email
+                "SELECT DISTINCT c.examinerID, e.full_name, u.Email
                  FROM certification c
                      JOIN examiners e
                          ON (c.examinerID = e.examinerID)
@@ -1037,53 +1163,35 @@ abstract class NDB_BVL_Instrument extends NDB_Page
                  WHERE c.testID =:tid
                     AND c.pass =:cert_id
                     AND epr.centerID =:cid
+                    AND (epr.active = 'Y' OR epr.examinerID =:curr_examinerID)
                  ORDER BY full_name",
                 [
-                    'tid'     => $test_id,
-                    'cert_id' => 'certified',
-                    'cid'     => $centerID,
+                    'tid'             => $test_id,
+                    'cert_id'         => 'certified',
+                    'cid'             => $centerID,
+                    'curr_examinerID' => $curr_examinerID
                 ],
                 'examinerID'
             );
         } else {
             $results = $db->pselectWithIndexKey(
-                "SELECT e.examinerID, e.full_name, u.Email
+                "SELECT DISTINCT e.examinerID, e.full_name, u.Email
                      FROM examiners e
                          JOIN examiners_psc_rel epr
                              ON (epr.examinerID=e.examinerID)
                      LEFT JOIN users u ON u.ID=e.userID
                  WHERE epr.centerID=:centID
+                     AND (epr.active = 'Y' OR e.examinerID =:curr_examinerID)
                      ORDER BY full_name",
-                ['centID' => $centerID],
+                [
+                    'centID'          => $centerID,
+                    'curr_examinerID' => $curr_examinerID
+                ],
                 'examinerID'
             );
         }
-        $examiners = [
-            '' => ''
-        ];
-        if (is_array($results) && !empty($results)) {
-            foreach ($results AS $eid => $row) {
-                $name = $row['full_name'];
-                if (in_array($name, $examiners)) {
-                    // If name already in examiners, set first case of name
-                    // with email (if exists)
-                    $duplicateID    = array_search($name, $examiners);
-                    $duplicateEmail = $results[$duplicateID]['Email'];
-                    $emailString    = empty($duplicateEmail) ? "" :
-                        " ({$duplicateEmail})";
-                    $examiners[$duplicateID] = $name . $emailString;
-                    // Set new case of name with email as well
-                    $emailString     = empty($row['Email']) ? "" :
-                        " ({$row['Email']})";
-                    $examiners[$eid] = $name . $emailString;
-                } else {
-                    $examiners[$eid] = $name;
-                }
-            }
-        }
-        return $examiners;
+        return $this->_buildExaminers($results);
     }
-
 
     /**
      * Return the full, human readable name for the
@@ -1104,7 +1212,6 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         return $this->commentID;
     }
 
-
     /**
      * Freezes the current form
      *
@@ -1119,7 +1226,6 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         $this->form->freeze();
     }
 
-
     /**
      * Gets the date of administration of an instrument instance.
      * Caches to reduce DB hits
@@ -1133,7 +1239,6 @@ abstract class NDB_BVL_Instrument extends NDB_Page
 
         return $this->dateOfAdministration;
     }
-
 
     /**
      * Returns a list of subtests of the current instrument.
@@ -1176,7 +1281,7 @@ abstract class NDB_BVL_Instrument extends NDB_Page
 
             //If the answer is empty (or its a group and one of answers in the
             //group is empty) then run the rules
-            if ($elvalue==="" || $flag==false) {
+            if ($elvalue=="" || $flag==false) {
                 if ($this->XINDebug) {
                     //debugging code
                     echo "<p><b>$elname</b><br> ";
@@ -1190,7 +1295,7 @@ abstract class NDB_BVL_Instrument extends NDB_Page
                     if (is_array($result)) {
                         $errors += $result;
                     }
-                } else if (substr($elname, -7) != "_status"
+                } else if (!$this->isStatusField($elname)
                     && !in_array($elname, ["page", "subtest"])
                 ) {
                     $errors[$elname] = "Required.";
@@ -1238,7 +1343,6 @@ abstract class NDB_BVL_Instrument extends NDB_Page
             $this->XINRules[$elname]['rules'][] = $rule;
         }
     }
-
 
     /**
      * Run XIN rules on element
@@ -1396,10 +1500,7 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         $dictionary = $this->getDataDictionary();
 
         foreach ($dictionary as $item) {
-            // The Field name to compare to in the data dictionary is
-            // prefixed with the testname
-            $dictionaryFieldName = $this->testName."_".$field;
-            if ($dictionaryFieldName === $item->getName()) {
+            if ($field === $item->fieldname) {
                 return $allValues[$field];
             }
         }
@@ -1408,6 +1509,28 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         );
     }
 
+    /**
+     * Gets the value of a field $field for this instrument for a
+     * DictionaryItem that was retrieved from getDataDictionary.
+     *
+     * This differs from getFieldValue in that getFieldValue takes
+     * a string and validates that it is in the dictionary in O(n)
+     * time while getDictionaryValue assumes the DictionaryItem
+     * exists and returns the value in O(1) time.
+     *
+     * @param DictionaryItem $field The field to get from this instrument
+
+     * @return mixed
+     */
+    function getDictionaryValue(DictionaryItem $field)
+    {
+        $allValues = $this->getInstanceData();
+        $fieldName = substr($field->getName(), strlen($this->testName)+1);
+
+        return $allValues[$fieldName] ?? '';
+    }
+
+    private ?SessionID $sessionID;
 
     /**
      * Gets the sessionID for the timepoint to which this instrument pertains
@@ -1416,21 +1539,23 @@ abstract class NDB_BVL_Instrument extends NDB_Page
      */
     function getSessionID(): ?SessionID
     {
-
-        $query  = "SELECT SessionID FROM flag WHERE CommentID = :CID";
-        $result = \NDB_Factory::singleton()->database()->pselectOne(
-            $query,
-            [
-                'CID' => $this->getCommentID(),
-            ]
-        );
-
-        if (empty($result)) {
-            return null;
+        if (empty($this->sessionID)) {
+            $query  = "SELECT SessionID FROM flag WHERE CommentID = :CID";
+            $result = \NDB_Factory::singleton()->database()->pselectOne(
+                $query,
+                [
+                    'CID' => $this->getCommentID(),
+                ]
+            );
+            if (empty($result)) {
+                return null;
+            }
+            $this->sessionID = new SessionID($result);
         }
-
-        return (new SessionID($result));
+        return $this->sessionID;
     }
+
+    private ?string $visitLabel = null;
 
     /**
      * Gets the VisitLabel for the timepoint for this instrument.
@@ -1439,7 +1564,12 @@ abstract class NDB_BVL_Instrument extends NDB_Page
      */
     function getVisitLabel(): string
     {
-        return \TimePoint::singleton($this->getSessionID())->getVisitLabel();
+        if ($this->visitLabel === null) {
+            $this->visitLabel = \TimePoint::singleton(
+                $this->getSessionID()
+            )->getVisitLabel();
+        }
+        return $this->visitLabel;
     }
 
     /**
@@ -1522,7 +1652,6 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         return 'Y';
     }
 
-
     /**
      * Gets the data entry completion status for this instrument
      *
@@ -1542,7 +1671,6 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         }
         return $status;
     }
-
 
     /**
      * Sets the data entry completion status
@@ -1592,9 +1720,9 @@ abstract class NDB_BVL_Instrument extends NDB_Page
             $label,
             [
                 ''             => '',
-                'yes'          => 'Yes',
-                'no'           => 'No',
-                'not_answered' => 'Not Answered',
+                'yes'          => dgettext('loris', 'Yes'),
+                'no'           => dgettext('loris', 'No'),
+                'not_answered' => dgettext('loris', 'Not Answered'),
             ]
         );
 
@@ -1782,7 +1910,8 @@ abstract class NDB_BVL_Instrument extends NDB_Page
                 "dnk"          => "DNK",
                 "refusal"      => "Refusal",
                 'not_answered' => 'Not Answered',
-            ]
+            ],
+            ['class' => 'form-control input-sm not-answered']
         );
         $this->addGroup($group, $field . "_group", $label, '');
         $this->XINRegisterRule(
@@ -1811,9 +1940,7 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         array $options = []
     ): void {
 
-        if (empty($options)) {
-            $options = $this->dateOptions;
-        }
+        $options = ($options ?? []) + $this->dateOptions;
 
         $group   = [];
         $group[] = $this->createDate(
@@ -1874,7 +2001,6 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         $this->form->addElement('date', $field, $label, $options);
     }
 
-
     /**
      * Wrapper with a user-created date group, a status box and appropriate rule
      *
@@ -1925,8 +2051,6 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         );
 
     }
-
-
 
     /**
      * Wrapper to create a field that only accepts a number, with an
@@ -2006,7 +2130,6 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         );
     }
 
-
     /**
      * Nulls all scores for the record identified by CommentID. This should
      * be done at the start of any scoring run to ensure that old data is
@@ -2057,30 +2180,49 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         // Load other instance data
         $otherData = $otherInstrument->getInstanceData();
 
+        $instrumentFields = array_keys($thisData + $otherData);
+
         // Create the return object data structure
         $diff = [];
 
         // Loop over this instance data
-        foreach ($thisData AS $key=>$value) {
-            if (!in_array($key, $this->_doubleDataEntryDiffIgnoreColumns)) {
-                if ($otherData[$key] != $value) {
-                    $diff[] = [
-                        'TableName'      => $this->table,
-                        'ExtraKeyColumn' => null,
-                        'ExtraKey1'      => ' ',
-                        'ExtraKey2'      => ' ',
-                        'FieldName'      => $key,
-                        'CommentId1'     => $this->getCommentID(),
-                        'Value1'         => $value,
-                        'CommentId2'     => $otherInstrument->getCommentID(),
-                        'Value2'         => $otherData[$key],
-                    ];
-                }
+        foreach ($instrumentFields AS $key) {
+            if (!in_array($key, $this->_doubleDataEntryDiffIgnoreColumns)
+                && ($otherData[$key] ?? null) != ($thisData[$key] ?? null)
+            ) {
+                $diff[] = [
+                    'TestName'       => $this->testName,
+                    'ExtraKeyColumn' => null,
+                    'ExtraKey1'      => ' ',
+                    'ExtraKey2'      => ' ',
+                    'FieldName'      => $key,
+                    'CommentId1'     => $this->getCommentID(),
+                    'Value1'         => $thisData[$key] ?? null,
+                    'CommentId2'     => $otherInstrument->getCommentID(),
+                    'Value2'         => $otherData[$key] ?? null,
+                ];
             }
         }
 
         // Return the diffs
         return $diff;
+    }
+
+    /**
+     * Get the default instance data which consists of all field names
+     * in the dictionary and a null value.
+     *
+     * @return array
+     */
+    protected function defaultInstanceData()
+    {
+        $val        = [];
+        $dictionary = $this->getDataDictionary();
+
+        foreach ($dictionary as $item) {
+            $val[$item->fieldname] = null;
+        }
+        return $val;
     }
 
     /**
@@ -2099,18 +2241,28 @@ abstract class NDB_BVL_Instrument extends NDB_Page
 
         if ($this->jsonData) {
             $jsondata = $db->pselectOne(
-                "SELECT Data FROM flag WHERE CommentID=:CID",
+                "SELECT id.Data FROM flag f
+                        JOIN instrument_data id ON (id.ID=f.DataID)
+                    WHERE CommentID=:CID",
                 ['CID' => $this->getCommentID()]
             );
 
-            $this->instanceData = json_decode($jsondata, true) ?? [];
+            $this->instanceData = json_decode(
+                $jsondata ?? '',
+                true
+            ) ?? $this->defaultInstanceData();
         } else {
             $defaults = $db->pselectRow(
                 "SELECT * FROM $this->table WHERE CommentID=:CID",
                 ['CID' => $this->getCommentID()]
             );
+            // This is only included because it's the primary key. JSON
+            // data does not include it. Unset so that the two types are
+            // consistent. Places that need the commentID should be using
+            // NDB_BVL_Instrument->getCommentID()
+            unset($defaults['CommentID']);
 
-            $this->instanceData = $defaults ?? [];
+            $this->instanceData = $defaults ?? $this->defaultInstanceData();
         }
         return $this->instanceData;
     }
@@ -2156,66 +2308,354 @@ abstract class NDB_BVL_Instrument extends NDB_Page
      * will return an array of copies of the instrument type with the data for
      * the given commentIDs loaded.
      *
-     * @param $commentIDs string[] A list of commentIDs to load in bulk.
+     * @param $commentIDs ?string[]                   A list of commentIDs to load
+     *                    in bulk. If null, load all
+     *                    CommentIDs for this instrument
+     * @param ?\LORIS\Data\Query\QueryTerm $condition  A single QueryTerm that
+     *                                                 matched instances must
+     *                                                 meet to be loaded
+     * @param ?array                       $v          The visits that must match
      *
-     * @return \NDB_BVL_Instrument[]
+     * @return Generator<\NDB_BVL_Instrument>
      */
-    function bulkLoadInstanceData(iterable $commentIDs): array
-    {
+    function bulkLoadInstanceData(
+        ?iterable $commentIDs,
+        ?\LORIS\Data\Query\QueryTerm $condition = null,
+        $v = null,
+    ): iterable {
         if ($this->commentID !== null && $this->commentID !== '') {
             throw new \LogicException(
                 "Must bulk load from instrument loaded without commentID"
             );
         }
-        $db = $this->loris->getDatabaseConnection();
+        $db = $this->loris->getNewDatabaseConnection();
+        $db->setBuffering(false);
 
-        $prepBindings = [];
-        $prepValues   = [];
+        $prepValues = [];
 
-        $i = 0;
-        foreach ($commentIDs as $commentID) {
-            $i++;
-
-            $prepBindings[]      = ":cid$i";
-            $prepValues["cid$i"] = $commentID;
+        if ($commentIDs !== null) {
+            $db->run(
+                "CREATE TEMPORARY TABLE load_comment_ids(
+			CommentID varchar(255) CHARACTER SET utf8mb3 NOT NULL,
+			PRIMARY KEY(CommentID)
+			-- FOREIGN KEY (CommentID) REFERENCES flag(CommentID)
+		);"
+            ); // temporary tables can't have foreign keys
+            foreach ($commentIDs as $commentID) {
+                $prepValues[] = $commentID;
+                if (count($prepValues) > 500) {
+                    $db->run(
+                        "INSERT INTO load_comment_ids (CommentID) VALUES ('"
+                        . join("'), ('", $prepValues)
+                        . "');"
+                    );
+                    $prepValues = [];
+                }
+            }
+            if (count($prepValues) > 0) {
+                $db->run(
+                    "INSERT INTO load_comment_ids (CommentID) VALUES ('"
+                    . join("'), ('", $prepValues)
+                    . "');"
+                );
+            }
         }
 
+        $params = [];
         if ($this->jsonData) {
-            $jsondata = $db->pselect(
-                "SELECT CommentID, Data FROM flag WHERE CommentID IN ("
-                . join(',', $prepBindings) . ')',
-                $prepValues,
-            );
-            return array_map(
-                function ($row) {
+            $conditions   = ['tn.test_name=:tn'];
+            $params['tn'] = $this->testName;
+            if ($commentIDs !== null) {
+                $conditions[] = "CommentID IN
+			    (SELECT CommentID FROM load_comment_ids)";
+            }
+            if ($condition !== null) {
+                $fname = substr(
+                    $condition->dictionary->getName(),
+                    strlen($this->testName)+1
+                );
+                if ($fname == 'Administration'
+                    || $fname == 'Validity'
+                    || $fname == 'Data_entry'
+                ) {
+                    $conditions[] = "flag.$fname"
+                    . \LORIS\Data\Query\SQLQueryEngine::sqlOperator(
+                        $condition->criteria
+                    )
+                    . \LORIS\Data\Query\SQLQueryEngine::sqlValue(
+                        $condition->dictionary,
+                        $condition->criteria,
+                        $params
+                    )
+                                   . ' ';
+                } else {
+
+                    $conditions[] = 'JSON_VALUE(Data, "$.'
+                    . substr(
+                        $condition->dictionary->getName(),
+                        strlen($this->testName)+1
+                    )
+                    . '")'
+                    . \LORIS\Data\Query\SQLQueryEngine::sqlOperator(
+                        $condition->criteria
+                    )
+                    . \LORIS\Data\Query\SQLQueryEngine::sqlValue(
+                        $condition->dictionary,
+                        $condition->criteria,
+                        $params
+                    )
+                    . ' ';
+                }
+
+                $conditions[] ="t.CommentID NOT LIKE 'DDE_%'";
+            }
+            $where = 'WHERE ' . join(' AND ', $conditions);
+            $query = "SELECT CandID,
+		    	SessionID,
+                        CommentID,
+                        session.Visit_label as VisitLabel,
+			flag.Administration,
+			flag.Data_entry as DataEntry,
+			flag.Validity,
+                        Data
+                    FROM flag
+                        JOIN session s ON (session.ID=flag.SessionID)
+                        JOIN candidate c ON c.ID=s.CandidateID
+                        JOIN instrument_data ON (flag.DataID=instrument_data.ID)
+			JOIN test_names tn ON (tn.ID=flag.TestID)
+			$where";
+            \Profiler::checkpoint("Running query (JSON data): " . $query);
+            $jsondata = $db->pselect($query, $params);
+            foreach ($jsondata as $row) {
                     $newinst = clone $this;
 
-                    $newinst->commentID    = $row['CommentID'];
+                    $newinst->candID     = new CandID(strval($row['CandID']));
+                    $newinst->commentID  = $row['CommentID'];
+                    $newinst->visitLabel = $row['VisitLabel'];
+                    $newinst->sessionID  = new SessionID(
+                        strval($row['SessionID'])
+                    );
+                $newinst->flags          = new \InstrumentFlags(
+                    $row['Data_entry'],
+                    $row['Administration'],
+                    $row['Validity']
+                );
+                unset($row['Data_entry'], $row['Administration'], $row['Validity']);
                     $newinst->instanceData = json_decode(
-                        $row['Data'],
+                        $row['Data'] ?? '{}',
                         true,
-                    ) ?? [];
-
-                    return $newinst;
-                },
-                $jsondata
-            );
+                    ) ?? $this->defaultInstanceData();
+                    yield $newinst;
+            }
+            \Profiler::checkpoint("Finished query");
+            return;
         } else {
-            $defaults = $db->pselect(
-                "SELECT * FROM $this->table WHERE CommentID IN ("
-                . join(',', $prepBindings) . ')',
-                $prepValues,
-            );
-            return array_map(
-                function ($row) {
+
+            $conditions   = ['tn.test_name=:tn'];
+            $params['tn'] = $this->testName;
+            if ($commentIDs !== null) {
+                $conditions[] = "t.CommentID IN
+			    (SELECT CommentID FROM load_comment_ids)";
+            }
+            if ($condition !== null) {
+                $fname = substr(
+                    $condition->dictionary->getName(),
+                    strlen($this->testName)+1
+                );
+                if ($fname == 'Administration'
+                    || $fname == 'Validity'
+                    || $fname == 'Data_entry'
+                ) {
+                    $tname = 'f.';
+                } else {
+                    $tname = 't.';
+                }
+
+                $conditions[] = $tname
+                . $fname
+                . ' '
+                . \LORIS\Data\Query\SQLQueryEngine::sqlOperator(
+                    $condition->criteria
+                )
+                . ' '
+                . \LORIS\Data\Query\SQLQueryEngine::sqlValue(
+                    $condition->dictionary,
+                    $condition->criteria,
+                    $params
+                )
+                . ' ';
+                $conditions[] ="t.CommentID NOT LIKE 'DDE_%'";
+            }
+            if (is_array($v) && !empty($v)) {
+                    $vescaped = array_map(
+                        function ($visit) use ($db) {
+                            return $db->quote($visit);
+                        },
+                        $v
+                    );
+
+                    $visitString = '(' . implode(',', $vescaped) . ')';
+                    $where       = 'WHERE ' . join(' AND ', $conditions) .
+                                   ' AND s.Visit_label IN ' . $visitString;
+            } else {
+                $where = 'WHERE ' . join(' AND ', $conditions);
+            }
+
+            $query = "SELECT
+                c.CandID as CandID,
+                t.CommentID as CommentID,
+                s.Visit_label as VisitLabel,
+                f.Administration,
+                f.Data_entry,
+                f.Validity,
+                s.ID as SessionID, t.*
+                 FROM $this->table t
+                    JOIN flag f ON (t.CommentID=f.CommentID)
+		    JOIN test_names tn ON (tn.ID=f.TestID)
+                    JOIN session s ON (f.SessionID=s.ID)
+                    JOIN candidate c ON (s.CandidateID=c.ID)
+
+		    $where";
+            \Profiler::checkpoint("Running query (table instrument): " . $query);
+            $data = $db->pselect($query, $params);
+            foreach ($data as $row) {
                     $newinst = clone $this;
 
-                    $newinst->commentID    = $row['CommentID'];
+                $newinst->candID         = new CandID(strval($row['CandID']));
+                    $newinst->commentID  = $row['CommentID'];
+                    $newinst->visitLabel = $row['VisitLabel'];
+                    $newinst->sessionID  = new SessionID(strval($row['SessionID']));
+                    unset($row['CommentID'], $row['VisitLabel'], $row['SessionID']);
+
+                $newinst->flags = new \InstrumentFlags(
+                    $row['Data_entry'],
+                    $row['Administration'],
+                    $row['Validity']
+                );
+                unset($row['Data_entry'], $row['Administration'], $row['Validity']);
+
                     $newinst->instanceData = $row;
 
-                    return $newinst;
-                },
-                $defaults
+                    yield $newinst;
+            }
+            \Profiler::checkpoint("Finished query");
+            return;
+        }
+    }
+
+    /**
+     * Calls all functions which propagate data to other sources.
+     *
+     * @return void
+     */
+    function propagateData()
+    {
+        if (strpos($this->getCommentID(), "DDE") === false) {
+            $this->propagateLatestDiagnosisData();
+        }
+    }
+
+    /**
+     * Checks if current instrument contains a diagnosis track
+     * and determines whether it is the latest diagnosis. If so,
+     * it propagates the data to the LatestDiagnosis field in the
+     * candidate table.
+     *
+     * @return void
+     */
+    function propagateLatestDiagnosisData()
+    {
+        // if the instrument is not part of a configured Dx Tracjectory; return
+        $dxEvolutionID = $this->getConfiguredDiagnosisTrajectory();
+        if (is_null($dxEvolutionID)) {
+            return;
+        }
+
+        // Update candidate's diagnosis evolution
+        $this->updateCandidateDiagnosisEvolution($dxEvolutionID);
+    }
+
+    /**
+     * Determines whether this instrument is part of a configured
+     * diagnosis trajectory.
+     *
+     * @return string|null The DxEvolutionID of this instrument's configured
+     *                      diagnosis trajectory.
+     */
+    function getConfiguredDiagnosisTrajectory()
+    {
+        $DB        = $this->loris->getDatabaseConnection();
+        $timepoint = \TimePoint::singleton($this->getSessionID());
+
+        // Check if there is a diagnosis trajectory defined
+        // for this instrument with current session's visit & project
+        $dxEvolutionID = $DB->pselectOne(
+            "SELECT DxEvolutionID FROM diagnosis_evolution
+            WHERE instrumentName=:tn
+            AND ProjectID=:pid
+            AND visitLabel=:vl",
+            [
+                'tn'  => $this->testName,
+                'pid' => $timepoint->getProjectID(),
+                'vl'  => $this->getVisitLabel()
+            ]
+        );
+
+        return $dxEvolutionID ?? null;
+    }
+
+    /**
+     * Determines whether the candidate's latest diagnosis should be updated.
+     * If so, it returns an array containing the source and new diagnosis.
+     *
+     * @param string $dxEvolutionID The ID of configured Diagnsosis Trajectory
+     *                              for this instrument & session.
+     *
+     * @return void
+     */
+    function updateCandidateDiagnosisEvolution(string $dxEvolutionID) : void
+    {
+        $DB        = $this->loris->getDatabaseConnection();
+        $timepoint = \TimePoint::singleton($this->getSessionID());
+
+        // Get the fields that correspond to a configured diagnosis
+        $sourceFields = $DB->pselectOne(
+            "SELECT sourceField
+            FROM diagnosis_evolution
+            WHERE DxEvolutionID=:dxEvID",
+            ['dxEvID' => $dxEvolutionID]
+        );
+
+        $this->instanceData = null;
+        $instrumentData     = $this->getInstanceData();
+        $sourceFields       = explode(",", $sourceFields);
+
+        $diagnosis = [];
+        foreach ($sourceFields as $fieldName) {
+            // None of the diagnosis components should be empty
+            // If so, the latest diagnosis should not be updated.
+            if (!isset($instrumentData[$fieldName])) {
+                continue;
+            }
+            $diagnosis[$fieldName] = $instrumentData[$fieldName];
+        }
+
+        if (!empty($diagnosis)) {
+            $confirmed = $timepoint->getVisitStatus() === 'Pass' ? 'Y' : 'N';
+
+            $set = [
+                'CandidateID'   => $this->getCandidateID(),
+                'DxEvolutionID' => $dxEvolutionID,
+                'Diagnosis'     => json_encode($diagnosis),
+                'Confirmed'     => $confirmed
+            ];
+
+            // Diagnosis is formatted as JSON and ensures that this is safe.
+            // If we use the safe wrapper, HTML encoding the quotation marks
+            // will make it invalid JSON.
+            $DB->unsafeInsertOnDuplicateUpdate(
+                'candidate_diagnosis_evolution_rel',
+                $set
             );
         }
     }
@@ -2266,7 +2706,7 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         $dob = $db->pselectOne(
             "SELECT c.DoB FROM flag f
             JOIN session s ON (f.SessionID=s.ID)
-            JOIN candidate c USING (CandID)
+            JOIN candidate c ON c.ID=s.CandidateID
             WHERE f.CommentID=:CID",
             ['CID' => $CommentID]
         );
@@ -2285,7 +2725,7 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         $dod       = $db->pselectOne(
             "SELECT c.DoD FROM flag f
             JOIN session s ON (f.SessionID=s.ID)
-            JOIN candidate c USING (CandID)
+            JOIN candidate c ON c.ID=s.CandidateID
             WHERE f.CommentID=:CID",
             ['CID' => $CommentID]
         );
@@ -2305,11 +2745,61 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         $pscid = $db->pselectOne(
             "SELECT c.PSCID FROM flag f
             JOIN session s ON (f.SessionID=s.ID)
-            JOIN candidate c USING (CandID)
+            JOIN candidate c ON c.ID=s.CandidateID
             WHERE f.CommentID=:CID",
             ['CID' => $CommentID]
         );
         return $pscid;
+    }
+
+    /**
+     * Get the candidateID.
+     *
+     * @return string|null The candidate's ID.
+     */
+    function getCandidateID(): ?string
+    {
+        $db        = $this->loris->getDatabaseConnection();
+        $CommentID = $this->getCommentID();
+
+        $id = $db->pselectOne(
+            "SELECT c.ID FROM flag f
+            JOIN session s ON (f.SessionID=s.ID)
+            JOIN candidate c ON c.ID=s.CandidateID
+            WHERE f.CommentID=:CID",
+            ['CID' => $CommentID]
+        );
+        return $id;
+    }
+
+    protected ?CandID $candID = null;
+
+    /**
+     * Get the candidate's CandID
+     *
+     * @return ?CandID The candidate's CandID
+     */
+    function getCandID() : ?CandID
+    {
+        if ($this->candID !== null) {
+            return $this->candID;
+        }
+
+        $db        = $this->loris->getDatabaseConnection();
+        $CommentID = $this->getCommentID();
+
+        $candIDVal = $db->pselectOne(
+            "SELECT c.CandID FROM flag f
+            JOIN session s ON (f.SessionID=s.ID)
+            JOIN candidate c ON c.ID=s.CandidateID
+            WHERE f.CommentID=:CID",
+            ['CID' => $CommentID]
+        );
+        if ($candIDVal === null) {
+            return null;
+        }
+        $this->candID = new CandID(strval($candIDVal));
+        return $this->candID;
     }
 
     /**
@@ -2326,7 +2816,8 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         if (!$this->jsonData) {
             $columns = $db->pselect(
                 "SELECT COLUMN_NAME FROM information_schema.columns
-            WHERE TABLE_NAME=:table AND TABLE_SCHEMA=:db",
+                 WHERE COLUMN_NAME<>'CommentID' AND TABLE_NAME=:table
+                 AND TABLE_SCHEMA=:db",
                 [
                     'table' => $this->table,
                     'db'    => $dbconfig['database'],
@@ -2350,7 +2841,7 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         }
 
         // Clear data out of the flag table's Data column
-        $db->update('flag', ['Data'=>null], ['CommentID' => $this->commentID]);
+        $db->update('flag', ['DataID'=>null], ['CommentID' => $this->commentID]);
         $this->_setRequiredElementsCompletedFlag('N');
 
         $prepQ = $db->prepare(
@@ -2509,19 +3000,27 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         $smarty   = new Smarty_NeuroDB();
         $tpl_data = [];
 
-        $tpl_data['questions'] = $DB->pselect(
-            "SELECT Description as question,
+        $tpl_data['questions'] = iterator_to_array(
+            $DB->pselect(
+                "SELECT Description as question,
             SourceField FROM parameter_type
             WHERE SourceFrom=:TN AND
             SourceField NOT IN ('Validity', 'Administration')",
-            ['TN' => $this->testName]
+                ['TN' => $this->testName]
+            )
         );
 
         $Responses = $this->getInstanceData();
 
         foreach ($tpl_data['questions'] as $key => &$row) {
-            $isStatusField = $row['SourceField']
-                === $tpl_data['questions'][$key-1]['SourceField']."_status";
+            $isStatusField = false;
+            if ($key > 0 && $this->isStatusField($row['SourceField'])) {
+                $previousQuestion    = $tpl_data['questions'][$key-1];
+                $previousSourceField = $previousQuestion['SourceField'];
+                $isStatusField       = $row['SourceField']
+                    === $previousSourceField . '_status';
+            }
+
             if (isset($Responses[$row['SourceField']])) {
                 // Consider status fields
                 if ($isStatusField) {
@@ -2542,7 +3041,6 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         $smarty->assign($tpl_data);
         return $smarty->fetch("directentry_review.tpl");
     }
-
 
     /**
      * Parse the HTML generated by smarty for the current element to
@@ -2670,7 +3168,7 @@ abstract class NDB_BVL_Instrument extends NDB_Page
             }
             unset($formArray['elements'][$name]);
         }
-        if (strpos($name, "_status") === false) {
+        if (!$this->isStatusField($name)) {
             $this->_toJSONParseSmarty($element);
         } else {
             unset($formArray['elements'][$name]);
@@ -2705,6 +3203,7 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         return $formArray;
 
     }
+
     /**
      * Returns a JSON representation of the currently instantiated
      * instrument.
@@ -2758,16 +3257,235 @@ abstract class NDB_BVL_Instrument extends NDB_Page
     }
 
     /**
-     * Validate whether the values submitted are valid
+     * Validate the given array keys against the instrument default structure.
+     * Strictly checks against "required" fields.
+     * Additional fields are not allowed.
+     * Throw a LorisException if any check does not pass.
      *
-     * @param array $values an array of values submitted
+     * @param array $instrumentData instrument data to check
      *
-     * @return boolean true if values are valid
+     * @throws \LorisException
+     *
+     * @return void
      */
-    function validate(array $values): bool
-    {
-        return $this->determineDataEntryAllowed();
+    private function _validateKeys(
+        array $instrumentData
+    ): void {
+        // get keys from new data
+        $dataKeys = array_keys($instrumentData);
+
+        // load default instrument data keys
+        $defaultDictionary = $this->defaultInstanceData();
+        $defaultDataKeys   = array_keys($defaultDictionary);
+
+        // filter out metadata fields, keep only instrument data fields
+        $defaultDataKeys = array_values(
+            array_filter(
+                $defaultDataKeys,
+                fn($k) => !in_array(
+                    $k,
+                    $this->metadataElements,
+                    true
+                )
+            )
+        );
+
+        // also select all required elements only
+        $defaultRequiredElements = array_values(
+            array_filter(
+                $defaultDataKeys,
+                fn($k) => in_array(
+                    $k,
+                    $this->_requiredElements,
+                    true
+                )
+            )
+        );
+
+        // missing required fields
+        $missingKeys = array_diff($defaultRequiredElements, $dataKeys);
+        if (!empty($missingKeys)) {
+            $i = implode(",", $missingKeys);
+            throw new \LorisException("Missing required field(s): {$i}.");
+        }
+
+        // additional fields: fields outside instrument fields
+        // Note: additional fields are not an issue with JSON instruments
+        // but only with instruments having their own table.
+        $additionalKeys = array_diff($dataKeys, $defaultDataKeys);
+        if (!empty($additionalKeys)) {
+            $i = implode(",", $additionalKeys);
+            throw new \LorisException("Additional field(s) not permitted: {$i}.");
+        }
     }
+
+    /**
+     * Validate the given array values against the instrument dictionary items.
+     * Throw a LorisException if any check does not pass.
+     *
+     * @param array $instrumentData instrument data to check
+     * @param bool  $checkAllValues tells if all instrument field values should
+     *                              be checked (PUT) instead of part of them
+     *                              (PATCH)
+     *
+     * @throws \LorisException
+     *
+     * @return void
+     */
+    private function _validateValues(
+        array $instrumentData,
+        bool $checkAllValues = false
+    ): void {
+        // Get date format from system configuration
+        $config     = $this->loris->getConfiguration();
+        $dateFormat = $config->getSetting('dateDisplayFormat');
+
+        // Date parser function
+        $getDateTime = fn($s, $f) => DateTime::createFromFormat($f, $s);
+
+        // Type check functions with string compatibility
+        $isString   = fn($f) => is_scalar($f) && is_string("{$f}");
+        $isBoolean  = fn($f) =>
+        is_bool($f)
+        || (is_string($f)
+        && in_array(strtolower($f), ['true', 'false', '0', '1'], true))
+        || (is_numeric($f) && ($f == 0 || $f == 1));
+        $isInteger  = fn($f) =>
+        is_int($f)
+        || (is_string($f) && preg_match('/^\d+$/', $f))
+        || (is_float($f) && floor($f) == $f);
+        $isFloat    = fn($f) => is_numeric($f) && is_float((float)$f + 0);
+        $isDuration = fn($f) => $isInteger($f) && (int)$f >= 0;
+        $isDate     = fn($f, $fmt) =>
+        ($dt = $getDateTime($f, $fmt)) !== false && $dt->format($fmt) === $f;
+        $isTime     = fn($f, $fmt) =>
+        ($dt = DateTime::createFromFormat(
+            "Y-m-d {$fmt}",
+            "2000-01-01 {$f}"
+        )
+        ) !== false && $dt->format($fmt) === $f;
+
+        // Validate each field in the data dictionary
+        foreach ($this->getDataDictionary() as $dictionaryItem) {
+            $fieldName = $dictionaryItem->fieldname;
+
+            // Skip fields that are not present in PATCH input
+            if (!$checkAllValues && !array_key_exists($fieldName, $instrumentData)) {
+                continue;
+            }
+
+            // Skip metadata/system fields
+            if (in_array($fieldName, $this->metadataElements, true)) {
+                continue;
+            }
+
+            // Get expected type object and field value
+            $expectedType = $dictionaryItem->getDataType();
+            $fieldToCheck = $instrumentData[$fieldName];
+
+            $t = $expectedType;
+
+            // Normalize string values (e.g., trim spaces)
+            if (is_string($fieldToCheck)) {
+                $fieldToCheck = trim($fieldToCheck);
+            }
+
+            // Get enumeration options if applicable
+            $optionKeys = $expectedType instanceof \LORIS\Data\Types\Enumeration
+            ? $expectedType->getOptions()
+            : null;
+
+            // Check if this field supports multiple selection
+            $isMultiEnum = in_array($fieldName, $this->selectMultipleElements, true);
+
+            // Validate the value based on its expected type
+
+            $f = $fieldToCheck;
+            $d = $dateFormat;
+
+            $isValid = match (true) {
+                $t instanceof \LORIS\Data\Types\StringType   => $isString($f),
+                $t instanceof \LORIS\Data\Types\URI          => $isString($f),
+                $t instanceof \LORIS\Data\Types\BooleanType  => $isBoolean($f),
+                $t instanceof \LORIS\Data\Types\IntegerType  => $isInteger($f),
+                $t instanceof \LORIS\Data\Types\DecimalType  => $isFloat($f),
+                $t instanceof \LORIS\Data\Types\DateType     => $isDate($f, $d),
+                $t instanceof \LORIS\Data\Types\TimeType     => $isTime($f, $d),
+                $t instanceof \LORIS\Data\Types\Duration     => $isDuration($f),
+                $t instanceof \LORIS\Data\Types\Enumeration  => $isString($f) && (
+                !$isMultiEnum
+                    ? in_array($fieldToCheck, $optionKeys, true)
+                    : array_all(
+                        explode("{@}", $fieldToCheck),
+                        fn($v) => in_array(trim($v), $optionKeys, true)
+                    )
+                ),
+                default => throw new \LorisException(
+                    "Unknown type '" . get_class($expectedType) .
+                    "' for field: {$fieldToCheck}"
+                )
+            };
+
+            // If validation failed, prepare an error message
+            if (!$isValid) {
+                $expectedFormat = match (true) {
+                    $expectedType instanceof \LORIS\Data\Types\DateType =>
+                    " (format: '{$dateFormat}')",
+                    $expectedType instanceof \LORIS\Data\Types\TimeType =>
+                    " (format: 'HH:mm:ss')",
+                    $expectedType instanceof \LORIS\Data\Types\Enumeration =>
+                    ", possible answers: '"
+                    .implode("','", $optionKeys ?? []) . "'",
+                    default => ""
+                };
+
+                // Add multiselect info if applicable
+                if ($isMultiEnum && $t instanceof \LORIS\Data\Types\Enumeration) {
+                    $expectedFormat .= " with delimiter '{@}'";
+                }
+
+                // Compose the full validation error message
+                $multi = $isMultiEnum ? "multi-" : "";
+                $msg   = "Field not valid: {$fieldName}. ";
+                $msg  .= "Expected: {$multi}"
+                         . basename(str_replace('\\', '/', get_class($t)));
+                $msg  .= "{$expectedFormat}";
+
+                throw new \LorisException($msg);
+            }
+        }
+    }
+
+    /**
+     * Validate whether the data submitted are valid against this instrument.
+     * Checks both keys and values. Throws a LorisException if any test fails.
+     *
+     * @param array $dataToCheck    an array of values submitted
+     * @param bool  $checkAllValues tells if all instrument field values should
+     *                              be checked (PUT) instead of part of them
+     *                              (PATCH)
+     *
+     * @throws \LorisException
+     *
+     * @return void
+     */
+    public function validate(
+        array $dataToCheck,
+        bool $checkAllValues = false
+    ): void {
+        // data to check even exist
+        if (empty($dataToCheck)) {
+            throw new \LorisException("No data provided.");
+        }
+
+        // validate the keys against the instrument dictionary entries
+        $this->_validateKeys($dataToCheck);
+
+        // validate the values against the instrument dictionary entries
+        $this->_validateValues($dataToCheck, $checkAllValues);
+    }
+
+    private ?\InstrumentFlags $flags = null;
 
     /**
      * Gets the flags of that instrument
@@ -2776,6 +3494,9 @@ abstract class NDB_BVL_Instrument extends NDB_Page
      */
     public function getFlags(): \InstrumentFlags
     {
+        if ($this->flags !== null) {
+            return $this->flags;
+        }
         $row = \NDB_Factory::singleton()->database()->pselectRow(
             'SELECT
                Data_entry as dataentry,
@@ -2791,11 +3512,12 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         $administration = $row['administration'] ?? null;
         $validity       = $row['validity'] ?? null;
 
-        return new \InstrumentFlags(
+        $this->flags = new \InstrumentFlags(
             $dataentry,
             $administration,
             $validity
         );
+        return $this->flags;
     }
 
     /**
@@ -2814,15 +3536,16 @@ abstract class NDB_BVL_Instrument extends NDB_Page
 
         return new \LORIS\BreadcrumbTrail(
             new \LORIS\Breadcrumb(
-                'Access Profile',
+                dgettext("candidate_list", 'Access Profile'),
                 '/candidate_list'
             ),
             new \LORIS\Breadcrumb(
-                "Candidate Profile $candid / $pscid",
+                dgettext("candidate_profile", "Candidate Profile")
+                . " $candid / $pscid",
                 "/$candid"
             ),
             new \LORIS\Breadcrumb(
-                "TimePoint $visitlabel Details",
+                sprintf(dgettext("loris", "TimePoint %s Details"), $visitlabel),
                 "/instrument_list/?candID=$candid&sessionID=$sessionid"
             ),
             new \LORIS\Breadcrumb(
@@ -2832,6 +3555,7 @@ abstract class NDB_BVL_Instrument extends NDB_Page
             )
         );
     }
+
     /**
      * Returns true if this instrument saves its data in JSON format to
      * the flag column, rather than directly in MySQL tables.
@@ -2904,7 +3628,7 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         $user      = $request->getAttribute("user");
         $sessionID = $this->getSessionID();
         if ($sessionID !== null) {
-            $timepoint = \Timepoint::singleton($sessionID);
+            $timepoint = \TimePoint::singleton($sessionID);
         }
 
         // create an instrument status object
@@ -3011,7 +3735,10 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         $instrumentNames = [];
         foreach ($instrumentsList as $testName => $instrument) {
             $fullName = $instrument->getFullName();
-            $instrumentNames[$testName] =$fullName;
+            $instrumentNames[$testName] = dgettext(
+                'test_names',
+                $fullName
+            );
         }
 
         // sort array by instrument name for modules that rely on ordering
@@ -3026,20 +3753,35 @@ abstract class NDB_BVL_Instrument extends NDB_Page
      * array with format $testName => $fullName. Only Names of instruments which are
      * instantiable are returned, invalid instruments will not appear in this list.
      *
-     * @param \LORIS\LorisInstance $loris The LORIS instance to get the DDE from
+     * @param \LORIS\LorisInstance $loris       The LORIS instance to get DDE from
+     * @param ?string              $Visit_label The visit label to get the DDE for if
+     *                                          null all DDE instruments are returned
      *
      * @return array
      * @throws DatabaseException
      */
-    static function getDDEInstrumentNamesList(\LORIS\LorisInstance $loris) : array
-    {
-        $config = $loris->getConfiguration();
+    static function getDDEInstrumentNamesList(
+        \LORIS\LorisInstance $loris,
+        ?string $Visit_label=null
+    ) : array {
+        $DB = $loris->getDatabaseConnection();
 
         $instrumentNamesList = self::getInstrumentNamesList($loris);
 
-        $doubleDataEntryInstruments = $config->getSetting(
-            'DoubleDataEntryInstruments'
-        );
+        if (empty($Visit_label)) {
+            $doubleDataEntryInstruments = $DB->pselectCol(
+                "SELECT DISTINCT Test_name FROM test_battery
+                WHERE DoubleDataEntryEnabled='Y'",
+                []
+            );
+        } else {
+            $doubleDataEntryInstruments = $DB->pselectCol(
+                "SELECT DISTINCT Test_name FROM test_battery
+                WHERE DoubleDataEntryEnabled='Y'
+                AND Visit_label = :Visit_label",
+                ['Visit_label' => $Visit_label]
+            );
+        }
 
         $instrumentNames = [];
         foreach ($instrumentNamesList as $testName => $fullName) {
@@ -3078,8 +3820,7 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         );
 
         $instrumentNames = [];
-        foreach ($instrumentNamesList as $testName => $instrument) {
-            $fullName = $instrument->getFullName();
+        foreach ($instrumentNamesList as $testName => $fullName) {
             if (in_array($testName, $directEntryInstruments, true)) {
                 $instrumentNames[$testName] = $fullName;
             }
@@ -3089,5 +3830,49 @@ abstract class NDB_BVL_Instrument extends NDB_Page
         asort($instrumentNames, SORT_STRING | SORT_FLAG_CASE | SORT_NATURAL);
 
         return $instrumentNames;
+    }
+
+    /**
+     * Gets the current instrument instance selectMultipleElements
+     *
+     * @return array the select multiple elements of this instrument.
+     * @access public
+     */
+    public function getSelectMultipleElements(): array
+    {
+        return $this->selectMultipleElements;
+    }
+
+    /**
+     * Builds examiner array from DB results
+     *
+     * @param array $results Results from DB
+     *
+     * @return string[]
+     */
+    function _buildExaminers(array $results): array
+    {
+        $examiners = [];
+        if (is_array($results) && !empty($results)) {
+            foreach ($results as $eid => $row) {
+                $name = $row['full_name'];
+                if (in_array($name, $examiners)) {
+                    // If name already in examiners, set first case of name
+                    // with email (if exists)
+                    $duplicateID    = array_search($name, $examiners);
+                    $duplicateEmail = $results[$duplicateID]['Email'];
+                    $emailString    = empty($duplicateEmail) ? "" :
+                    " ({$duplicateEmail})";
+                    $examiners[$duplicateID] = $name . $emailString;
+                    // Set new case of name with email as well
+                    $emailString     = empty($row['Email']) ? "" :
+                    " ({$row['Email']})";
+                    $examiners[$eid] = $name . $emailString;
+                } else {
+                    $examiners[$eid] = $name;
+                }
+            }
+        }
+        return $examiners;
     }
 }

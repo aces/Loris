@@ -1,9 +1,10 @@
 #!/usr/bin/env php
-<?php
+<?php declare(strict_types=1);
+
 /**
  * This script allows recreation of conflicts
  *
- * PHP Version 5
+ * PHP Version 8
  *
  * @category Main
  * @package  Loris
@@ -12,10 +13,10 @@
  * @link     https://www.github.com/aces/Loris/
  */
 
-require_once __DIR__ . 'generic_includes.php';
+require_once __DIR__ . '/generic_includes.php';
 
 $config = NDB_Config::singleton();
-$db     = Database::singleton();
+$db     = $lorisInstance->getDatabaseConnection();
 
 /**
  * HELP SCREEN
@@ -46,8 +47,10 @@ if (empty($argv[1]) || $argv[1] == 'help') {
 $action = $argv[1];
 
 if ($action=='all') {
-    $allInstruments = Utility::getAllInstruments();
-    $ddeInstruments = $config->getSetting('DoubleDataEntryInstruments');
+    $allInstruments = NDB_BVL_Instrument::getInstrumentNamesList($lorisInstance);
+    $ddeInstruments = array_keys(
+        \NDB_BVL_Instrument::getDDEInstrumentNamesList($lorisInstance)
+    );
 } else {
     $allInstruments = [$action => $action];
     $ddeInstruments = [$action => $action];
@@ -60,7 +63,8 @@ foreach ($allInstruments as $instrument => $Full_name) {
                                             AS DDECommentID
                                      FROM flag
                                      JOIN session s ON (s.ID=flag.SessionID)
-                                     JOIN candidate c ON (c.CandID=s.CandID)
+                                     JOIN candidate c ON (c.ID=s.CandidateID)
+                                     JOIN test_names tn ON (tn.ID=flag.TestID)
                                      WHERE Test_name=:testname AND CommentID
                                            NOT LIKE 'DDE%' AND s.Active='Y'
                                            AND c.Active='Y'",
@@ -75,16 +79,17 @@ foreach ($allInstruments as $instrument => $Full_name) {
 foreach ($ddeInstruments as $test) {
     $instruments = $db->pselect(
         "SELECT CommentID, Test_name, CONCAT('DDE_',
-                                        CommentID) AS DDECommentID
-                                 FROM flag sde
-                                 JOIN session s ON (s.ID=sde.SessionID)
-                                 JOIN candidate c ON (c.CandID=s.CandID)
-                                 WHERE sde.Test_name=:testname AND sde.CommentID
-                                       NOT LIKE 'DDE%' AND sde.Data_entry='Complete'
-                                       AND s.Active='Y' AND c.Active='Y'
-                                       AND EXISTS (SELECT 'x' FROM flag dde WHERE
-                                           dde.CommentID=CONCAT('DDE_',sde.CommentID)
-                                       AND Data_entry='Complete')",
+            CommentID) AS DDECommentID
+        FROM flag sde
+        JOIN session s ON (s.ID=sde.SessionID)
+        JOIN candidate c ON (c.ID=s.CandidateID)
+        JOIN test_names tn ON (tn.ID=sde.TestID)
+        WHERE Test_name=:testname AND sde.CommentID
+        NOT LIKE 'DDE%' AND sde.Data_entry='Complete'
+        AND s.Active='Y' AND c.Active='Y'
+        AND EXISTS (SELECT 'x' FROM flag dde WHERE
+            dde.CommentID=CONCAT('DDE_',sde.CommentID)
+        AND Data_entry='Complete')",
         ['testname' => $test]
     );
 
@@ -94,6 +99,7 @@ foreach ($ddeInstruments as $test) {
             print "Recreating conflicts for " . $instrument['Test_name'] .
                 ':'. $instrument['CommentID'] . "\n";
             $diff = ConflictDetector::detectConflictsForCommentIds(
+                $lorisInstance,
                 $instrument['Test_name'],
                 $instrument['CommentID'],
                 $instrument['DDECommentID']

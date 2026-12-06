@@ -1,8 +1,9 @@
 <?php declare(strict_types=1);
+
 /**
  * This implements the Project page class under Projects
  *
- * PHP Version 7
+ * PHP Version 8
  *
  * @category API
  * @package  Loris
@@ -41,10 +42,14 @@ class Project extends Endpoint implements \LORIS\Middleware\ETagCalculator
     /**
      * Contructor
      *
-     * @param \Project $project The requested project
+     * @param \LORIS\LorisInstance $loris   The LORIS instance to retrieve data
+     *                                      from.
+     * @param \Project             $project The requested project.
      */
-    public function __construct(\Project $project)
-    {
+    public function __construct(
+        protected \LORIS\LorisInstance $loris,
+        \Project $project
+    ) {
         $this->_project = $project;
     }
 
@@ -82,6 +87,7 @@ class Project extends Endpoint implements \LORIS\Middleware\ETagCalculator
     public function handle(ServerRequestInterface $request) : ResponseInterface
     {
         $pathparts = $request->getAttribute('pathparts');
+
         if (count($pathparts) === 0) {
             switch ($request->getMethod()) {
             case 'GET':
@@ -98,6 +104,8 @@ class Project extends Endpoint implements \LORIS\Middleware\ETagCalculator
             }
         }
 
+        $apiversion = $request->getAttribute("LORIS-API-Version") ?? "unknown";
+
         // Delegate to sub-endpoints
         $subendpoint = array_shift($pathparts);
         switch ($subendpoint) {
@@ -105,16 +113,16 @@ class Project extends Endpoint implements \LORIS\Middleware\ETagCalculator
             $handler = new Candidates($this->_project);
             break;
         case 'images':
-            $handler = new Images($this->_project);
+            $handler = new Images($this->loris, $this->_project);
             break;
         case 'instruments':
-            $handler = new Instruments($this->_project);
+            $handler = new Instruments($this->loris, $this->_project, $apiversion);
             break;
         case 'visits':
             $handler = new Visits($this->_project);
             break;
         case 'recordings':
-            $handler = new Recordings($this->_project);
+            $handler = new Recordings($this->loris, $this->_project);
             break;
         default:
             return new \LORIS\Http\Response\JSON\NotFound();
@@ -133,15 +141,18 @@ class Project extends Endpoint implements \LORIS\Middleware\ETagCalculator
      * Generates a JSON representation of this project following the API
      * specification.
      *
+     * @param ServerRequestInterface $request The incoming PSR7 request
+     *
      * @return ResponseInterface
      */
-    private function _handleGET(): ResponseInterface
+    private function _handleGET(ServerRequestInterface $request): ResponseInterface
     {
         if (isset($this->_cache)) {
             return $this->_cache;
         }
+        $version = $request->getAttribute("LORIS-API-Version") ?? "unknown";
 
-        $array = (new \LORIS\api\Views\Project($this->_project))
+        $array = (new \LORIS\api\Views\Project($this->_project, $version))
             ->toArray();
 
         $this->_cache = new \LORIS\Http\Response\JsonResponse($array);

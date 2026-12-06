@@ -3,7 +3,7 @@ import {ofType} from 'redux-observable';
 import {Observable, from, of} from 'rxjs';
 import * as Rx from 'rxjs/operators';
 import {createAction} from 'redux-actions';
-import {State as DatasetState} from '../state/dataset';
+import {setDatasetMetadata, State as DatasetState} from '../state/dataset';
 import {Filter} from '../state/filters';
 import {Channel, Chunk} from '../types';
 import {State as BoundsState} from '../state/bounds';
@@ -15,6 +15,7 @@ export const UPDATE_VIEWED_CHUNKS = 'UPDATE_VIEWED_CHUNKS';
 export const updateViewedChunks = createAction(UPDATE_VIEWED_CHUNKS);
 
 type FetchedChunks = {
+  chunksURL: string,
   channelIndex: number,
   traceIndex: number,
   chunks: Chunk[]
@@ -23,28 +24,45 @@ type FetchedChunks = {
 /**
  * loadChunks
  *
- * @param {FetchedChunks[]} chunksData - The fetched chunks
- * @returns {Function} - Dispatch actions to the store
+ * @param chunksData - The fetched chunks
+ * @returns - Dispatch actions to the store
  */
 export const loadChunks = (chunksData: FetchedChunks[]) => {
   return (dispatch: (_: any) => void) => {
     const channels : Channel[] = [];
 
-    const filters: Filter[] = window.EEGLabSeriesProviderStore
-                              .getState().filters;
+    const filters: Filter[] = chunksData[0] !== undefined
+      ? window.EEGLabSeriesProviderStore[chunksData[0].chunksURL]
+        .getState().filters
+      : [];
+
     for (let index = 0; index < chunksData.length; index++) {
       const {channelIndex, chunks} : {
         channelIndex: number,
         chunks: Chunk[]
       } = chunksData[index];
+
+      // Concatenate all visible chunks
+      const originalChunkValues = chunks.reduce(
+        (chunkValues: number[], chunk: Chunk) => {
+          return chunkValues.concat(chunk.originalValues);
+        }, []
+      );
+
+      // Filter entire visible signal
+      const filteredChunkValues = Object.values(filters).reduce(
+        (signal: number[], filter: Filter) => {
+          return filter.fn(signal);
+        },
+        originalChunkValues
+      );
+
+      // Modify values of chunks
       for (let i = 0; i < chunks.length; i++) {
-        chunks[i].filters = [];
-        chunks[i].values = Object.values(filters).reduce(
-          (signal: number[], filter: Filter) => {
-            chunks[i].filters.push(filter.name);
-            return filter.fn(signal);
-          },
-          chunks[i].originalValues
+        chunks[i].filters = Object.values(filters).map((filter) => filter.name);
+        chunks[i].values = filteredChunkValues.slice(
+          i * chunks[0].values.length,
+          (i + 1) * chunks[i].values.length
         );
       }
 
@@ -78,11 +96,27 @@ export const fetchChunkAt = R.memoizeWith(
     downsampling: number,
     channelIndex: number,
     traceIndex: number,
-    chunkIndex: number
-  ) => fetchChunk(
-    `${baseURL}/raw/${downsampling}/${channelIndex}/`
-     + `${traceIndex}/${chunkIndex}.buf`
-  )
+    chunkIndex: number,
+    limit: number,
+    arrIndex: number,
+  ) => {
+    const store = window.EEGLabSeriesProviderStore[baseURL];
+    const datasetState = store.getState().dataset;
+    if (arrIndex <= datasetState.loadedChannels) {
+      store.dispatch(setDatasetMetadata({loadedChannels: arrIndex}));
+    }
+    return fetchChunk(
+      `${baseURL}/raw/${downsampling}/${channelIndex}/`
+      + `${traceIndex}/${chunkIndex}.buf`
+    ).then((chunk) => {
+      store.dispatch(
+        setDatasetMetadata({
+          loadedChannels: ++store.getState().dataset.loadedChannels,
+        })
+      );
+      return chunk;
+    });
+  }
 );
 
 type State = {bounds: BoundsState, dataset: DatasetState, channels: Channel[]};
@@ -92,12 +126,12 @@ const UPDATE_DEBOUNCE_TIME = 100;
 /**
  * createFetchChunksEpic
  *
- * @param {Function} fromState - A function to parse the current state
- * @returns {Observable} - An observable
+ * @param fromState - A function to parse the current state
+ * @returns - An observable
  */
 export const createFetchChunksEpic = (fromState: (any) => State) => (
   action$: Observable<any>,
-  state$: Observable<any>
+  state$: Observable<any>,
 ) => {
   return action$.pipe(
     ofType(UPDATE_VIEWED_CHUNKS),
@@ -105,32 +139,46 @@ export const createFetchChunksEpic = (fromState: (any) => State) => (
     Rx.map(([, state]) => fromState(state)),
     Rx.debounceTime(UPDATE_DEBOUNCE_TIME),
     Rx.concatMap(({bounds, dataset, channels}) => {
-      const {chunksURL, shapes, timeInterval} = dataset;
+      const {chunksURL, shapes, validSamples, timeInterval, limit} = dataset;
       if (!chunksURL) {
         return of();
       }
 
       const fetches = R.flatten(
-        channels.map((channel) => {
+        channels.map((channel, arrIndex) => {
           return (
             channel &&
-            channel.traces.map((_, j) => {
-              const ncs = shapes.map((shape) => shape[shape.length - 2]);
+            channel.traces.map((_, traceIndex) => {
+              const shapeChunks =
+                shapes.map((shape) => shape[shape.length - 2]);
 
-              const citvs = ncs
-                .map((nc, downsampling) => {
-                  const timeLength = Math.abs(
+              const valuesPerChunk =
+                shapes.map((shape) => shape[shape.length - 1]);
+
+              const chunkIntervals = shapeChunks
+                .map((numChunks, downsampling) => {
+                  const recordingDuration = Math.abs(
                     timeInterval[1] - timeInterval[0]
                   );
+
+                  const filledChunks = (numChunks - 1) +
+                    (validSamples[downsampling] / valuesPerChunk[downsampling]);
+
                   const i0 =
-                    (nc * Math.ceil(bounds.interval[0] - bounds.domain[0])) /
-                    timeLength;
+                    (filledChunks *
+                      Math.floor(bounds.interval[0] - bounds.domain[0])
+                    ) / recordingDuration;
                   const i1 =
-                    (nc * Math.ceil(bounds.interval[1] - bounds.domain[0])) /
-                    timeLength;
+                    (filledChunks *
+                      Math.ceil(bounds.interval[1] - bounds.domain[0])
+                    ) / recordingDuration;
                   return {
-                    interval: [Math.floor(i0), Math.min(Math.ceil(i1), nc)],
-                    numChunks: nc,
+                    interval:
+                      [
+                        Math.floor(i0),
+                        Math.min(Math.ceil(i1), filledChunks),
+                      ],
+                    numChunks: numChunks,
                     downsampling,
                   };
                 })
@@ -140,39 +188,56 @@ export const createFetchChunksEpic = (fromState: (any) => State) => (
                 )
                 .reverse();
 
-              const max = R.reduce(
+              const finestChunks = R.reduce(
                 R.maxBy(({interval}) => interval[1] - interval[0]),
                 {interval: [0, 0]},
-                citvs
+                chunkIntervals
               );
 
-              const chunkPromises = R.range(...max.interval).map(
+              const chunkPromises = R.range(...finestChunks.interval).flatMap(
                 (chunkIndex) => {
-                  const numChunks = max.numChunks;
-                  return fetchChunkAt(
-                    chunksURL,
-                    max.downsampling,
-                    channel.index,
-                    j,
-                    chunkIndex
-                  ).then((chunk) => ({
-                    interval: [
-                      timeInterval[0] +
-                        (chunkIndex / numChunks) *
-                          (timeInterval[1] - timeInterval[0]),
-                      timeInterval[0] +
-                        ((chunkIndex + 1) / numChunks) *
-                          (timeInterval[1] - timeInterval[0]),
-                    ],
-                    ...chunk,
-                  }));
+                  const numChunks = finestChunks.numChunks;
+
+                  const filledChunks = (numChunks - 1) +
+                    (
+                      validSamples[finestChunks.downsampling] /
+                      valuesPerChunk[finestChunks.downsampling]
+                    );
+
+                  const chunkInterval = [
+                    timeInterval[0] +
+                    (chunkIndex / filledChunks) *
+                    (timeInterval[1] - timeInterval[0]),
+                    timeInterval[0] +
+                    ((chunkIndex + 1) / filledChunks) *
+                    (timeInterval[1] - timeInterval[0]),
+                  ];
+                  if (chunkInterval[0] <= bounds.interval[1]) {
+                    return fetchChunkAt(
+                      chunksURL,
+                      finestChunks.downsampling,
+                      channel.index,
+                      traceIndex,
+                      chunkIndex,
+                      limit,
+                      arrIndex,
+                    ).then((chunk) => {
+                      return ({
+                        interval: chunkInterval,
+                        ...chunk,
+                      });
+                    });
+                  } else {
+                    return [];
+                  }
                 }
               );
 
               return from(
                 Promise.all(chunkPromises).then((chunks) => ({
+                  chunksURL: chunksURL,
                   channelIndex: channel.index,
-                  traceIndex: j,
+                  traceIndex: traceIndex,
                   chunks,
                 }))
               );

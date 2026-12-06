@@ -1,8 +1,9 @@
-<?php
+<?php declare(strict_types=1);
+
 /**
  * The module to display study statistics
  *
- * PHP Version 7
+ * PHP Version 8
  *
  * @category Loris
  * @package  Main
@@ -15,7 +16,7 @@ namespace LORIS\statistics;
 /**
  * The module to display study statistics
  *
- * PHP Version 7
+ * PHP Version 8
  *
  * @category Loris
  * @package  Main
@@ -38,7 +39,8 @@ class Stats_Demographic extends \NDB_Form
      *
      * @return bool
      */
-    function _hasAccess(\User $user) : bool
+    #[\Override]
+    public function isAccessibleBy(\User $user) : bool
     {
         return $user->hasPermission('data_entry');
     }
@@ -60,23 +62,24 @@ class Stats_Demographic extends \NDB_Form
         }
         return false;
     }
+
     /**
      * RenderStatsTable function
      *
-     * @param string  $sectionHeader    the value of sectionHeader
-     * @param string  $tableHeader      the value of tableHeader
-     * @param array   $subcats          the value of subcats
-     * @param ?array  $visits           the value of visits
-     * @param string  $dropdownName     the value of dropdownName
-     * @param array   $dropdownOpt      the value of dropdownOpt
-     * @param string  $dropdownSelected the value of dropdownSelected
-     * @param array   $centers          the value of centers
-     * @param array   $data             the value of data
-     * @param string  $subsection       the value of subsection=''
-     * @param string  $disclamer        the value of disclamer=''
-     * @param ?string $projectID        the value of projectID is null
-     * @param bool    $renderTable      whether to render the table or display a
-     *                                  default error message
+     * @param string $sectionHeader    the value of sectionHeader
+     * @param string $tableHeader      the value of tableHeader
+     * @param array  $subcats          the value of subcats
+     * @param ?array $visits           the value of visits
+     * @param string $dropdownName     the value of dropdownName
+     * @param array  $dropdownOpt      the value of dropdownOpt
+     * @param string $dropdownSelected the value of dropdownSelected
+     * @param array  $centers          the value of centers
+     * @param array  $data             the value of data
+     * @param string $subsection       the value of subsection=''
+     * @param string $disclamer        the value of disclamer=''
+     * @param ?int   $projectID        the value of projectID is null
+     * @param bool   $renderTable      whether to render the table or display a
+     *                                 default error message
      *
      * @return string
      */
@@ -97,13 +100,19 @@ class Stats_Demographic extends \NDB_Form
     ): string {
         // This line replaces the empty $projectID string with null
         // `$projectID ?? null` would retain empty strings.
-        $projectID = empty($projectID) ? null : new \ProjectID($projectID);
+        $projectID = empty($projectID) ? null : \ProjectID::singleton($projectID);
         $tpl_data  = [];
         $tpl_data['test_name']  = isset($_REQUEST['test_name']) ?
-            htmlspecialchars($_REQUEST['test_name']) : '';
+            htmlspecialchars(
+                $_REQUEST['test_name'],
+                ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5,
+                'UTF-8',
+                false
+            )
+                : '';
         $tpl_data['Subsection'] = $subsection;
         $tpl_data['Visits']     = $visits;
-        $smarty = new \Smarty_neurodb('statistics');
+        $smarty = new \Smarty_NeuroDB('statistics');
         $tpl_data['SectionHeader'] = $sectionHeader;
         $tpl_data['TableHeader']   = $tableHeader;
         $tpl_data['Disclamer']     = $disclamer;
@@ -205,7 +214,8 @@ class Stats_Demographic extends \NDB_Form
     function setup()
     {
         parent::setup();
-        $visits = \Utility::getVisitList();
+        $user   = \NDB_Factory::singleton()->user();
+        $visits = $user->getVisits();
         $db     = $this->loris->getDatabaseConnection();
         //This boolean is for optional use by project if the demographics table
         // queries any information from the mri_parameter_form table
@@ -223,7 +233,7 @@ class Stats_Demographic extends \NDB_Form
         $allProjectList = \Utility::getProjectList();
 
         $projects     = [];
-        $projects[''] = 'All Projects';
+        $projects[''] = dgettext('statistics', 'All Projects');
 
         $userProjectsIDs = $user->getProjectIDs();
         foreach ($userProjectsIDs as $ProjectID) {
@@ -257,7 +267,7 @@ class Stats_Demographic extends \NDB_Form
         // Only search for cohorts if $demographicProject is a positive int.
         if (is_numeric($demographicProject) && intval($demographicProject) >= 0) {
             $cohorts     = \Utility::getCohortsForProject(
-                new \ProjectID($demographicProject)
+                \ProjectID::singleton(intval($demographicProject))
             );
             $subprojList = implode(',', array_keys($cohorts));
             if (!empty($subprojList)) {
@@ -271,7 +281,12 @@ class Stats_Demographic extends \NDB_Form
 
         if (!empty($demographicSite)) {
             $paramSite           = 'AND (s.CenterID IS NULL OR s.CenterID=:sid) ';
-            $demographicSite     = htmlspecialchars($demographicSite);
+            $demographicSite     = htmlspecialchars(
+                $demographicSite,
+                ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5,
+                'UTF-8',
+                false
+            );
             $this->params['sid'] = $demographicSite;
         }
 
@@ -299,11 +314,14 @@ class Stats_Demographic extends \NDB_Form
         );
 
         $sites     = [];
-        $sites[''] ='All sites';
+        $sites[''] = dgettext('statistics', 'All sites');
 
         if (!empty($centers)) {
             foreach ($centers as $row) {
-                $sites[$row['NumericID']] = $row['ShortName'];
+                $sites[$row['NumericID']] = dgettext(
+                    'psc',
+                    $row['ShortName']
+                );
                 if ($demographicSite == $row['NumericID']) {
                     $this->tpl_data['CurrentSite'] = [
                         'ID'   => $row['NumericID'],
@@ -327,7 +345,7 @@ class Stats_Demographic extends \NDB_Form
             "SELECT s.cohortid as rowid,
                           count(DISTINCT(c.PSCID)) as val
                       FROM candidate as c
-                          LEFT JOIN session s ON (s.CandID=c.CandID)
+                          LEFT JOIN session s ON (s.CandidateID=c.ID)
                       WHERE c.RegistrationCenterID <> '1'
                           AND s.CenterID <> '1'
 	            	  AND s.CenterID IN (" . $sitesString . ")
@@ -355,10 +373,10 @@ class Stats_Demographic extends \NDB_Form
             "SELECT s.cohortid as rowid,
                           count(DISTINCT(c.PSCID)) as val
                       FROM candidate as c
-                          LEFT JOIN participant_status ps ON (ps.CandID=c.CandID)
+                          LEFT JOIN participant_status ps ON (ps.CandidateID=c.ID)
                           LEFT JOIN participant_status_options pso
                                     ON (pso.ID=ps.participant_status)
-                          LEFT JOIN session s ON (s.CandID=c.CandID)
+                          LEFT JOIN session s ON (s.CandidateID=c.ID)
                       WHERE c.RegistrationCenterID <> '1'
                           AND s.CenterID <> '1'
 	            	  AND s.CenterID IN (" . $sitesString . ")
@@ -388,10 +406,10 @@ class Stats_Demographic extends \NDB_Form
             "SELECT s.cohortid as rowid,
                           count(DISTINCT(c.PSCID)) as val
                       FROM candidate as c
-                          LEFT JOIN participant_status ps ON (ps.CandID=c.CandID)
+                          LEFT JOIN participant_status ps ON (ps.CandidateID=c.ID)
                           LEFT JOIN participant_status_options pso
                                       ON (pso.ID=ps.participant_status)
-                          LEFT JOIN session s ON (s.CandID=c.CandID)
+                          LEFT JOIN session s ON (s.CandidateID=c.ID)
                       WHERE c.RegistrationCenterID <> '1'
                           AND s.CenterID <> '1'
 	            	  AND s.CenterID IN (" . $sitesString . ")
@@ -416,8 +434,8 @@ class Stats_Demographic extends \NDB_Form
             "SELECT s.cohortid as rowid,
                           count(DISTINCT(c.PSCID)) as val
                       FROM candidate as c
-                      	  LEFT JOIN participant_status ps ON (ps.CandID=c.CandID)
-                          LEFT JOIN session s ON (s.CandID=c.CandID)
+                      	  LEFT JOIN participant_status ps ON (ps.CandidateID=c.ID)
+                          LEFT JOIN session s ON (s.CandidateID=c.ID)
                       WHERE coalesce(s.active, 'Y')='Y'
                           AND c.RegistrationCenterID <> '1'
                           AND s.CenterID <> '1'
@@ -449,8 +467,8 @@ class Stats_Demographic extends \NDB_Form
             "SELECT s.cohortid as rowid,
                           count(DISTINCT(c.PSCID)) as val
                       FROM candidate as c
-                      	  LEFT JOIN participant_status ps ON (ps.CandID=c.CandID)
-                          LEFT JOIN session s ON (s.CandID=c.CandID)
+                      	  LEFT JOIN participant_status ps ON (ps.CandidateID=c.ID)
+                          LEFT JOIN session s ON (s.CandidateID=c.ID)
                       WHERE coalesce(s.active, 'Y')='Y'
                           AND c.RegistrationCenterID <> '1'
                           AND s.CenterID <> '1'
@@ -478,14 +496,15 @@ class Stats_Demographic extends \NDB_Form
         }
 
         //AGE AVERAGE
-        $result = $db->pselect(
-            "SELECT rowid, AVG(DATEDIFF(dr,dob)) as age
+        $result = iterator_to_array(
+            $db->pselect(
+                "SELECT rowid, AVG(DATEDIFF(dr,dob)) as age
               FROM
               (SELECT DISTINCT c.CandID, s.cohortid as rowid,
                           c.Date_registered as dr,c.DoB as dob
                       FROM candidate as c
-                      	  LEFT JOIN participant_status ps ON (ps.CandID=c.CandID)
-                          LEFT JOIN session s ON (s.CandID=c.CandID)
+                      	  LEFT JOIN participant_status ps ON (ps.CandidateID=c.ID)
+                          LEFT JOIN session s ON (s.CandidateID=c.ID)
                       WHERE coalesce(s.active, 'Y')='Y'
                           AND c.RegistrationCenterID <> '1'
                           AND s.CenterID <> '1'
@@ -499,7 +518,8 @@ class Stats_Demographic extends \NDB_Form
                           $paramSite)
                                 as res
               GROUP BY rowid",
-            $this->params ?? []
+                $this->params ?? []
+            )
         );
 
         foreach ($result as $row) {
@@ -513,25 +533,31 @@ class Stats_Demographic extends \NDB_Form
         //START BIG TABLE
         $instrumentList = \Utility::getAllInstruments();
         $instDropdown   = array_merge(
-            [ '' => 'Recruit Breakdown by Sex'],
+            [ '' => dgettext('statistics', 'Recruit Breakdown by Sex')],
             $instrumentList
         );
         $this->tpl_data['all_instruments'] = $instrumentList;
         $demographicInstrument = $_REQUEST['DemographicInstrument'] ?? '';
         if (!empty($demographicInstrument)) {
-            $demographicInstrument = htmlspecialchars($demographicInstrument);
+            $demographicInstrument = htmlspecialchars(
+                $demographicInstrument,
+                ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5,
+                'UTF-8',
+                false
+            );
             $subcategories         = [
-                'Complete',
-                'Incomplete',
+                dgettext('loris', 'Complete'),
+                dgettext('statistics', 'Incomplete'),
             ];
-            $result = $db->pselect(
-                "SELECT count(*) as val,
+            $result = iterator_to_array(
+                $db->pselect(
+                    "SELECT count(*) as val,
                         f.Data_entry as Subcat,
                         c.RegistrationCenterID as CenterID,
                         s.CohortID as CohortID,
                         s.visit_label as VLabel
                 FROM session s
-                JOIN candidate c ON (s.CandID=c.CandID)
+                JOIN candidate c ON (s.CandidateID=c.ID)
                 JOIN flag f ON (f.SessionID=s.ID)
                 JOIN ".$db->escape($demographicInstrument).
                      " i USING(CommentID)
@@ -552,7 +578,7 @@ class Stats_Demographic extends \NDB_Form
                        s.CohortID as CohortID,
                        s.visit_label as VLabel
                 FROM session s
-                JOIN candidate c USING(CandID)
+                JOIN candidate c ON c.ID=s.CandidateID
                 JOIN flag f ON (f.SessionID=s.ID)
                 JOIN ".$db->escape($demographicInstrument).
                      " i USING(CommentID)
@@ -566,12 +592,18 @@ class Stats_Demographic extends \NDB_Form
                     AND (f.Data_entry IS NULL OR f.Data_entry <> 'Complete')
                 GROUP BY c.RegistrationCenterID, CohortID, VLabel, Subcat
                 ",
-                $this->params ?? []
+                    $this->params ?? []
+                )
             );
             $this->tpl_data['RecruitsTable'] = $this->renderStatsTable(
-                'Breakdown of Registered Candidates',
-                'Data Entry Completion Status for '.
-                    $instrumentList[$demographicInstrument],
+                dgettext('statistics', 'Breakdown of Registered Candidates'),
+                sprintf(
+                    dgettext(
+                        'statistics',
+                        'Data Entry Completion Status for %s'
+                    ),
+                    $instrumentList[$demographicInstrument]
+                ),
                 $subcategories,
                 $visits,
                 'DemographicInstrument',
@@ -584,18 +616,16 @@ class Stats_Demographic extends \NDB_Form
                 $demographicProject
             );
         } else {
-            $subcategories = [
-                'Male',
-                'Female',
-            ];
-            $result        = $db->pselect(
-                "SELECT s.CenterID as CenterID,
+            $subcategories = array_values(\Utility::getSexList());
+            $result        = iterator_to_array(
+                $db->pselect(
+                    "SELECT s.CenterID as CenterID,
                         s.CohortID as CohortID,
                         s.visit_label as VLabel,
                         c.sex as Subcat,
-                        count(s.CandID) as val
+                        count(s.CandidateID) as val
                 FROM session s
-                JOIN candidate c ON (s.CandID=c.CandID)
+                JOIN candidate c ON (s.CandidateID=c.ID)
                 WHERE s.active='Y' AND s.CenterID <> '1'
 		AND s.CenterID IN (" . $sitesString . ")
                 AND c.RegistrationProjectID IN (" . $projectsString . ")
@@ -605,11 +635,12 @@ class Stats_Demographic extends \NDB_Form
                 AND COALESCE(s.Screening,'') NOT IN ('Failure', 'Withdrawal')
                 AND COALESCE(s.Visit,'') NOT IN ('Failure', 'Withdrawal')
                 GROUP BY s.CenterID, CohortID, VLabel, Subcat",
-                []
+                    []
+                )
             );
             $this->tpl_data['RecruitsTable'] = $this->renderStatsTable(
-                'Breakdown of Registered Candidates',
-                'Breakdown by Sex',
+                dgettext('statistics', 'Breakdown of Registered Candidates'),
+                dgettext('statistics', 'Breakdown by Sex'),
                 $subcategories,
                 $visits,
                 'DemographicInstrument',
@@ -643,6 +674,7 @@ class Stats_Demographic extends \NDB_Form
             ]
         );
     }
+
     /**
      * Include additional CSS files:
      *
@@ -658,6 +690,5 @@ class Stats_Demographic extends \NDB_Form
             [$baseURL . '/statistics/css/statistics.css']
         );
     }
-
 }
 

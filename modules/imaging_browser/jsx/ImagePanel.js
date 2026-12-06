@@ -6,6 +6,12 @@
 
 import React, {Component} from 'react';
 import PropTypes from 'prop-types';
+import {withTranslation} from 'react-i18next';
+import i18n from 'I18nSetup';
+import hiStrings from '../locale/hi/LC_MESSAGES/imaging_browser.json';
+import jaStrings from '../locale/ja/LC_MESSAGES/imaging_browser.json';
+import frStrings from '../locale/fr/LC_MESSAGES/imaging_browser.json';
+import zhStrings from '../locale/zh/LC_MESSAGES/imaging_browser.json';
 
 /**
  * Image panel header component
@@ -17,6 +23,10 @@ class ImagePanelHeader extends Component {
    */
   constructor(props) {
     super(props);
+    i18n.addResourceBundle('hi', 'imaging_browser', hiStrings);
+    i18n.addResourceBundle('ja', 'imaging_browser', jaStrings);
+    i18n.addResourceBundle('zh', 'imaging_browser', zhStrings);
+    i18n.addResourceBundle('fr', 'imaging_browser', frStrings);
   }
 
   /**
@@ -25,67 +35,66 @@ class ImagePanelHeader extends Component {
    * @return {JSX} - React markup for the component
    */
   render() {
+    const {t} = this.props;
     let QCStatusLabel;
-    if (this.props.QCStatus === 'Pass') {
+    if (this.props.QCStatus === t('Pass', {ns: 'loris'})) {
       QCStatusLabel = <span className="label label-success">
-                         {this.props.QCStatus}
-                      </span>;
-    } else if (this.props.QCStatus === 'Fail') {
+        {t('Pass', {ns: 'loris'})}
+      </span>;
+    } else if (this.props.QCStatus === t('Fail', {ns: 'loris'})) {
       QCStatusLabel = <span className="label label-danger">
-                         {this.props.QCStatus}
-                      </span>;
+        {t('Fail', {ns: 'loris'})}
+      </span>;
     }
 
     let arrow;
     if (this.props.Expanded) {
       arrow = <span onClick={this.props.onToggleBody}
-                    className="
+        className="
                       pull-right
                       clickable
                       glyphicon
                       arrow
                       glyphicon-chevron-up
                     ">
-              </span>;
+      </span>;
     } else {
       arrow = <span onClick={this.props.onToggleBody}
-                    className="
+        className="
                       pull-right
                       clickable
                       glyphicon
                       arrow
                       glyphicon-chevron-down
                     ">
-              </span>;
+      </span>;
     }
     let headerButton = (
-      <div className="pull-right">
-        <div className="btn-group views">
-          <button
-            type="button"
-            className="btn btn-default btn-xs dropdown-toggle"
-            onClick={this.props.onToggleHeaders}
-            aria-expanded={this.props.HeadersExpanded}>
-            Header Info
-          </button>
-          <span className="caret"></span>
-        </div>
+      <div className="btn-group views">
+        <button
+          type="button"
+          className="btn btn-default btn-xs dropdown-toggle"
+          onClick={this.props.onToggleHeaders}
+          aria-expanded={this.props.HeadersExpanded}>
+          {t('Header Info', {ns: 'imaging_browser'})}
+        </button>
+        <span className="caret"></span>
       </div>
     );
     return (
 
       <div className="panel-heading clearfix">
         <input type="checkbox" data-file-id={this.props.FileID}
-               className="mripanel user-success"/>
+          className="mripanel user-success" />
         <h3 className="panel-title"
-            data-toggle="tooltip"
-            title={this.props.Filename}
+          data-toggle="tooltip"
+          title={this.props.Filename}
         >
           {this.props.Filename}
         </h3>
         {QCStatusLabel}
-        {arrow}
         {headerButton}
+        {arrow}
       </div>
     );
   }
@@ -93,12 +102,17 @@ class ImagePanelHeader extends Component {
 
 ImagePanelHeader.propTypes = {
   QCStatus: PropTypes.string,
-  onToggleBody: PropTypes.string,
-  onToggleHeaders: PropTypes.string,
-  HeadersExpanded: PropTypes.string,
+  onToggleBody: PropTypes.func,
+  onToggleHeaders: PropTypes.func,
+  HeadersExpanded: PropTypes.bool,
   FileID: PropTypes.string,
   Filename: PropTypes.string,
+  Expanded: PropTypes.bool,
+  t: PropTypes.func,
 };
+
+const TranslatedImagePanelHeader = withTranslation(
+  ['imaging_browser'])(ImagePanelHeader);
 
 /**
  * Image panel headers table component
@@ -110,6 +124,10 @@ class ImagePanelHeadersTable extends Component {
    */
   constructor(props) {
     super(props);
+    i18n.addResourceBundle('hi', 'imaging_browser', hiStrings);
+    i18n.addResourceBundle('ja', 'imaging_browser', jaStrings);
+    i18n.addResourceBundle('zh', 'imaging_browser', zhStrings);
+    i18n.addResourceBundle('fr', 'imaging_browser', frStrings);
   }
 
   /**
@@ -118,6 +136,7 @@ class ImagePanelHeadersTable extends Component {
    * @return {JSX} - React markup for the component
    */
   render() {
+    const {t} = this.props;
     let inversionTime = null;
     if (this.props.HeaderInfo.InversionTime !== '0.00') {
       inversionTime = this.props.HeaderInfo.InversionTime + ' ms';
@@ -137,131 +156,157 @@ class ImagePanelHeadersTable extends Component {
         dynamictable
       ">
         <tbody>
-        <tr>
-          <th className="col-xs-2 info">Series Instance UID</th>
-          <td className="col-xs-10" colSpan="5">
-            {this.props.HeaderInfo.SeriesUID}
-          </td>
-        </tr>
-        <tr>
-          <th className="col-xs-2 info">Voxel Size</th>
-          <td className="col-xs-6" colSpan="3">
-            {this.props.HeaderInfo.XStep === '' ? ' ' : 'X: ' +
-              this.props.HeaderInfo.XStep + ' mm, '}
-            {this.props.HeaderInfo.YStep === '' ? ' ' : 'Y: ' +
-              this.props.HeaderInfo.YStep + ' mm, '}
-            {this.props.HeaderInfo.ZStep === '' ? ' ' : 'Z: ' +
-              this.props.HeaderInfo.ZStep + ' mm '}
-          </td>
-          <th className="col-xs-2 info">Output Type</th>
-          <td className="col-xs-2">
-            {this.props.HeaderInfo.OutputType}
-          </td>
-        </tr>
-        <tr>
-          <th className="col-xs-2 info">Protocol</th>
-          <td className="col-xs-2">
-            {this.props.HeaderInfo.AcquisitionProtocol}
-          </td>
-          <th className="col-xs-2 info">Acquisition Date</th>
-          <td className="col-xs-2">
-            {this.props.HeaderInfo.AcquisitionDate}
-          </td>
-          <th className="col-xs-2 info">Inserted Date</th>
-          <td className="col-xs-2">
-            {this.props.HeaderInfo.InsertedDate}
-          </td>
-        </tr>
-        <tr>
-          <th className="col-xs-2 info">Series Number</th>
-          <td className="col-xs-2">
-            {this.props.HeaderInfo.SeriesNumber}
-          </td>
-          <th className="col-xs-2 info">Series Description</th>
-          <td className="col-xs-2">
-            {this.props.HeaderInfo.SeriesDescription}
-          </td>
-          <th className="col-xs-2 info">Slice Thick</th>
-          <td className="col-xs-2">
-            {this.props.HeaderInfo.SliceThickness} mm
-          </td>
-        </tr>
-        <tr>
-          <th className="col-xs-2 info">TR</th>
-          <td className="col-xs-2">
-            {this.props.HeaderInfo.RepetitionTime} ms
-          </td>
-          <th className="col-xs-2 info">TE</th>
-          <td className="col-xs-2">
-            {this.props.HeaderInfo.EchoTime} ms
-          </td>
-          <th className="col-xs-2 info">TI</th>
-          <td className="col-xs-2">
-            {inversionTime}
-          </td>
-        </tr>
-        <tr>
-          <th className="col-xs-2 info">Phase Encoding Direction</th>
-          <td className="col-xs-2">
-            {this.props.HeaderInfo.PhaseEncodingDirection}
-          </td>
-          <th className="col-xs-2 info">Image Type</th>
-          <td className="col-xs-2">
-            {this.props.HeaderInfo.ImageType}
-          </td>
-          <th className="col-xs-2 info">Echo Number</th>
-          <td className="col-xs-2">
-            {this.props.HeaderInfo.EchoNumber}
-          </td>
-        </tr>
-        <tr>
-          <th className="col-xs-2 info">Number of volumes</th>
-          <td className="col-xs-2">
-            {numVolumes}
-          </td>
-          {this.props.HeaderInfo.ProcessingPipeline ?
-          <th className="col-xs-2 info">Processing Pipeline</th>
+          <tr>
+            <th className="col-xs-2 info">{t('Series Instance UID',
+              {ns: 'imaging_browser'})}</th>
+            <td className="col-xs-10" colSpan="5">
+              {this.props.HeaderInfo.SeriesUID}
+            </td>
+          </tr>
+          <tr>
+            <th className="col-xs-2 info">{t('Voxel Size',
+              {ns: 'imaging_browser'})}</th>
+            <td className="col-xs-6" colSpan="3">
+              {this.props.HeaderInfo.XStep === '' ? ' ' : 'X: ' +
+                this.props.HeaderInfo.XStep + ' mm, '}
+              {this.props.HeaderInfo.YStep === '' ? ' ' : 'Y: ' +
+                this.props.HeaderInfo.YStep + ' mm, '}
+              {this.props.HeaderInfo.ZStep === '' ? ' ' : 'Z: ' +
+                this.props.HeaderInfo.ZStep + ' mm '}
+            </td>
+            <th className="col-xs-2 info">{t('Output Type',
+              {ns: 'imaging_browser'})}</th>
+            <td className="col-xs-2">
+              {this.props.HeaderInfo.OutputType}
+            </td>
+          </tr>
+          <tr>
+            <th className="col-xs-2 info">{t('Protocol',
+              {ns: 'imaging_browser'})}</th>
+            <td className="col-xs-2">
+              {this.props.HeaderInfo.AcquisitionProtocol}
+            </td>
+            <th className="col-xs-2 info">{t('Acquisition Date',
+              {ns: 'imaging_browser'})}</th>
+            <td className="col-xs-2">
+              {this.props.HeaderInfo.AcquisitionDate}
+            </td>
+            <th className="col-xs-2 info">{t('Inserted Date',
+              {ns: 'imaging_browser'})}</th>
+            <td className="col-xs-2">
+              {this.props.HeaderInfo.InsertedDate}
+            </td>
+          </tr>
+          <tr>
+            <th className="col-xs-2 info">{t('Series Number',
+              {ns: 'imaging_browser'})}</th>
+            <td className="col-xs-2">
+              {this.props.HeaderInfo.SeriesNumber}
+            </td>
+            <th className="col-xs-2 info">{t('Series Description',
+              {ns: 'imaging_browser'})}</th>
+            <td className="col-xs-2">
+              {this.props.HeaderInfo.SeriesDescription}
+            </td>
+            <th className="col-xs-2 info">{t('Slice Thick',
+              {ns: 'imaging_browser'})}</th>
+            <td className="col-xs-2">
+              {this.props.HeaderInfo.SliceThickness} mm
+            </td>
+          </tr>
+          <tr>
+            <th className="col-xs-2 info">{t('TR',
+              {ns: 'imaging_browser'})}</th>
+            <td className="col-xs-2">
+              {this.props.HeaderInfo.RepetitionTime} ms
+            </td>
+            <th className="col-xs-2 info">{t('TE',
+              {ns: 'imaging_browser'})}</th>
+            <td className="col-xs-2">
+              {this.props.HeaderInfo.EchoTime} ms
+            </td>
+            <th className="col-xs-2 info">{t('TI',
+              {ns: 'imaging_browser'})}</th>
+            <td className="col-xs-2">
+              {inversionTime}
+            </td>
+          </tr>
+          <tr>
+            <th className="col-xs-2 info">{t('Phase Encoding Direction',
+              {ns: 'imaging_browser'})}</th>
+            <td className="col-xs-2">
+              {this.props.HeaderInfo.PhaseEncodingDirection}
+            </td>
+            <th className="col-xs-2 info">{t('Image Type',
+              {ns: 'imaging_browser'})}</th>
+            <td className="col-xs-2">
+              {this.props.HeaderInfo.ImageType}
+            </td>
+            <th className="col-xs-2 info">{t('Echo Number',
+              {ns: 'imaging_browser'})}</th>
+            <td className="col-xs-2">
+              {this.props.HeaderInfo.EchoNumber}
+            </td>
+          </tr>
+          <tr>
+            <th className="col-xs-2 info">{t('Number of volumes',
+              {ns: 'imaging_browser'})}</th>
+            <td className="col-xs-2">
+              {numVolumes}
+            </td>
+            {this.props.HeaderInfo.ProcessingPipeline ?
+              <th className="col-xs-2 info">{t('Processing Pipeline',
+                {ns: 'imaging_browser'})}</th>
+              : null}
+            {this.props.HeaderInfo.ProcessingPipeline ?
+              <td className="col-xs-2">
+                {this.props.HeaderInfo.ProcessingPipeline}
+              </td>
+              : null}
+            {this.props.HeaderInfo.ProcDate ?
+              <th className="col-xs-2 info">{t('Processing Pipeline Date',
+                {ns: 'imaging_browser'})}</th>
+              : null}
+            {this.props.HeaderInfo.ProcDate ?
+              <td className="col-xs-2">
+                {this.props.HeaderInfo.ProcDate}
+              </td>
+              : null}
+          </tr>
+          {this.props.HeaderInfo.ProcessingPipeline === 'DTIPrepPipeline' ?
+            <tr>
+              <th className="col-xs-2 info">{t('Number of rejected directions',
+                {ns: 'imaging_browser'})}</th>
+              <td className="col-xs-2">
+                {this.props.HeaderInfo.TotalRejected}
+              </td>
+              <th className="col-xs-2 info">
+                {t('Number of Interlace correlations',
+                  {ns: 'imaging_browser'})}
+              </th>
+              <td className="col-xs-2">
+                {this.props.HeaderInfo.InterlaceRejected}
+              </td>
+              <th className="col-xs-2 info">
+                {t('Number of Gradient-wise correlations',
+                  {ns: 'imaging_browser'})}
+              </th>
+              <td className="col-xs-2">
+                {this.props.HeaderInfo.IntergradientRejected}
+              </td>
+            </tr>
             : null}
-          {this.props.HeaderInfo.ProcessingPipeline ?
-          <td className="col-xs-2">
-            {this.props.HeaderInfo.ProcessingPipeline}
-          </td>
+          {this.props.HeaderInfo.ProcessingPipeline === 'DTIPrepPipeline' ?
+            <tr>
+              <th className="col-xs-2 info">
+                {t('Number of Slicewise correlations',
+                  {ns: 'imaging_browser'})}
+              </th>
+              <td className="col-xs-2">
+                {this.props.HeaderInfo.SlicewiseRejected}
+              </td>
+            </tr>
             : null}
-          {this.props.HeaderInfo.ProcDate ?
-          <th className="col-xs-2 info">Processing Pipeline Date</th>
-            : null }
-          {this.props.HeaderInfo.ProcDate ?
-          <td className="col-xs-2">
-            {this.props.HeaderInfo.ProcDate}
-          </td>
-            : null }
-        </tr>
-        {this.props.HeaderInfo.ProcessingPipeline === 'DTIPrepPipeline' ?
-        <tr>
-          <th className="col-xs-2 info">Number of rejected directions</th>
-          <td className="col-xs-2">
-            {this.props.HeaderInfo.TotalRejected}
-          </td>
-          <th className="col-xs-2 info">Number of Interlace correlations</th>
-          <td className="col-xs-2">
-            {this.props.HeaderInfo.InterlaceRejected}
-          </td>
-          <th className="col-xs-2 info">
-            Number of Gradient-wise correlations
-          </th>
-          <td className="col-xs-2">
-            {this.props.HeaderInfo.IntergradientRejected}
-          </td>
-        </tr>
-          : null}
-        {this.props.HeaderInfo.ProcessingPipeline === 'DTIPrepPipeline' ?
-        <tr>
-          <th className="col-xs-2 info">Number of Slicewise correlations</th>
-          <td className="col-xs-2">
-            {this.props.HeaderInfo.SlicewiseRejected}
-          </td>
-        </tr>
-          : null}
         </tbody>
       </table>
     );
@@ -269,8 +314,11 @@ class ImagePanelHeadersTable extends Component {
 }
 ImagePanelHeadersTable.propTypes = {
   HeaderInfo: PropTypes.object,
+  t: PropTypes.func,
 };
 
+const TranslatedImagePanelHeadersTable = withTranslation(
+  ['imaging_browser'])(ImagePanelHeadersTable);
 
 /**
  * Image quality control dropdown component
@@ -282,6 +330,10 @@ class ImageQCDropdown extends Component {
    */
   constructor(props) {
     super(props);
+    i18n.addResourceBundle('hi', 'imaging_browser', hiStrings);
+    i18n.addResourceBundle('ja', 'imaging_browser', jaStrings);
+    i18n.addResourceBundle('zh', 'imaging_browser', zhStrings);
+    i18n.addResourceBundle('fr', 'imaging_browser', frStrings);
   }
 
   /**
@@ -303,17 +355,17 @@ class ImageQCDropdown extends Component {
         if (this.props.options.hasOwnProperty(key)) {
           options.push(
             <option key={this.props.FormName + this.props.FileID + key}
-                    className="form-control input-sm option"
-                    value={key}>{this.props.options[key]}
+              className="form-control input-sm option"
+              value={key}>{this.props.options[key]}
             </option>
           );
         }
       }
       dropdown = (
         <select name={this.props.FormName +
-        '[' + this.props.FileID + ']'}
-                defaultValue={this.props.defaultValue}
-                className="form-control input-sm"
+          '[' + this.props.FileID + ']'}
+        defaultValue={this.props.defaultValue}
+        className="form-control input-sm"
         >
           {options}
         </select>
@@ -321,7 +373,7 @@ class ImageQCDropdown extends Component {
     } else {
       dropdown = (
         <div className="col-xs-12">
-          {this.props.defaultValue}
+          {this.props.options[this.props.defaultValue]}
         </div>
       );
     }
@@ -336,13 +388,16 @@ class ImageQCDropdown extends Component {
 ImageQCDropdown.propTypes = {
   Label: PropTypes.string,
   url: PropTypes.string,
-  editable: PropTypes.string,
+  editable: PropTypes.bool,
   options: PropTypes.object,
   FileID: PropTypes.string,
   FormName: PropTypes.string,
   defaultValue: PropTypes.string,
+  t: PropTypes.func,
 };
 
+const TranslatedImageQCDropdown = withTranslation(
+  ['imaging_browser'])(ImageQCDropdown);
 
 /**
  * Image quality control static component
@@ -354,6 +409,10 @@ class ImageQCStatic extends Component {
    */
   constructor(props) {
     super(props);
+    i18n.addResourceBundle('hi', 'imaging_browser', hiStrings);
+    i18n.addResourceBundle('ja', 'imaging_browser', jaStrings);
+    i18n.addResourceBundle('zh', 'imaging_browser', zhStrings);
+    i18n.addResourceBundle('fr', 'imaging_browser', frStrings);
   }
 
   /**
@@ -379,8 +438,11 @@ class ImageQCStatic extends Component {
 ImageQCStatic.propTypes = {
   defaultValue: PropTypes.string,
   Label: PropTypes.string,
+  t: PropTypes.func,
 };
 
+const TranslatedImageQCStatic = withTranslation(
+  ['imaging_browser'])(ImageQCStatic);
 
 /**
  * Image panel quality control
@@ -393,6 +455,10 @@ class ImagePanelQCStatusSelector extends Component {
    */
   constructor(props) {
     super(props);
+    i18n.addResourceBundle('hi', 'imaging_browser', hiStrings);
+    i18n.addResourceBundle('ja', 'imaging_browser', jaStrings);
+    i18n.addResourceBundle('zh', 'imaging_browser', zhStrings);
+    i18n.addResourceBundle('fr', 'imaging_browser', frStrings);
   }
 
   /**
@@ -401,36 +467,44 @@ class ImagePanelQCStatusSelector extends Component {
    * @return {JSX} - React markup for the component
    */
   render() {
+    const {t} = this.props;
     let qcStatusLabel;
     if (this.props.HasQCPerm && this.props.FileNew) {
       qcStatusLabel = <span>
-                        QC Status <span className="text-info">
-                             ( <span className="glyphicon glyphicon-star">
-                           </span> New )
-                         </span>
-                      </span>;
+        {t('QC Status', {ns: 'loris'})} <span className="text-info">
+          ( <span className="glyphicon glyphicon-star">
+          </span> {t('New', {ns: 'loris'})} )
+        </span>
+      </span>;
     } else {
-      qcStatusLabel = 'QC Status';
+      qcStatusLabel = t('QC Status', {ns: 'loris'});
     }
 
     return (
-      <ImageQCDropdown
+      <TranslatedImageQCDropdown
         Label={qcStatusLabel}
         FormName="status"
         FileID={this.props.FileID}
         editable={this.props.HasQCPerm}
         defaultValue={this.props.QCStatus}
-        options={{'': '', 'Pass': 'Pass', 'Fail': 'Fail'}}
+        options={{
+          '': '', 'Pass': t('Pass', {ns: 'loris'}),
+          'Fail': t('Fail', {ns: 'loris'}),
+        }}
       />
     );
   }
 }
 ImagePanelQCStatusSelector.propTypes = {
-  FileNew: PropTypes.string,
-  HasQCPerm: PropTypes.string,
+  FileNew: PropTypes.bool,
+  HasQCPerm: PropTypes.bool,
   QCStatus: PropTypes.string,
+  FileID: PropTypes.string,
+  t: PropTypes.func,
 };
 
+const TranslatedImagePanelQCStatusSelector = withTranslation(
+  ['imaging_browser'])(ImagePanelQCStatusSelector);
 
 /**
  * Image panel quality control
@@ -443,6 +517,10 @@ class ImagePanelQCSelectedSelector extends Component {
    */
   constructor(props) {
     super(props);
+    i18n.addResourceBundle('hi', 'imaging_browser', hiStrings);
+    i18n.addResourceBundle('ja', 'imaging_browser', jaStrings);
+    i18n.addResourceBundle('zh', 'imaging_browser', zhStrings);
+    i18n.addResourceBundle('fr', 'imaging_browser', frStrings);
   }
 
   /**
@@ -451,13 +529,17 @@ class ImagePanelQCSelectedSelector extends Component {
    * @return {JSX} - React markup for the component
    */
   render() {
+    const {t} = this.props;
     return (
-      <ImageQCDropdown
-        Label="Selected"
+      <TranslatedImageQCDropdown
+        Label={t('Selected', {ns: 'loris'})}
         FormName="selectedvol"
         FileID={this.props.FileID}
         editable={this.props.HasQCPerm}
-        options={{'': '', 'true': 'True', 'false': 'False'}}
+        options={{
+          '': '', 'true': t('True', {ns: 'loris'}),
+          'false': t('False', {ns: 'loris'}),
+        }}
         defaultValue={this.props.Selected}
       />
     );
@@ -465,10 +547,13 @@ class ImagePanelQCSelectedSelector extends Component {
 }
 ImagePanelQCSelectedSelector.propTypes = {
   FileID: PropTypes.string,
-  HasQCPerm: PropTypes.string,
+  HasQCPerm: PropTypes.bool,
   Selected: PropTypes.string,
+  t: PropTypes.func,
 };
 
+const TranslatedImagePanelQCSelectedSelector = withTranslation(
+  ['imaging_browser'])(ImagePanelQCSelectedSelector);
 
 /**
  * Image panel quality control
@@ -481,6 +566,10 @@ class ImagePanelQCCaveatSelector extends Component {
    */
   constructor(props) {
     super(props);
+    i18n.addResourceBundle('hi', 'imaging_browser', hiStrings);
+    i18n.addResourceBundle('ja', 'imaging_browser', jaStrings);
+    i18n.addResourceBundle('zh', 'imaging_browser', zhStrings);
+    i18n.addResourceBundle('fr', 'imaging_browser', frStrings);
   }
 
   /**
@@ -489,31 +578,26 @@ class ImagePanelQCCaveatSelector extends Component {
    * @return {JSX} - React markup for the component
    */
   render() {
+    const {t} = this.props;
     // Link caveat to MRI Violations if set true
     let mriViolationsLink = null;
-    if (this.props.SeriesUID && this.props.Caveat === '1') {
-        // If there is a manual caveat that was set, the link
-        // will take you to it, even though there might also
-        // be a caveat that was set by the MRI piepline (i.e
-        // not manual). Note that manual caveat are always
-        // resolved
-        if (this.props.CaveatViolationsResolvedID) {
-            mriViolationsLink = '/mri_violations/resolved_violations/?' +
-              'SeriesUID=' + this.props.SeriesUID + '&filter=true';
-        }
+    if (this.props.FullName && this.props.Caveat === '1') {
+      mriViolationsLink = '/mri_violations/?' +
+        'mincFile=' + this.props.FullName +
+        '&seriesUID=' + this.props.SeriesUID;
     }
 
     return (
-      <ImageQCDropdown
-        Label="Caveat"
+      <TranslatedImageQCDropdown
+        Label={t('Caveat', {ns: 'imaging_browser'})}
         FormName="caveat"
         FileID={this.props.FileID}
-        editable={this.props.HasQCPerm}
+        editable={this.props.HasQCPerm && this.props.EditableCaveat}
         options={
           {
             '': '',
-            '1': 'True',
-            '0': 'False',
+            '1': t('True', {ns: 'loris'}),
+            '0': t('False', {ns: 'loris'}),
           }
         }
         defaultValue={this.props.Caveat}
@@ -524,12 +608,16 @@ class ImagePanelQCCaveatSelector extends Component {
 }
 ImagePanelQCCaveatSelector.propTypes = {
   FileID: PropTypes.string,
-  HasQCPerm: PropTypes.string,
+  HasQCPerm: PropTypes.bool,
   SeriesUID: PropTypes.string,
   Caveat: PropTypes.string,
-  CaveatViolationsResolvedID: PropTypes.string,
+  EditableCaveat: PropTypes.bool,
+  FullName: PropTypes.string,
+  t: PropTypes.func,
 };
 
+const TranslatedImagePanelQCCaveatSelector = withTranslation(
+  ['imaging_browser'])(ImagePanelQCCaveatSelector);
 
 /**
  * Image panel quality control SNR value component
@@ -541,6 +629,10 @@ class ImagePanelQCSNRValue extends Component {
    */
   constructor(props) {
     super(props);
+    i18n.addResourceBundle('hi', 'imaging_browser', hiStrings);
+    i18n.addResourceBundle('ja', 'imaging_browser', jaStrings);
+    i18n.addResourceBundle('zh', 'imaging_browser', zhStrings);
+    i18n.addResourceBundle('fr', 'imaging_browser', frStrings);
   }
 
   /**
@@ -549,12 +641,13 @@ class ImagePanelQCSNRValue extends Component {
    * @return {JSX} - React markup for the component
    */
   render() {
+    const {t} = this.props;
     let label = null;
     if (this.props.SNR) {
-      label = 'SNR';
+      label = t('SNR', {ns: 'imaging_browser'});
     }
     return (
-      <ImageQCStatic
+      <TranslatedImageQCStatic
         Label={label}
         FormName="snr"
         FileID={this.props.FileID}
@@ -566,8 +659,11 @@ class ImagePanelQCSNRValue extends Component {
 ImagePanelQCSNRValue.propTypes = {
   FileID: PropTypes.string,
   SNR: PropTypes.string,
+  t: PropTypes.func,
 };
 
+const TranslatedImagePanelQCSNRValue = withTranslation(
+  ['imaging_browser'])(ImagePanelQCSNRValue);
 
 /**
  * Image panel quality control panel component
@@ -579,6 +675,10 @@ class ImagePanelQCPanel extends Component {
    */
   constructor(props) {
     super(props);
+    i18n.addResourceBundle('hi', 'imaging_browser', hiStrings);
+    i18n.addResourceBundle('ja', 'imaging_browser', jaStrings);
+    i18n.addResourceBundle('zh', 'imaging_browser', zhStrings);
+    i18n.addResourceBundle('fr', 'imaging_browser', frStrings);
   }
 
   /**
@@ -589,25 +689,26 @@ class ImagePanelQCPanel extends Component {
   render() {
     return (
       <div className="form-group">
-        <ImagePanelQCStatusSelector
+        <TranslatedImagePanelQCStatusSelector
           FileID={this.props.FileID}
           HasQCPerm={this.props.HasQCPerm}
           QCStatus={this.props.QCStatus}
           FileNew={this.props.FileNew}
         />
-        <ImagePanelQCSelectedSelector
+        <TranslatedImagePanelQCSelectedSelector
           FileID={this.props.FileID}
           HasQCPerm={this.props.HasQCPerm}
           Selected={this.props.Selected}
         />
-        <ImagePanelQCCaveatSelector
+        <TranslatedImagePanelQCCaveatSelector
           FileID={this.props.FileID}
           HasQCPerm={this.props.HasQCPerm}
           Caveat={this.props.Caveat}
           SeriesUID={this.props.SeriesUID}
-          CaveatViolationsResolvedID={this.props.CaveatViolationsResolvedID}
+          EditableCaveat={this.props.EditableCaveat}
+          FullName={this.props.FullName}
         />
-        <ImagePanelQCSNRValue
+        <TranslatedImagePanelQCSNRValue
           FileID={this.props.FileID}
           SNR={this.props.SNR}
         />
@@ -617,16 +718,20 @@ class ImagePanelQCPanel extends Component {
 }
 ImagePanelQCPanel.propTypes = {
   FileID: PropTypes.string,
-  HasQCPerm: PropTypes.string,
+  HasQCPerm: PropTypes.bool,
   QCStatus: PropTypes.string,
-  FileNew: PropTypes.string,
+  FileNew: PropTypes.bool,
   Selected: PropTypes.string,
   Caveat: PropTypes.string,
   SeriesUID: PropTypes.string,
   SNR: PropTypes.string,
-  CaveatViolationsResolvedID: PropTypes.string,
+  EditableCaveat: PropTypes.bool,
+  FullName: PropTypes.string,
+  t: PropTypes.func,
 };
 
+const TranslatedImagePanelQCPanel = withTranslation(
+  ['imaging_browser'])(ImagePanelQCPanel);
 
 /**
  * Download button component
@@ -638,6 +743,10 @@ class DownloadButton extends Component {
    */
   constructor(props) {
     super(props);
+    i18n.addResourceBundle('hi', 'imaging_browser', hiStrings);
+    i18n.addResourceBundle('ja', 'imaging_browser', jaStrings);
+    i18n.addResourceBundle('zh', 'imaging_browser', zhStrings);
+    i18n.addResourceBundle('fr', 'imaging_browser', frStrings);
   }
 
   /**
@@ -646,23 +755,25 @@ class DownloadButton extends Component {
    * @return {JSX} - React markup for the component
    */
   render() {
+    const {t} = this.props;
     const empty = (prop) => {
-        return !prop || prop == '';
+      return !prop || prop == '';
     };
     if (empty(this.props.FileName) && empty(this.props.URL)) {
-      return <span/>;
+      return <span />;
     }
     let style = {
       margin: 6,
     };
     const url = this.props.URL ||
-        (this.props.BaseURL
-           + '/mri/jiv/get_file.php?file=' + this.props.FileName);
+      (this.props.BaseURL
+        + '/mri/jiv/get_file.php?file=' + this.props.FileName);
     return (
       <a href={url}
-         className="btn btn-default" style={style}>
+        className="btn btn-default" style={style}>
         <span className="glyphicon glyphicon-download-alt"></span>
-        <span className="hidden-xs">{this.props.Label}</span>
+        <span className="hidden-xs">{t('Download Image',
+          {ns: 'imaging_browser'})}</span>
       </a>
     );
   }
@@ -671,8 +782,12 @@ DownloadButton.propTypes = {
   FileName: PropTypes.string,
   BaseURL: PropTypes.string,
   Label: PropTypes.string,
+  URL: PropTypes.string,
+  t: PropTypes.func,
 };
 
+const TranslatedDownloadButton = withTranslation(
+  ['imaging_browser'])(DownloadButton);
 
 /**
  * Image quality control comments button component
@@ -685,6 +800,10 @@ class ImageQCCommentsButton extends Component {
   constructor(props) {
     super(props);
     this.openWindowHandler = this.openWindowHandler.bind(this);
+    i18n.addResourceBundle('hi', 'imaging_browser', hiStrings);
+    i18n.addResourceBundle('ja', 'imaging_browser', jaStrings);
+    i18n.addResourceBundle('zh', 'imaging_browser', zhStrings);
+    i18n.addResourceBundle('fr', 'imaging_browser', frStrings);
   }
 
   /**
@@ -710,27 +829,33 @@ class ImageQCCommentsButton extends Component {
    * @return {JSX} - React markup for the component
    */
   render() {
+    const {t} = this.props;
     if (!this.props.FileID || this.props.FileID === '') {
-      return <span/>;
+      return <span />;
     }
     return (
       <a className="btn btn-default"
-         href="#noID"
-         onClick={this.openWindowHandler}
+        href="#noID"
+        onClick={this.openWindowHandler}
       >
         <span className="text-default">
-            <span className="glyphicon glyphicon-pencil"></span>
-            <span className="hidden-xs">QC Comments</span>
+          <span className="glyphicon glyphicon-pencil"></span>
+          <span className="hidden-xs">
+            {t('QC Comments', {ns: 'imaging_browser'})}
+          </span>
         </span>
       </a>
     );
   }
 }
-DownloadButton.propTypes = {
+ImageQCCommentsButton.propTypes = {
   FileID: PropTypes.string,
   BaseURL: PropTypes.string,
+  t: PropTypes.func,
 };
 
+const TranslatedImageQCCommentsButton = withTranslation(
+  ['imaging_browser'])(ImageQCCommentsButton);
 
 /**
  * Longitudinal view button component
@@ -743,6 +868,10 @@ class LongitudinalViewButton extends Component {
   constructor(props) {
     super(props);
     this.openWindowHandler = this.openWindowHandler.bind(this);
+    i18n.addResourceBundle('hi', 'imaging_browser', hiStrings);
+    i18n.addResourceBundle('ja', 'imaging_browser', jaStrings);
+    i18n.addResourceBundle('zh', 'imaging_browser', zhStrings);
+    i18n.addResourceBundle('fr', 'imaging_browser', frStrings);
   }
 
   /**
@@ -753,8 +882,8 @@ class LongitudinalViewButton extends Component {
   openWindowHandler(e) {
     e.preventDefault();
     window.open(
-      this.props.BaseURL + '/brainbrowser/?minc_id=[' +
-      this.props.OtherTimepoints + ']',
+      this.props.BaseURL + '/brainbrowser/?minc_id=' +
+      this.props.OtherTimepoints,
       'BrainBrowser Volume Viewer',
       'location = 0,width = auto, height = auto, scrollbars=yes'
     );
@@ -766,17 +895,19 @@ class LongitudinalViewButton extends Component {
    * @return {JSX} - React markup for the component
    */
   render() {
+    const {t} = this.props;
     if (!this.props.FileID || this.props.FileID === '') {
-      return <span/>;
+      return <span />;
     }
     return (
       <a className="btn btn-default"
-         href="#noID"
-         onClick={this.openWindowHandler}
+        href="#noID"
+        onClick={this.openWindowHandler}
       >
         <span className="text-default">
-            <span className="glyphicon glyphicon-eye-open"></span>
-            <span className="hidden-xs">Longitudinal View</span>
+          <span className="glyphicon glyphicon-eye-open"></span>
+          <span className="hidden-xs">{t('Longitudinal View',
+            {ns: 'imaging_browser'})}</span>
         </span>
       </a>
     );
@@ -786,8 +917,11 @@ LongitudinalViewButton.propTypes = {
   FileID: PropTypes.string,
   BaseURL: PropTypes.string,
   OtherTimepoints: PropTypes.string,
+  t: PropTypes.func,
 };
 
+const TranslatedLongitudinalViewButton = withTranslation(
+  ['imaging_browser'])(LongitudinalViewButton);
 
 /**
  * Image download buttons component
@@ -799,6 +933,10 @@ class ImageDownloadButtons extends Component {
    */
   constructor(props) {
     super(props);
+    i18n.addResourceBundle('hi', 'imaging_browser', hiStrings);
+    i18n.addResourceBundle('ja', 'imaging_browser', jaStrings);
+    i18n.addResourceBundle('zh', 'imaging_browser', zhStrings);
+    i18n.addResourceBundle('fr', 'imaging_browser', frStrings);
   }
 
   /**
@@ -807,42 +945,56 @@ class ImageDownloadButtons extends Component {
    * @return {JSX} - React markup for the component
    */
   render() {
+    const {t} = this.props;
     return (
       <div className="row mri-second-row-panel col-xs-12">
-        <ImageQCCommentsButton FileID={this.props.FileID}
-                               BaseURL={this.props.BaseURL}
+        <TranslatedImageQCCommentsButton FileID={this.props.FileID}
+          BaseURL={this.props.BaseURL}
         />
-        <DownloadButton URL={this.props.APIFile}
-                        Label='Download Image'
-                        BaseURL={this.props.BaseURL}
+        <TranslatedDownloadButton URL={this.props.APIFile}
+          Label={t('Download Image', {ns: 'imaging_browser'})}
+          BaseURL={this.props.BaseURL}
         />
-        <DownloadButton FileName={this.props.XMLProtocol}
-                        BaseURL={this.props.BaseURL}
-                        Label="Download XML Protocol"
+        <TranslatedDownloadButton FileName={this.props.XMLProtocol}
+          BaseURL={this.props.BaseURL}
+          Label={t('Download XML Protocol', {ns: 'imaging_browser'})}
         />
-        <DownloadButton FileName={this.props.XMLReport}
-                        BaseURL={this.props.BaseURL}
-                        Label="Download XML Report"
+        <TranslatedDownloadButton FileName={this.props.XMLReport}
+          BaseURL={this.props.BaseURL}
+          Label={t('Download XML Report', {ns: 'imaging_browser'})}
         />
-        <DownloadButton FileName={this.props.NrrdFile}
-                        BaseURL={this.props.BaseURL}
-                        Label="Download NRRD"
+        <TranslatedDownloadButton FileName={this.props.NrrdFile}
+          BaseURL={this.props.BaseURL}
+          Label={t('Download NRRD', {ns: 'imaging_browser'})}
         />
-        <DownloadButton FileName={this.props.BvalFile}
-                        BaseURL={this.props.BaseURL}
-                        Label="Download BVAL"
-        />
-        <DownloadButton FileName={this.props.BvecFile}
-                        BaseURL={this.props.BaseURL}
-                        Label="Download BVEC"
-        />
-        <DownloadButton FileName={this.props.JsonFile}
-                        BaseURL={this.props.BaseURL}
-                        Label="Download BIDS JSON"
-        />
-        <LongitudinalViewButton FileID={this.props.FileID}
-                                BaseURL={this.props.BaseURL}
-                                OtherTimepoints={this.props.OtherTimepoints}
+        {this.props.NiiFile ?
+          <TranslatedDownloadButton URL={this.props.APIFile + '/format/nifti'}
+            Label={t('Download NIfTI', {ns: 'imaging_browser'})}
+          /> :
+          null
+        }
+        {this.props.BvalFile ?
+          <TranslatedDownloadButton URL={this.props.APIFile + '/format/bval'}
+            Label={t('Download BVAL', {ns: 'imaging_browser'})}
+          /> :
+          null
+        }
+        {this.props.BvecFile ?
+          <TranslatedDownloadButton URL={this.props.APIFile + '/format/bvec'}
+            Label={t('Download BVEC', {ns: 'imaging_browser'})}
+          /> :
+          null
+        }
+        {this.props.JsonFile ?
+          <TranslatedDownloadButton URL=
+            {this.props.APIFile + '/format/bidsjson'}
+          Label={t('Download BIDS JSON', {ns: 'imaging_browser'})}
+          /> :
+          null
+        }
+        <TranslatedLongitudinalViewButton FileID={this.props.FileID}
+          BaseURL={this.props.BaseURL}
+          OtherTimepoints={this.props.OtherTimepoints}
         />
       </div>
     );
@@ -856,12 +1008,16 @@ ImageDownloadButtons.propTypes = {
   XMLProtocol: PropTypes.string,
   XMLReport: PropTypes.string,
   NrrdFile: PropTypes.string,
+  NiiFile: PropTypes.string,
   BvalFile: PropTypes.string,
   BvecFile: PropTypes.string,
   JsonFile: PropTypes.string,
   OtherTimepoints: PropTypes.string,
+  t: PropTypes.func,
 };
 
+const TranslatedImageDownloadButtons = withTranslation(
+  ['imaging_browser'])(ImageDownloadButtons);
 
 /**
  * Image panel body component
@@ -874,6 +1030,10 @@ class ImagePanelBody extends Component {
   constructor(props) {
     super(props);
     this.openWindowHandler = this.openWindowHandler.bind(this);
+    i18n.addResourceBundle('hi', 'imaging_browser', hiStrings);
+    i18n.addResourceBundle('ja', 'imaging_browser', jaStrings);
+    i18n.addResourceBundle('zh', 'imaging_browser', zhStrings);
+    i18n.addResourceBundle('fr', 'imaging_browser', frStrings);
   }
 
   /**
@@ -883,9 +1043,9 @@ class ImagePanelBody extends Component {
    */
   openWindowHandler(e) {
     e.preventDefault();
-    window.open(this.props.BaseURL + '/brainbrowser/?minc_id=[' +
-      this.props.FileID + ']', 'BrainBrowser Volume Viewer',
-      'location = 0,width = auto, height = auto, scrollbars=yes');
+    window.open(this.props.BaseURL + '/brainbrowser/?minc_id=' +
+      this.props.FileID, 'BrainBrowser Volume Viewer',
+    'location = 0,width = auto, height = auto, scrollbars=yes');
   }
 
   /**
@@ -900,45 +1060,47 @@ class ImagePanelBody extends Component {
           <div className="col-xs-9 imaging_browser_pic">
             <a href="#noID" onClick={this.openWindowHandler}>
               <img className="img-checkpic img-responsive"
-                   src={this.props.APIFile + '/format/thumbnail'}/>
+                src={this.props.APIFile + '/format/thumbnail'} />
             </a>
           </div>
           <div className="col-xs-3 mri-right-panel">
-            <ImagePanelQCPanel
+            <TranslatedImagePanelQCPanel
               FileID={this.props.FileID}
               FileNew={this.props.FileNew}
               HasQCPerm={this.props.HasQCPerm}
               QCStatus={this.props.QCStatus}
               Caveat={this.props.Caveat}
-              CaveatViolationsResolvedID={this.props.CaveatViolationsResolvedID}
               Selected={this.props.Selected}
               SNR={this.props.SNR}
               SeriesUID={this.props.SeriesUID}
+              EditableCaveat={this.props.EditableCaveat}
+              FullName={this.props.Fullname}
             />
           </div>
         </div>
-        <ImageDownloadButtons
+        <TranslatedImageDownloadButtons
           BaseURL={this.props.BaseURL}
           FileID={this.props.FileID}
           APIFile={this.props.APIFile}
           XMLProtocol={this.props.XMLProtocol}
           XMLReport={this.props.XMLReport}
           NrrdFile={this.props.NrrdFile}
+          NiiFile={this.props.NiiFile}
           BvalFile={this.props.BvalFile}
           BvecFile={this.props.BvecFile}
           JsonFile={this.props.JsonFile}
           OtherTimepoints={this.props.OtherTimepoints}
         />
-        {this.props.HeadersExpanded ? <ImagePanelHeadersTable
-          HeaderInfo={this.props.HeaderInfo}/> : ''}
+        {this.props.HeadersExpanded ? <TranslatedImagePanelHeadersTable
+          HeaderInfo={this.props.HeaderInfo} /> : ''}
       </div>
     );
   }
 }
 ImagePanelBody.propTypes = {
   FileID: PropTypes.string,
-  FileNew: PropTypes.string,
-  HasQCPerm: PropTypes.string,
+  FileNew: PropTypes.bool,
+  HasQCPerm: PropTypes.bool,
   QCStatus: PropTypes.string,
   Caveat: PropTypes.string,
   Selected: PropTypes.string,
@@ -950,14 +1112,19 @@ ImagePanelBody.propTypes = {
   XMLProtocol: PropTypes.string,
   XMLReport: PropTypes.string,
   NrrdFile: PropTypes.string,
+  NiiFile: PropTypes.string,
   BvalFile: PropTypes.string,
   BvecFile: PropTypes.string,
   JsonFile: PropTypes.string,
   OtherTimepoints: PropTypes.string,
-  HeadersExpanded: PropTypes.string,
-  CaveatViolationsResolvedID: PropTypes.string,
+  HeadersExpanded: PropTypes.bool,
+  HeaderInfo: PropTypes.object,
+  EditableCaveat: PropTypes.bool,
+  t: PropTypes.func,
 };
 
+const TranslatedImagePanelBody = withTranslation(
+  ['imaging_browser'])(ImagePanelBody);
 
 /**
  * Image panel component
@@ -1008,7 +1175,7 @@ class ImagePanel extends Component {
     return (
       <div className="col-xs-12 col-md-6">
         <div className="panel panel-default">
-          <ImagePanelHeader
+          <TranslatedImagePanelHeader
             FileID={this.props.FileID}
             Filename={this.props.Filename}
             QCStatus={this.props.QCStatus}
@@ -1018,7 +1185,7 @@ class ImagePanel extends Component {
             HeadersExpanded={!this.state.HeadersCollapsed}
           />
           {this.state.BodyCollapsed ? '' :
-            <ImagePanelBody
+            <TranslatedImagePanelBody
               BaseURL={this.props.BaseURL}
 
               FileID={this.props.FileID}
@@ -1032,7 +1199,7 @@ class ImagePanel extends Component {
               HasQCPerm={this.props.HasQCPerm}
               QCStatus={this.props.QCStatus}
               Caveat={this.props.Caveat}
-              CaveatViolationsResolvedID={this.props.CaveatViolationsResolvedID}
+              EditableCaveat={this.props.EditableCaveat}
               Selected={this.props.Selected}
               SNR={this.props.SNR}
 
@@ -1040,6 +1207,7 @@ class ImagePanel extends Component {
               XMLProtocol={this.props.XMLProtocol}
               XMLReport={this.props.XMLReport}
               NrrdFile={this.props.NrrdFile}
+              NiiFile={this.props.NiiFile}
               BvalFile={this.props.BvalFile}
               BvecFile={this.props.BvecFile}
               JsonFile={this.props.JsonFile}
@@ -1053,8 +1221,9 @@ class ImagePanel extends Component {
 }
 ImagePanel.propTypes = {
   FileID: PropTypes.string,
-  FileNew: PropTypes.string,
-  HasQCPerm: PropTypes.string,
+  Filename: PropTypes.string,
+  FileNew: PropTypes.bool,
+  HasQCPerm: PropTypes.bool,
   QCStatus: PropTypes.string,
   Caveat: PropTypes.string,
   Selected: PropTypes.string,
@@ -1065,48 +1234,50 @@ ImagePanel.propTypes = {
   XMLProtocol: PropTypes.string,
   XMLReport: PropTypes.string,
   NrrdFile: PropTypes.string,
+  NiiFile: PropTypes.string,
   BvalFile: PropTypes.string,
   BvecFile: PropTypes.string,
   JsonFile: PropTypes.string,
   OtherTimepoints: PropTypes.string,
-  HeaderInfo: PropTypes.string,
+  HeaderInfo: PropTypes.object,
   HeadersExpanded: PropTypes.string,
   APIFile: PropTypes.string,
-  CaveatViolationsResolvedID: PropTypes.string,
+  EditableCaveat: PropTypes.bool,
+  t: PropTypes.func,
 };
 
 let RImagePanel = React.createFactory(ImagePanel);
 
-window.ImagePanelHeader = ImagePanelHeader;
-window.ImagePanelHeadersTable = ImagePanelHeadersTable;
-window.ImageQCDropdown = ImageQCDropdown;
-window.ImageQCStatic = ImageQCStatic;
-window.ImagePanelQCStatusSelector = ImagePanelQCStatusSelector;
-window.ImagePanelQCSelectedSelector = ImagePanelQCSelectedSelector;
-window.ImagePanelQCCaveatSelector = ImagePanelQCCaveatSelector;
-window.ImagePanelQCSNRValue = ImagePanelQCSNRValue;
-window.ImagePanelQCPanel = ImagePanelQCPanel;
-window.DownloadButton = DownloadButton;
-window.ImageQCCommentsButton = ImageQCCommentsButton;
-window.LongitudinalViewButton = LongitudinalViewButton;
-window.ImageDownloadButtons = ImageDownloadButtons;
-window.ImagePanelBody = ImagePanelBody;
+window.ImagePanelHeader = TranslatedImagePanelHeader;
+window.ImagePanelHeadersTable = TranslatedImagePanelHeadersTable;
+window.ImageQCDropdown = TranslatedImageQCDropdown;
+window.ImageQCStatic = TranslatedImageQCStatic;
+window.ImagePanelQCStatusSelector = TranslatedImagePanelQCStatusSelector;
+window.ImagePanelQCSelectedSelector = TranslatedImagePanelQCSelectedSelector;
+window.ImagePanelQCCaveatSelector = TranslatedImagePanelQCCaveatSelector;
+window.ImagePanelQCSNRValue = TranslatedImagePanelQCSNRValue;
+window.ImagePanelQCPanel = TranslatedImagePanelQCPanel;
+window.DownloadButton = TranslatedDownloadButton;
+window.ImageQCCommentsButton = TranslatedImageQCCommentsButton;
+window.LongitudinalViewButton = TranslatedLongitudinalViewButton;
+window.ImageDownloadButtons = TranslatedImageDownloadButtons;
+window.ImagePanelBody = TranslatedImagePanelBody;
 window.RImagePanel = RImagePanel;
 
 export default {
-  ImagePanelHeader,
-  ImagePanelHeadersTable,
-  ImageQCDropdown,
-  ImageQCStatic,
-  ImagePanelQCStatusSelector,
-  ImagePanelQCSelectedSelector,
-  ImagePanelQCCaveatSelector,
-  ImagePanelQCSNRValue,
-  ImagePanelQCPanel,
-  DownloadButton,
-  ImageQCCommentsButton,
-  LongitudinalViewButton,
-  ImageDownloadButtons,
-  ImagePanelBody,
+  ImagePanelHeader: TranslatedImagePanelHeader,
+  ImagePanelHeadersTable: TranslatedImagePanelHeadersTable,
+  ImageQCDropdown: TranslatedImageQCDropdown,
+  ImageQCStatic: TranslatedImageQCStatic,
+  ImagePanelQCStatusSelector: TranslatedImagePanelQCStatusSelector,
+  ImagePanelQCSelectedSelector: TranslatedImagePanelQCSelectedSelector,
+  ImagePanelQCCaveatSelector: TranslatedImagePanelQCCaveatSelector,
+  ImagePanelQCSNRValue: TranslatedImagePanelQCSNRValue,
+  ImagePanelQCPanel: TranslatedImagePanelQCPanel,
+  DownloadButton: TranslatedDownloadButton,
+  ImageQCCommentsButton: TranslatedImageQCCommentsButton,
+  LongitudinalViewButton: TranslatedLongitudinalViewButton,
+  ImageDownloadButtons: TranslatedImageDownloadButtons,
+  ImagePanelBody: TranslatedImagePanelBody,
   RImagePanel,
 };

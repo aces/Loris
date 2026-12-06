@@ -1,4 +1,5 @@
-<?php
+<?php declare(strict_types=1);
+
 /**
  * The validateIDs endpoint is used to verify whether or not
  * a candidate PSCID and CandID match
@@ -6,7 +7,7 @@
  * It takes two parameters (PSCID and CandID) and returns either
  * "1" or "0".
  *
- * PHP Version 7
+ * PHP Version 8
  *
  * @category Main
  * @package  Candidate_List
@@ -39,7 +40,8 @@ class ValidateIDs extends \NDB_Page
      *
      * @return bool true only if the user has access to this page.
      */
-    function _hasAccess(\User $user) : bool
+    #[\Override]
+    public function isAccessibleBy(\User $user) : bool
     {
         return (
             $user->hasPermission('access_all_profiles')
@@ -84,14 +86,18 @@ class ValidateIDs extends \NDB_Page
                 );
         }
 
-        // Return "0" or "1" based on whether it exists or not.
-        // We always return a 200 error code and not a 404, because
-        // even if the CandID doesn't exist or match, the validateids
-        // endpoint still exists and has a valid response.
-        $exists = \Candidate::candidateExists(
-            new CandID($gets['CandID']),
-            $gets['PSCID']
-        ) ? "1" : "0";
+        try {
+            // Return "0" or "1" based on whether it exists or not.
+            // We always return a 200 error code and not a 404, because
+            // even if the CandID doesn't exist or match, the validateids
+            // endpoint still exists and has a valid response.
+            $exists = \Candidate::candidateExists(
+                new CandID($gets['CandID']),
+                $gets['PSCID']
+            ) ? "1" : "0";
+        } catch (\Exception $e) {
+            $exists = "0";
+        }
 
         return (new \LORIS\Http\Response())
             ->withStatus(200)

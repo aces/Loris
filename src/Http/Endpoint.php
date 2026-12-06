@@ -1,36 +1,37 @@
 <?php declare(strict_types=1);
-/**
- * An endpoint is a HTTP request handler which abstracts away common element
- * of different LORIS API endpoints.
- *
- * PHP Version 7
- *
- * @category Main
- * @package  Loris
- * @author   Xavier Lecours <xavier.lecours@mcin.ca>
- * @license  http://www.gnu.org/licenses/gpl-3.0.txt GPLv3
- * @link     https://github.com/aces/Loris
- */
+
 namespace LORIS\Http;
 
 use \Psr\Http\Message\ServerRequestInterface;
 use \Psr\Http\Server\RequestHandlerInterface;
 use \Psr\Http\Message\ResponseInterface;
 
+use \Psr\Log\LoggerAwareTrait;
+
 /**
- * An abstract class for common concerns of different API endpoints.
+ * An endpoint is a HTTP request handler which abstracts away common element
+ * of different LORIS API endpoints.
  *
- * @category Main
- * @package  Loris
- * @author   Xavier Lecours <xavier.lecours@mcin.ca>
- * @license  http://www.gnu.org/licenses/gpl-3.0.txt GPLv3
- * @link     https://github.com/aces/Loris
+ * @license http://www.gnu.org/licenses/gpl-3.0.txt GPLv3
  */
-abstract class Endpoint implements RequestHandlerInterface
+abstract class Endpoint implements
+    RequestHandlerInterface,
+    \LORIS\StudyEntities\AccessibleResource
 {
+    use LoggerAwareTrait;
+
     /**
-     * An Endpoint overrides the default LORIS middleware to remove the
-     * PageDecorationMiddleware.
+     * Construct an endpoint
+     *
+     * @param \LORIS\LorisInstance $loris
+     */
+    public function __construct(
+        protected \LORIS\LorisInstance $loris,
+    ) {
+    }
+
+    /**
+     * An Endpoint acts as middleware which will calculate ETag if applicable.
      *
      * @param ServerRequestInterface  $request The incoming PSR7 request
      * @param RequestHandlerInterface $handler The PSR15 request handler
@@ -41,6 +42,17 @@ abstract class Endpoint implements RequestHandlerInterface
         ServerRequestInterface $request,
         RequestHandlerInterface $handler
     ): ResponseInterface {
+        $loris    = $request->getAttribute('loris');
+        $loglevel = $loris->getConfiguration()
+            ->getLogSettings()
+            ->getRequestLogLevel();
+
+        if ($loglevel !== "none") {
+            $this->logger = new \LORIS\Log\ErrorLogLogger($loglevel);
+        } else {
+            $this->logger = new \Psr\Log\NullLogger();
+        }
+
         $interfaces = class_implements($handler);
         if (in_array('LORIS\Middleware\ETagCalculator', $interfaces)) {
             return (new \LORIS\Middleware\ETag())->process($request, $handler);
@@ -50,7 +62,7 @@ abstract class Endpoint implements RequestHandlerInterface
     }
 
     /**
-     * Make sur the user is allowed to access the endpoint.
+     * Make sure the user is allowed to access the endpoint.
      *
      * @param \User $user The requesting user
      *
@@ -59,5 +71,50 @@ abstract class Endpoint implements RequestHandlerInterface
     public function hasAccess(\User $user): bool
     {
         return !($user instanceof \LORIS\AnonymousUser);
+    }
+
+    /**
+     * This function can be overridden in a module's page to load the necessary
+     * resources to check the permissions of a user.
+     *
+     * @param \User                   $user    The user to load the resources for
+     * @param ServerRequestInterface $request The PSR15 Request being handled
+     *
+     * @return void
+     */
+    public function loadResources(
+        \User $user,
+        ServerRequestInterface $request
+    ) : void {
+    }
+
+    /**
+     * Returns true if user has access to this page.
+     *
+     * You do not need to overload hasAccess() if there are no access restrictions.
+     *
+     * @param \User $user @unused-param
+     *
+     * @return bool
+     */
+    final public function _hasAccess(\User $user) : bool //phpcs:ignore 
+    {
+        throw new \LorisException(
+            "_hasAccess have no effect. "
+            . "Endpoints should implement AccessibleResource interface instead."
+        );
+    }
+
+    /**
+     * Implements the AccessibleResourceInterface.
+     *
+     * @param \User $user The user accessing the Page @unused-param
+     *
+     * @return bool
+     */
+    #[\Override]
+    public function isAccessibleBy(\User $user) : bool
+    {
+        return true;
     }
 }

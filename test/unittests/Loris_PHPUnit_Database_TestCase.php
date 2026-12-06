@@ -1,10 +1,11 @@
-<?php
+<?php declare(strict_types=1);
+
 /**
  * This contains an abstract class for Loris unit tests which
  * will not mock the Database class and therefore will use
  * DBUnit to set up the test database's initial state using fixtures.
  *
- * PHP Version 5
+ * PHP Version 8
  *
  * @category Tests
  * @package  Test
@@ -82,22 +83,6 @@ abstract class Loris_PHPUnit_Database_TestCase extends TestCase
      */
     protected function createLorisDBConnection()
     {
-        $dbname = $this->factory->settings()->dbName();
-        putenv(
-            "LORIS_{$dbname}_USERNAME="
-            . $this->factory->settings()->dbUserName()
-        );
-        putenv(
-            "LORIS_{$dbname}_PASSWORD="
-            . $this->factory->settings()->dbPassword()
-        );
-        putenv(
-            "LORIS_{$dbname}_HOST="
-            . $this->factory->settings()->dbHost()
-        );
-        $this->database = Database::singleton(
-            $this->factory->settings()->dbName(),
-        );
+        $this->database = $this->factory->database();
     }
-
 }

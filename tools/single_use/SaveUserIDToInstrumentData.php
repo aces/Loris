@@ -1,4 +1,5 @@
-<?php
+<?php declare(strict_types=1);
+
 /**
  * RUN-TIME WARNING FOR PROJECTS: It can take up to a whole day to run this script.
  * It took 14 hours to run the script on the CCNA DB during testing.
@@ -13,7 +14,7 @@
  * Example use:
  * $ php SaveUserIDToInstrumentData.php [confirm]
 
- * PHP Version 7
+ * PHP Version 8
  *
  * @category Tools
  * @package  Loris
@@ -62,15 +63,8 @@ foreach ($history as $entry) {
     $idxHist[$entry['Test_name']][] = $entry;
 }
 
-foreach (\Utility::getAllInstruments() as $testname => $fullName) {
-    // Instantiate instrument object to get information
-    try {
-        $instrument = \NDB_BVL_Instrument::factory($testname, '', '');
-    } catch (Exception $e) {
-        echo "$testname does not seem to be a valid instrument.\n";
-        continue;
-    }
-
+$instruments = \NDB_BVL_Instrument::getInstrumentsList($lorisInstance);
+foreach ($instruments as $testname => $instrument) {
     // Check if instrument saves data in JSON format i.e. no-SQL table
     $JSONData = $instrument->usesJSONData();
     $table    = null;
@@ -115,6 +109,7 @@ foreach (\Utility::getAllInstruments() as $testname => $fullName) {
 
             try {
                 $sessionInst = \NDB_BVL_Instrument::factory(
+                    $lorisInstance,
                     $testname,
                     $commentID,
                     ''

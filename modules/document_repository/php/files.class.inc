@@ -1,4 +1,5 @@
 <?php declare(strict_types=1);
+
 namespace LORIS\document_repository;
 use \Psr\Http\Message\ServerRequestInterface;
 use \Psr\Http\Message\ResponseInterface;
@@ -31,13 +32,14 @@ class Files extends \NDB_Page
      *
      * @return bool true only if the user has access to this page.
      */
-    function _hasAccess(\User $user) : bool
+    #[\Override]
+    public function isAccessibleBy(\User $user) : bool
     {
         return $user->hasAnyPermission(
             [
                 'document_repository_view',
                 'document_repository_delete',
-                'document_repository_edit'
+                'document_repository_upload_edit'
             ]
         );
     }
@@ -59,32 +61,92 @@ class Files extends \NDB_Page
         $downloadpath = \Utility::appendForwardSlash(
             $config->getSetting("documentRepositoryPath")
         );
+
+        // There should have been a /Files/...  URI path to get here.
+        $unhandledRequest = $request->getAttribute("unhandledURI");
+        $unhandledPath    = $unhandledRequest->getPath();
+
+        if (str_starts_with($unhandledPath, "/Files/") !== true
+            && ($unhandledPath !== '' && $request->getMethod() != "POST")
+        ) {
+            $this->logger->warning(
+                "Suspicious URI access for {filename}",
+                ['filename' => $unhandledPath]
+            );
+            return new \LORIS\Http\Response\JSON\BadRequest();
+        }
+
+        // The unhandled part should now just be /filename
+        $request = $request->withAttribute(
+            "unhandledURI",
+            $unhandledRequest->withPath(substr($unhandledPath, 6))
+        );
+
+        // Remove temporary variables so they're not accidentally used and
+        // $request is the only source of truth.
+        unset($unhandledRequest, $unhandledPath);
+
+        // Phan isn't smart enough to realize that $fileid and $meta
+        // are always defined (other than for POST) because it's set inside
+        // the if  $request->getMethod != 'POST' block.. so just initialize
+        // it to something here.
+        //
+        // Also define filename outside the if statement for the
+        // same reason.
+        $fileid   = -1;
+        $metadata = false;
+        $filename = $request->getAttribute("unhandledURI")->getPath();
+        if ($request->getMethod() != "POST") {
+            $factory = \NDB_Factory::singleton();
+            $user    = $factory->user();
+            $db      = $factory->database();
+
+            if (str_ends_with($filename, '/meta')) {
+                $metadata = true;
+                $filename = substr($filename, 0, -5);
+            }
+            // Get rid of slash at the start of the URI, and then url decode
+            // to get the filename
+            $filename = urldecode(substr($filename, 1));
+
+            $data = $db->pselectRow(
+                "SELECT record_id, For_site
+                 FROM document_repository
+                 WHERE Data_dir = :file_dir",
+                ['file_dir' => $filename]
+            );
+            if (count($data) == 0) {
+                return (new \LORIS\Http\Response\JSON\NotFound());
+            }
+
+            if (!empty($forSite)
+                && ! $user->hasCenter(\CenterID::singleton((int)$forSite))
+            ) {
+                return (new \LORIS\Http\Response\JSON\Forbidden());
+            }
+            $fileid = $data['record_id'];
+        }
+
         switch ($request->getMethod()) {
         case "POST":
             return $this->uploadDocFile($request);
         case "PUT":
             return $this->editDocFile($request);
         case "DELETE":
-            $id = basename($request->getUri()->getPath());
-            $this->deleteFile($id);
+            $this->deleteFile($fileid);
             return (new \LORIS\Http\Response\JSON\OK(
                 ['message' => 'File deleted.']
             ));
         case "GET":
-            $filename = urldecode(basename($request->getUri()->getPath()));
-            $route    = explode('/', $request->getUri()->getPath());
-            if ($route[2] == 'meta') {
-                return (new \LORIS\Http\Response())
-                    ->withHeader("Content-Type", "text/plain")
-                    ->withBody(
-                        new \LORIS\Http\StringStream(
-                            json_encode($this->getUploadDocFields($filename))
-                        )
-                    );
+            if ($metadata) {
+                return new \LORIS\Http\Response\JSON\OK(
+                    $this->getUploadDocFields($fileid)
+                );
             }
+
             $downloader = new \LORIS\FilesDownloadHandler(
                 new \SPLFileInfo(
-                    $downloadpath . $request->getAttribute('user')->getUsername()
+                    $downloadpath
                 )
             );
             return $downloader->handle(
@@ -96,6 +158,7 @@ class Files extends \NDB_Page
             ));
         }
     }
+
     /**
      * Handles the document editing process
      *
@@ -108,18 +171,21 @@ class Files extends \NDB_Page
         $factory = \NDB_Factory::singleton();
         $user    = $factory->user();
         $db      = $factory->database();
-        if (! $user->hasPermission('document_repository_edit')) {
+        if (!$user->hasPermission('document_repository_upload_edit')) {
             return new \LORIS\Http\Response\JSON\Forbidden(
                 self::FORBIDDEN
             );
         }
         $req          = json_decode((string)$req->getBody(), true);
         $updateValues = [
-            'instrument' => $req['instrument'] ?? null,
-            'comments'   => $req['comments'] ?? null,
-            'version'    => $req['version'] ?? null,
-            'visitLabel' => $req['visitLabel'] ?? null,
-            'pscid'      => $req['pscid'] ?? null,
+            'File_category' => $req['category'] ?? null,
+            'hide_file'     => isset($req['hiddenFile']) ?
+                $req['hiddenFile'] : null,
+            'instrument'    => $req['instrument'] ?? null,
+            'comments'      => $req['comments'] ?? null,
+            'version'       => $req['version'] ?? null,
+            'visitLabel'    => $req['visitLabel'] ?? null,
+            'pscid'         => $req['pscid'] ?? null,
         ];
         $fileName     = $req['fileName'] ?? null;
         $Notifier     = new \NDB_Notifier(
@@ -148,22 +214,23 @@ class Files extends \NDB_Page
             );
         }
     }
+
     /**
      * Handles the document deleting process
      *
-     * @param string $rid the file id
+     * @param int $rid the file id
      *
      * @throws \DatabaseException
      *
      * @return void
      */
-    function deleteFile($rid): void
+    function deleteFile(int $rid): void
     {
         $factory = \NDB_Factory::singleton();
         $DB      = $factory->database();
         $user    = $factory->user();
         $config  = $factory->config();
-        if (! $user->hasPermission('document_repository_delete')) {
+        if (!$user->hasPermission('document_repository_delete')) {
             return;
         }
         $path = \Utility::appendForwardSlash(
@@ -191,20 +258,21 @@ class Files extends \NDB_Page
             'document'       => $fileName,
         ];
         $Notifier->notify($msg_data);
-        $path = $path.$dataDir;
+        $path = \Utility::pathJoin($path, $dataDir);
 
         if (file_exists($path)) {
             unlink($path);
         }
     }
+
     /**
      * Returns a list of categories fields from database
      *
-     * @param String $id id of the Doc file
+     * @param int $id id of the Doc file
      *
      * @return array
      */
-    function getUploadDocFields(string $id): array
+    function getUploadDocFields(int $id): array
     {
         $db    = $this->loris->getDatabaseConnection();
         $query = $db->pselect(
@@ -229,11 +297,12 @@ class Files extends \NDB_Page
         $query   ="SELECT " .
                 "record_id as id, " .
                 "PSCID as pscid, " .
+                "For_site as forSite, " .
                 "File_category as category," .
                 "visitLabel, " .
                 "Instrument as instrument, " .
-                "For_site as forSite, " .
                 "comments, " .
+                "hide_file as hiddenFile," .
                 "File_Name as fileName, " .
                 "version " .
                 "FROM document_repository " .
@@ -241,15 +310,24 @@ class Files extends \NDB_Page
         $where   = ['record_id' => $id];
         $docData = $db->pselectRow($query, $where);
 
+        // Ensure $docData is an array before array access.
+        // pselectRow returns nullable array.
+        $docData = $docData ?? [];
+
+        // Cast hiddenFile to string to avoid falsy-0 issue in JS SelectElement
+        $docData['hiddenFile'] = (string)$docData['hiddenFile'];
+
         $result = [
             'categories'  => $categoriesList,
             'sites'       => $siteList,
             'instruments' => $instrumentsList,
             'docData'     => $docData,
+            'hiddenFile'  => ['0' => "No", '1' => "Yes"],
         ];
 
         return $result;
     }
+
     /**
      * Handler of parsing category
      *
@@ -300,10 +378,9 @@ class Files extends \NDB_Page
         $user     = $request->getAttribute('user');
         $name     = $user->getUsername();
 
-        if (! $user->hasPermission('document_repository_edit')) {
-            return new \LORIS\Http\Response\JSON\Forbidden(
-                self::FORBIDDEN
-            );
+        if (! $user->hasPermission('document_repository_upload_edit')) {
+            header("HTTP/1.1 403 Forbidden");
+            exit(0);
         }
 
         // Do some validation and fail early on bad inputs.
@@ -311,111 +388,135 @@ class Files extends \NDB_Page
         if (!is_array($body)) {
             throw new \LorisException("Expected parsed body to be an array");
         }
+        $uploadedFiles = $request->getUploadedFiles()['files'] ?? null;
 
-        $uploadedFile = $request->getUploadedFiles()['file'] ?? null;
-        if (is_null($uploadedFile)) {
-            return new \LORIS\Http\Response\JSON\BadRequest(
-                'No file uploaded'
-            );
+        if (is_null($uploadedFiles)) {
+            header("HTTP/1.1 413 Too_large");
+            exit(0);
         }
-        $filename = urldecode($uploadedFile->getClientFilename());
-
         $category = $body['category']; // required
-        if (!\Utility::valueIsPositiveInteger($category)) {
+        if (!\Utility::valueIsPositiveInteger(strval($category))) {
             // $category is a string representation of an ID, and so should be
             // at least equal to zero.
             return new \LORIS\Http\Response\JSON\BadRequest(self::BAD_CATEGORY);
         }
 
-        if ($this->existFilename($filename)) {
-            // If a record of this a file with the same name already exists
-            // in the database, don't proceed with upload.
-            return new \LORIS\Http\Response\JSON\Conflict(
-                self::FILE_EXISTS_IN_DB
+        $uploadedFiles = is_array($uploadedFiles)
+            ? $uploadedFiles : [$uploadedFiles];
+
+        $responseMessages = [];
+        $errorCounter     = 0;
+        $addedFiles       = [];
+
+        foreach ($uploadedFiles as $uploadedFile) {
+            $filename = urldecode($uploadedFile->getClientFilename());
+
+            if ($this->existFilename($filename)) {
+                // If a record of this a file with the same name already exists
+                // in the database, don't proceed with upload.
+                $responseMessages[] = "$filename: " . self::FILE_EXISTS_IN_DB;
+                $errorCounter      += 1;
+                continue;
+            }
+
+            // Initialize FilesUploadHandler
+            $path = \Utility::pathJoin(
+                $config->getSetting("documentRepositoryPath"),
+                $name
             );
-        }
+            if (!is_dir($path)) {
+                mkdir($path, 0770);
+            }
 
-        // Initialize FilesUploadHandler
-        $path = \Utility::pathJoin(
-            $config->getSetting("documentRepositoryPath"),
-            $name
-        );
-        if (!is_dir($path)) {
-            mkdir($path, 0770);
-        }
+            $targetdir = new \SplFileInfo($path);
 
-        $targetdir = new \SplFileInfo($path);
+            try {
+                $uploader = (new \LORIS\FilesUploadHandler($targetdir));
+            } catch (\ConfigurationException $e) {
+                $responseMessages[] = "$filename: {$e->getMessage()}";
+                $errorCounter      += 1;
+                continue;
+            }
 
-        try {
-            $uploader = (new \LORIS\FilesUploadHandler($targetdir))
-                ->withPermittedMIMETypes(
-                    'application/pdf',
-                    'image/jpeg',
-                    'image/png',
-                    'image/gif',
-                    'image/svg+xml',
-                    'text/plain'
+            $response = $uploader->handle(
+                $request->withUploadedFiles([$uploadedFile])
+            );
+
+            if (!in_array($response->getStatusCode(), [200, 201], true)) {
+                $errorResponse      = json_decode(
+                    $response->getBody()->getContents()
                 );
-        } catch (\ConfigurationException $e) {
-            return new \LORIS\Http\Response\JSON\InternalServerError(
-                $e->getMessage()
+                $responseMessages[] = "$filename: $errorResponse->error";
+                $errorCounter      += 1;
+                continue;
+            }
+
+            // Prepare fields for database entry once upload has completed.
+            $site = $body['forSite']       !== '' ? $body['forSite'] : null;
+            $site = $DB->pselectOne(
+                "SELECT CenterID FROM psc WHERE Name=:name",
+                ['name' => $site]
             );
+
+            // Set empty values equal to NULL for insertion into the database.
+            $instrument = !empty($body['instrument']) ? $body['instrument'] : null;
+            $pscid      = !empty($body['pscid'])      ? $body['pscid']      : null;
+            $visit      = !empty($body['visitLabel']) ? $body['visitLabel'] : null;
+            $comments   = !empty($body['comments'])   ? $body['comments']   : null;
+            $version    = !empty($body['version'])    ? $body['version']    : null;
+            $hidden     = isset($body['hiddenFile']) ? $body['hiddenFile'] : null;
+
+            $fileSize = $uploadedFile->getSize();
+            $fileType = pathinfo($filename, PATHINFO_EXTENSION);
+
+            // Insert record of this file into the `document_repository` table.
+            $DB->unsafeInsertOnDuplicateUpdate(
+                'document_repository',
+                [
+                    'File_category' => $category,
+                    'For_site'      => $site,
+                    'comments'      => $comments,
+                    'version'       => $version,
+                    'hide_file'     => $hidden,
+                    'File_name'     => $filename,
+                    'File_size'     => $fileSize,
+                    'Data_dir'      => "$name/$filename",
+                    'uploaded_by'   => $name,
+                    'Instrument'    => $instrument,
+                    'PSCID'         => $pscid,
+                    'visitLabel'    => $visit,
+                    'File_type'     => $fileType,
+                ]
+            );
+
+            $addedFiles[]       = $filename;
+            $responseMessages[] = "$filename: Success";
         }
 
-        $response = $uploader->handle($request);
-        if (!in_array($response->getStatusCode(), [200, 201], true)) {
-            // Something went wrong. Return early to skip further processing.
-            return $response;
+        if (count($addedFiles) > 0) {
+            $uploadNotifier = new \NDB_Notifier(
+                "document_repository",
+                "upload"
+            );
+            $msg_data       = [
+                'newDocument' => 'Document Repository',
+                'documents'   => $addedFiles,
+            ];
+            $uploadNotifier->notify($msg_data);
         }
 
-        // Prepare fields for database entry once upload has completed.
-        $site = $body['forSite']       !== '' ? $body['forSite'] : null;
-        $site = $DB->pselectOne(
-            "SELECT CenterID FROM psc WHERE Name=:name",
-            ['name' => $site]
-        );
+        $uploadResponse  = '<div class="upload-response">';
+        $uploadResponse .= join("<br/><br/>", $responseMessages);
+        $uploadResponse .= '</div>';
 
-        // Set empty values equal to NULL for insertion into the database.
-        $instrument = !empty($body['instrument']) ? $body['instrument'] : null;
-        $pscid      = !empty($body['pscid'])      ? $body['pscid']      : null;
-        $visit      = !empty($body['visitLabel']) ? $body['visitLabel'] : null;
-        $comments   = !empty($body['comments'])   ? $body['comments']   : null;
-        $version    = !empty($body['version'])    ? $body['version']    : null;
-
-        $fileSize = $uploadedFile->getSize();
-        $fileType = pathinfo($filename, PATHINFO_EXTENSION);
-
-        // Insert record of this file into the `document_repository` table.
-        $DB->unsafeInsertOnDuplicateUpdate(
-            'document_repository',
+        return (new \LORIS\Http\Response\JSON\OK(
             [
-                'File_category' => $category,
-                'For_site'      => $site,
-                'comments'      => $comments,
-                'version'       => $version,
-                'File_name'     => $filename,
-                'File_size'     => $fileSize,
-                'Data_dir'      => "$name/$filename",
-                'uploaded_by'   => $name,
-                'Instrument'    => $instrument,
-                'PSCID'         => $pscid,
-                'visitLabel'    => $visit,
-                'File_type'     => $fileType,
+                'message'     => $uploadResponse,
+                'error_count' => $errorCounter
             ]
-        );
-
-        $uploadNotifier = new \NDB_Notifier(
-            "document_repository",
-            "upload"
-        );
-        $msg_data       = [
-            'newDocument' => 'Document Repository',
-            'document'    => $filename,
-        ];
-        $uploadNotifier->notify($msg_data);
-
-        return $response;
+        ));
     }
+
     /**
      * Check the find name in the database, if exists return false
      *

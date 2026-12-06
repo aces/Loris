@@ -1,4 +1,5 @@
-<?php
+<?php declare(strict_types=1);
+
 /**
  * This file is used by the Configuration module to update
  * or insert values into the Config table.
@@ -31,7 +32,35 @@ $client->makeCommandLine();
 $client->initialize();
 $factory = \NDB_Factory::singleton();
 $DB      = $factory->database();
+
+$mappingValues = [];
 foreach ($_POST as $key => $value) {
+    $key = (string) $key;
+    if (strpos($key, 'mapping-') === 0) {
+        $mappingValues[substr($key, strlen('mapping-'))] = $value;
+    }
+}
+
+foreach ($_POST as $key => $value) {
+    $key = (string) $key;
+    if (strpos($key, 'mapping-') === 0
+        || !array_key_exists($key, $mappingValues)
+    ) {
+        continue;
+    }
+    $valueIsEmpty        = trim((string) $value) === '';
+    $mappingValueIsEmpty = trim((string) $mappingValues[$key]) === '';
+    if ($valueIsEmpty !== $mappingValueIsEmpty) {
+        displayError(400, 'Mapping rows need both a value and mapped value.');
+        return;
+    }
+}
+
+foreach ($_POST as $key => $value) {
+    $key = (string) $key;
+    if (strpos($key, 'mapping-') === 0) {
+        continue;
+    }
     if (is_numeric($key)) {
         // When a $key is numeric, it means we are updating the entry in the
         // Config table with ID == $key.
@@ -52,7 +81,12 @@ foreach ($_POST as $key => $value) {
                 // input.
                 if (!validPath($value)) {
                     $err = 'Directory `'
-                        . htmlspecialchars($value, ENT_QUOTES)
+                        . htmlspecialchars(
+                            $value,
+                            ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5,
+                            'UTF-8',
+                            false
+                        )
                         . '` is invalid';
                     // Set response code and display error message.
                     displayError(400, $err);
@@ -60,11 +94,14 @@ foreach ($_POST as $key => $value) {
                 }
             }
             // Update the config setting to the new value.
-            $DB->update(
+            $DB->unsafeUpdate(
                 'Config',
                 ['Value' => $value],
                 ['ID' => $key]
             );
+            if (array_key_exists($key, $mappingValues)) {
+                saveMappingValue($key, $mappingValues[$key]);
+            }
         }
     } else {
         // This branch is executed when the key is prefixed with the string
@@ -77,13 +114,15 @@ foreach ($_POST as $key => $value) {
         // This is different from the above is_numeric case; this makes use of
         // Config.ID, not Config.ConfigID (which is a FK to ConfigSettings.ID).
         // The Config table is the one that will be modified here.
-        $keySplit         = explode("-", $key); // e.g. 'add-17-1' or 'remove'
-        $action           = $keySplit[0];
-        $ConfigSettingsID = $keySplit[1];
-        $valueSplit       = explode("-", $value); // e.g. "remove-74"
-        $removeID         = $valueSplit[1];
+        $keySplit = explode("-", $key); // e.g. 'add-17-1' or 'remove'
+        $action   = $keySplit[0];
         //assert(count($keySplit) == 2);
         if ($action == 'add') {
+            $ConfigSettingsID = $keySplit[1] ?? null;
+            if ($ConfigSettingsID === null) {
+                displayError(400, 'Invalid action');
+                return;
+            }
             // This branch adds a new entry to the Config table.
             if ($value === "") {
                 continue;
@@ -92,15 +131,25 @@ foreach ($_POST as $key => $value) {
                 displayError(
                     400,
                     "Duplicate value submitted: "
-                    . htmlspecialchars($value, ENT_QUOTES)
+                    . htmlspecialchars(
+                        $value,
+                        ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5,
+                        'UTF-8',
+                        false
+                    )
                 );
-                exit;
+                exit(0);
             }
             // Get all the IDs in ConfigSettings with the web_path data type.
             $pathIDs = getPathIDs('ConfigSettings');
             if (in_array($ConfigSettingsID, $pathIDs)) {
                 if (!validPath($value)) {
-                    $err = 'Directory `' . htmlspecialchars($value, ENT_QUOTES)
+                    $err = 'Directory `' . htmlspecialchars(
+                        $value,
+                        ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5,
+                        'UTF-8',
+                        false
+                    )
                         . '` is invalid';
                     // Set response code and display error message.
                     displayError(400, $err);
@@ -108,14 +157,23 @@ foreach ($_POST as $key => $value) {
                 }
             }
             // Add the new setting
-            $DB->insert(
+            $DB->unsafeInsert(
                 'Config',
                 [
                     'ConfigID' => $ConfigSettingsID, // FK to ConfigSettings.
                     'Value'    => $value,
                 ]
             );
+            if (array_key_exists($key, $mappingValues)) {
+                saveMappingValue($DB->lastInsertID, $mappingValues[$key]);
+            }
         } elseif ($action == 'remove') {
+            $valueSplit = explode("-", $value); // e.g. "remove-74"
+            $removeID   = $valueSplit[1] ?? null;
+            if ($removeID === null) {
+                displayError(400, 'Invalid action');
+                return;
+            }
             // Delete an entry from the Config table.
             $DB->delete(
                 'Config',
@@ -127,6 +185,30 @@ foreach ($_POST as $key => $value) {
     }
     unset($pathIDs);
 }
+
+/**
+ * Save the mapped value for a row in the Config table.
+ *
+ * @param string $configID The Config.ID value
+ * @param string $value    The right-hand mapped value
+ *
+ * @return void
+ */
+function saveMappingValue($configID, $value): void
+{
+    $factory = \NDB_Factory::singleton();
+    $DB      = $factory->database();
+
+    $DB->delete('ConfigMappings', ['ConfigID' => $configID]);
+    $DB->unsafeInsert(
+        'ConfigMappings',
+        [
+            'ConfigID' => $configID,
+            'Value'    => $value,
+        ]
+    );
+}
+
 /**
  * Check Duplicate value
  *
@@ -148,6 +230,7 @@ function isDuplicate($key, $value): bool
     );
     return intval($result) > 0;
 }
+
 /**
  * Check dropdown list Duplicate value
  *
@@ -182,6 +265,7 @@ function noDuplicateInDropdown($id,$value)
        // it means Dropdown menu has already had the same configID and value pair.
        return ($id == $IDBefore || $IDBefore == null);
 }
+
 /**
  * Query DB for config settings that correspond to filepaths.
  * Depending on the context, either the Config or ConfigSettings table can be
@@ -194,7 +278,12 @@ function noDuplicateInDropdown($id,$value)
 function getPathIDs(string $table): array
 {
     if (! in_array($table, ['Config', 'ConfigSettings', true])) {
-        throw new \LorisException('Table must be "Config" or "ConfigSettings"');
+        throw new \LorisException(
+            dgettext(
+                'configuration',
+                'Table must be "Config" or "ConfigSettings"'
+            )
+        );
     }
     $query = '';
     switch ($table) {
@@ -204,7 +293,6 @@ function getPathIDs(string $table): array
          */
         $query = "SELECT c.ID FROM Config c "
             . "LEFT JOIN ConfigSettings cs ON (c.ConfigID = cs.ID) "
-            . "JOIN ConfigSettings csp ON (cs.Parent = csp.ID) "
             . "WHERE cs.DataType = 'web_path';";
         break;
     case 'ConfigSettings':
@@ -244,4 +332,3 @@ function validPath($value)
     }
     return true;
 }
-

@@ -1,8 +1,9 @@
 <?php declare(strict_types=1);
+
 /**
  * This implements the visit's electrophysiology endpoint class.
  *
- * PHP Version 7
+ * PHP Version 8
  *
  * @category API
  * @package  LORIS
@@ -42,11 +43,16 @@ class Recording extends Endpoint implements \LORIS\Middleware\ETagCalculator
     /**
      * Contructor
      *
-     * @param \Timepoint $visit    The requested visit
-     * @param string     $filename The requested recording.class filename
+     * @param \LORIS\LorisInstance $loris    The LORIS instance that the module
+     *                                       is serving.
+     * @param \Timepoint           $visit    The requested visit
+     * @param string               $filename The requested recording.class filename
      */
-    public function __construct(\Timepoint $visit, string $filename)
-    {
+    public function __construct(
+        protected \LORIS\LorisInstance $loris,
+        \Timepoint $visit,
+        string $filename
+    ) {
         $this->_visit    = $visit;
         $this->_filename = $filename;
     }
@@ -105,6 +111,7 @@ class Recording extends Endpoint implements \LORIS\Middleware\ETagCalculator
         $user = $request->getAttribute('user');
         try {
             $recording = $this->_visit->getRecordingByFilename(
+                $this->loris,
                 $user,
                 $this->_filename
             );
@@ -155,6 +162,7 @@ class Recording extends Endpoint implements \LORIS\Middleware\ETagCalculator
 
         try {
             $recording = $this->_visit->getRecordingByFilename(
+                $this->loris,
                 $user,
                 $this->_filename
             );
@@ -162,12 +170,10 @@ class Recording extends Endpoint implements \LORIS\Middleware\ETagCalculator
             return new \LORIS\Http\Response\JSON\NotFound($e->getMessage());
         }
 
-        $mimetype = substr($recording->getMetadata('header'), 0, 4) === 'hdf5' ?
-            'application/x.minc2' : 'application/octet-stream';
+        $info     = $recording->getFileInfo();
+        $filepath = $info->getRealPath();
 
-        $info = $recording->getFileInfo();
-
-        if (!$info->isFile()) {
+        if (!$info->isFile() && !$info->isDir()) {
             error_log('file in database but not in file system');
             return new \LORIS\Http\Response\JSON\NotFound();
         }
@@ -177,13 +183,25 @@ class Recording extends Endpoint implements \LORIS\Middleware\ETagCalculator
             return new \LORIS\Http\Response\JSON\NotFound();
         }
 
-        $body = new \LORIS\Http\FileStream($info->getRealPath(), 'r');
+        // Tar the acquisition file if it is actually a directory (such as for MEG
+        // CTF acquisitions).
+        if ($info->isDir()) {
+            $filename = $this->_filename . '.tar';
+            $mimetype = 'application/x-tar';
+            $body     = new \LORIS\Http\ArchiveStream($filepath);
+        } else {
+            $filename = $this->_filename;
+            $mimetype = substr($recording->getMetadata('header'), 0, 4) === 'hdf5'
+                ? 'application/x.minc2'
+                : 'application/octet-stream';
+            $body     = new \LORIS\Http\FileStream($filepath, 'r');
+        }
 
         return (new \LORIS\Http\Response())
             ->withHeader('Content-Type', $mimetype)
             ->withHeader(
                 'Content-Disposition',
-                'attachment; filename=' . $this->_filename
+                'attachment; filename=' . $filename
             )
             ->withBody($body);
     }
@@ -201,6 +219,7 @@ class Recording extends Endpoint implements \LORIS\Middleware\ETagCalculator
 
         try {
             $recording = $this->_visit->getRecordingByFilename(
+                $this->loris,
                 $user,
                 $this->_filename
             );

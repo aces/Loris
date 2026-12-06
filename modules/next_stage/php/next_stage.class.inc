@@ -1,8 +1,9 @@
-<?php
+<?php declare(strict_types=1);
+
 /**
  * The forms for the start next stage menu
  *
- * PHP Version 7
+ * PHP Version 8
  *
  * @category Main
  * @package  Main
@@ -14,7 +15,7 @@ namespace LORIS\next_stage;
 /**
  * The forms for the start next stage menu
  *
- * PHP Version 7
+ * PHP Version 8
  *
  * @category Main
  * @package  Main
@@ -45,7 +46,8 @@ class Next_Stage extends \NDB_Form
      *
      * @return bool true if they have access to this page
      */
-    function _hasAccess(\User $user) : bool
+    #[\Override]
+    public function isAccessibleBy(\User $user) : bool
     {
         $timePoint = \TimePoint::singleton(new \SessionID($this->identifier));
 
@@ -91,15 +93,6 @@ class Next_Stage extends \NDB_Form
             );
         }
 
-        // set scan done if applicable
-        if (isset($values['scan_done'])) {
-            $timePoint->setData(
-                [
-                    'Scan_done' => $values['scan_done'],
-                ]
-            );
-        }
-
         // create a new battery object && new battery
         $battery   = new \NDB_BVL_Battery;
         $candidate =& \Candidate::singleton($timePoint->getCandID());
@@ -133,6 +126,7 @@ class Next_Stage extends \NDB_Form
         $this->tpl_data['candID']    = $timePoint->getCandID();
 
     }
+
     /**
      * Add elements to the page (after LorisForm has been
      * initialized in the parent.)
@@ -163,20 +157,6 @@ class Next_Stage extends \NDB_Form
         $stage = $timePoint->getNextStage();
         $this->tpl_data['stage'] = $stage;
 
-        // add form elements
-        if ($stage == 'Visit' && $config->getSetting('useScanDone')!='false') {
-            $this->addSelect(
-                'scan_done',
-                'Scan Done',
-                [
-                    ''  => null,
-                    'Y' => 'Yes',
-                    'N' => 'No',
-                ]
-            );
-            $this->addRule('scan_done', 'Scan done is required', 'required');
-        }
-
         $dateAttributes = ['class' => 'form-control input-sm input-date'];
 
         // add dates
@@ -205,11 +185,19 @@ class Next_Stage extends \NDB_Form
         }
 
         // add date rules
-        $this->addRule('date1', 'Date is required', 'required');
-        $this->addRule(['date1', 'date2'], 'Date fields must match', 'compare');
-
+        $this->addRule(
+            'date1',
+            dgettext("next_stage", "Date is required."),
+            'required'
+        );
+        $this->addRule(
+            ['date1', 'date2'],
+            dgettext("next_stage", "Date fields must match."),
+            'compare'
+        );
         $this->form->addFormRule([&$this, '_validate']);
     }
+
     /**
      * Validate function
      *
@@ -231,16 +219,18 @@ class Next_Stage extends \NDB_Form
             || is_null($values['date1'])
             || is_null($values['date2'])
         ) {
-            $errors['date1'] .= "Both date fields are required.";
+            $errors['date1']
+                .= dgettext("next_stage", "Both date fields are required.");
             return $errors;
         }
         // check date pairs
         if (empty($values['date1'])) {
-            $errors['date1'] .= "Date is required. \n";
+            $errors['date1']
+                .= dgettext("next_stage", "Date is required.")."\n";
         }
-
         if ($values['date1'] != $values['date2']) {
-            $errors['date1'] .= "Both Date fields must match. \n";
+            $errors['date1']
+                .= dgettext("next_stage", "Both Date fields must match.");
         }
 
         // get candidate's DOB or EDC according to CohortID
@@ -253,23 +243,22 @@ class Next_Stage extends \NDB_Form
             // must be > DOB - ONLY WHEN starting Visit stage
             $date = $values['date1'] ?? '';
 
-            if (empty($values['scan_done'])
-                && $config->getSetting('useScanDone')!='false'
-            ) {
-                $errors['scan_done'] = 'Scan done is required';
-            }
             if ($config->getSetting('useScreening')=="true"
                 && $config->getSetting('screeningAfterVisit')!="true"
                 && strcmp($date, $timePoint->getData('Date_screening')) < 0
             ) {
-                $errors['date1'] .= "Date of Visit is less than".
-                                    " Date of Screening. \n";
+                $errors['date1'] .= dgettext(
+                    "next_stage",
+                    "Date of Visit is less than Date of Screening."
+                );
             }
             if ($config->getSetting('allowPrenatalTimepoints')!="true"
                 && strcmp($date, $candidateBirthDate) < 1
             ) {
-                $errors['date1'] .= "Date of Visit is less than ".
-                                    "Date of Birth/EDC. \n";
+                $errors['date1'] .= dgettext(
+                    "next_stage",
+                    "Date of Visit is less than Date of Birth/EDC."
+                );
             }
         }
 
@@ -293,23 +282,23 @@ class Next_Stage extends \NDB_Form
 
         return new \LORIS\BreadcrumbTrail(
             new \LORIS\Breadcrumb(
-                'Access Profile',
+                dgettext("candidate_list", 'Access Profile'),
                 '/candidate_list'
             ),
             new \LORIS\Breadcrumb(
-                'Candidate Profile ' . $candid . ' / ' . $pscid,
+                dgettext("candidate_profile", 'Candidate Profile')
+                . " " .$candid . ' / ' . $pscid,
                 "/$candid"
             ),
             new \LORIS\Breadcrumb(
-                "TimePoint $visitlabel Details",
+                dgettext("loris", "TimePoint") . " $visitlabel",
                 "/instrument_list/?candID=$candid&sessionID=$sessionid"
             ),
             new \LORIS\Breadcrumb(
-                'Start Next Stage',
+                dgettext('next_stage', 'Start Next Stage'),
                 "/next_stage/?candID=$candid&sessionID=$sessionid" .
                 "&identifier=$sessionid"
             )
         );
     }
-
 }

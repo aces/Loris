@@ -1,9 +1,10 @@
-<?php
+<?php declare(strict_types=1);
+
 /**
  * Provides a default way to obtain access to the database for
  * the classes related to the ServerProcessLauncher
  *
- * PHP Version 5
+ * PHP Version 8
  *
  * @category ServerProcessLauncher
  * @package  Loris
@@ -26,7 +27,7 @@ namespace LORIS\server_processes_manager;
 class DefaultDatabaseProvider implements IDatabaseProvider
 {
     /**
-     * Gets access to the database through the Database::singleton() method.
+     * Gets access to the database
      *
      * @return \Database an instance of the database.
      * @throws \DatabaseException if connection to the database cannot be established

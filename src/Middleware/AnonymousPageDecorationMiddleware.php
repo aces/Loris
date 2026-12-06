@@ -1,4 +1,5 @@
-<?php
+<?php declare(strict_types=1);
+
 namespace LORIS\Middleware;
 
 use \Psr\Http\Message\ServerRequestInterface;
@@ -31,16 +32,23 @@ class AnonymousPageDecorationMiddleware implements MiddlewareInterface
      */
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler) : ResponseInterface
     {
+        $lang = \LORIS\Middleware\Language::detectLocale($request->getAttribute("loris"), $request);
         // Basic page outline variables
         $tpl_data = array(
-                     'study_title' => $this->Config->getSetting('title'),
-                     'baseurl'     => $this->BaseURL,
-                     'currentyear' => date('Y'),
-                     'sandbox'     => ($this->Config->getSetting("sandbox") === '1'),
+                     'study_title'     => $this->Config->getMultilingualSetting($lang, 'title'),
+                     'logo_left'       => $this->Config->getSetting('login_logo_left'),
+                     'logo_right'      => $this->Config->getSetting('login_logo_right'),
+                     'logo_left_link'  => $this->Config->getSetting('login_logo_left_link'),
+                     'logo_right_link' => $this->Config->getSetting('login_logo_right_link'),
+                     'baseurl'         => $this->BaseURL,
+                     'currentyear'     => date('Y'),
+                     'sandbox'         => ($this->Config->getSetting("sandbox") === '1'),
+                     'partner_logos'   => $this->Config->getSetting('partner_logos'),
+                     'language'        => $lang,
+                     'languages'       => \Utility::getLanguageListByCode(),
                     );
 
-        // I don't think anyone uses this. It's not really supported
-        $tpl_data['css'] = $this->Config->getSetting('css');
+        $tpl_data['css'] = 'main.css';
 
         //Display the footer links, as specified in the config file
         $links =$this->Config->getExternalLinks('FooterLink');
@@ -75,7 +83,7 @@ class AnonymousPageDecorationMiddleware implements MiddlewareInterface
                       'workspace' => $undecorated->getBody(),
                      );
 
-        $smarty = new \Smarty_neurodb;
+        $smarty = new \Smarty_NeuroDB;
         $smarty->assign($tpl_data);
 
         return $undecorated->withBody(new \LORIS\Http\StringStream($smarty->fetch("public_layout.tpl")));

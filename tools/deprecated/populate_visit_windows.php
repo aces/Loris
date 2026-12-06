@@ -1,5 +1,6 @@
 #!/usr/bin/env php
-<?php
+<?php declare(strict_types=1);
+
 /**
  * This script populates the Visit_Windows table based on the config.xml.
  * This should usually be run on a one time basis, and then the Visit_Windows
@@ -12,7 +13,7 @@
  * utility function in PHP, so if the table is not up to date some drop downs
  * may not appear correctly.
  *
- * PHP Version 5
+ * PHP Version 8
  *
  * @category Main
  * @package  Loris
@@ -20,10 +21,7 @@
  * @license  Loris license
  * @link     https://www.github.com/aces/Loris-Trunk/
  */
-require_once __DIR__ . "/../vendor/autoload.php";
 require_once 'generic_includes.php';
-require_once 'Database.class.inc';
-require_once 'Utility.class.inc';
 
 /**
  * Class to implement logic which populates table.
@@ -36,8 +34,7 @@ require_once 'Utility.class.inc';
  */
 class VisitWindowPopulator
 {
-    var $SQLDB; // reference to the database handler, store here instead
-                // of using Database::singleton in case it's a mock.
+    var $SQLDB; // reference to the database handler
     var $Config;
 
     /**

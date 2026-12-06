@@ -1,6 +1,7 @@
 <?php declare(strict_types=1);
+
 /**
- * PHP Version 7
+ * PHP Version 8
  *
  * @category Documentation
  * @package  Main
@@ -22,6 +23,18 @@ namespace LORIS\api_docs;
 class Module extends \Module
 {
     /**
+     * Determine whether the user has permission to view this page
+     *
+     * @param \User $user The user whose access is being checked
+     *
+     * @return bool whether the user has access
+     */
+    public function hasAccess(\User $user): bool
+    {
+        return parent::hasAccess($user) && $user->hasPermission('api_docs');
+    }
+
+    /**
      * Return the long name of this module. The long name is intended
      * to be the friendly, human-readable name and can not be automatically
      * derived. It may contain spaces, punctuation, or capitalization. The
@@ -35,22 +48,16 @@ class Module extends \Module
      */
     public function getLongName() : string
     {
-        return "API Documentation";
+        return dgettext("api_docs", "API Documentation");
     }
 
     /**
-     * Return a value which is used as the default menu category
-     * (dropdown) to add this module to in the LORIS frontend.
+     * {@inheritDoc}
      *
-     * Unless overridden, this defaults to the empty string (which
-     * results in the module not being added to the LORIS menu.)
-     *
-     * @return string The category (dropdown) of the LORIS menu to add
-     *                this module to.
+     * @return ?\LORIS\GUI\MenuCategory
      */
-    public function getMenuCategory() : string
+    public function getMenuCategory() : ?\LORIS\GUI\MenuCategory
     {
-        return "Tools";
+        return \LORIS\GUI\MenuCategory::singleton("Tools");
     }
-
 }

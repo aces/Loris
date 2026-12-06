@@ -50,7 +50,7 @@ approving the insertion to indicate what the flag is for
 - **Other**: resolutions that don't fit in any of the above categories 
 
 It does not resolve any problems itself, it only logs the problem and
-what resolution occured.
+what resolution occurred.
 
 ## Permissions
 
@@ -80,5 +80,5 @@ the problem "Could not identify scan type"
 
 ## Dashboard Widget
 
-The total `Violated scans` will be shown inside the Dashboard widget, named "My Tasks"
-with a link pointing to the mri_violations module.
+The total number of unresolved `Violated scans` will be shown inside the Dashboard widget, named "My Tasks"
+with a link pointing to the mri_violations module with the Resolution Status filter set to "Unresolved".

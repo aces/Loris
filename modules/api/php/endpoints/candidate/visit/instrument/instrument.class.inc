@@ -1,8 +1,9 @@
 <?php declare(strict_types=1);
+
 /**
  * This implements the Visit specific instrument class
  *
- * PHP Version 7
+ * PHP Version 8
  *
  * @category API
  * @package  Loris
@@ -94,7 +95,7 @@ class Instrument extends Endpoint implements \LORIS\Middleware\ETagCalculator
         $flags     = array_search('flags', $pathparts) !== false;
         $user      = $request->getAttribute('user');
 
-        if (!$this->_instrument->_hasAccess($user)) {
+        if (!$this->_instrument->isAccessibleBy($user)) {
             return new \LORIS\Http\Response\JSON\Forbidden(
                 'This user can not update this instrument'
             );
@@ -134,14 +135,27 @@ class Instrument extends Endpoint implements \LORIS\Middleware\ETagCalculator
     /**
      * Handles a GET request
      *
+     * @param ServerRequestInterface $request The incoming PSR7 request
+     *
      * @return ResponseInterface The outgoing PSR7 response
      */
-    private function _handleGET() : ResponseInterface
+    private function _handleGET(ServerRequestInterface $request) : ResponseInterface
     {
-        $body = (new \LORIS\api\Views\Visit\Instrument(
-            $this->_visit,
-            $this->_instrument
-        ))->toArray();
+
+        $version = $request->getAttribute('LORIS-API-Version');
+        switch ($version) {
+        case 'v0.0.3':
+            $body = (new \LORIS\api\Views\Visit\Instrument(
+                $this->_visit,
+                $this->_instrument
+            ))->toArray();
+            break;
+        default:
+            $body = (new \LORIS\api\Views\Visit\Instrument_0_0_4_Dev(
+                $this->_visit,
+                $this->_instrument
+            ))->toArray();
+        }
 
         return new \LORIS\Http\Response\JsonResponse(
             $body
@@ -157,37 +171,7 @@ class Instrument extends Endpoint implements \LORIS\Middleware\ETagCalculator
      */
     private function _handlePUT(ServerRequestInterface $request) : ResponseInterface
     {
-        if (!$this->_instrument->determineDataEntryAllowed()) {
-            return new \LORIS\Http\Response\JSON\Forbidden(
-                'Can not update instruments that are flagged as complete.'
-            );
-        }
-
-        $data = json_decode((string) $request->getBody(), true);
-        if (!is_array($data)) {
-            return new \LORIS\Http\Response\JSON\BadRequest(
-                'Invalid request'
-            );
-        }
-
-        if (!$this->_instrument->validate($data)) {
-            return new \LORIS\Http\Response\JSON\Forbidden(
-                'Could not update.'
-            );
-        }
-
-        try {
-            $instrumentname = $this->_instrument->testName;
-            $this->_instrument->clearInstrument();
-            $this->_instrument->_saveValues($data[$instrumentname]);
-            $this->_instrument->score();
-            $this->_instrument->updateRequiredElementsCompletedFlag();
-        } catch (\Throwable $e) {
-            error_log($e->getMessage());
-            return new \LORIS\Http\Response\JSON\InternalServerError();
-        }
-        return (new \LORIS\Http\Response())
-            ->withStatus(204);
+        return $this->_handlePATCHAndPUT($request);
     }
 
     /**
@@ -200,12 +184,37 @@ class Instrument extends Endpoint implements \LORIS\Middleware\ETagCalculator
      */
     private function _handlePATCH(ServerRequestInterface $request): ResponseInterface
     {
+        return $this->_handlePATCHAndPUT($request);
+    }
+
+    /**
+     * Handles a PUT and PATCH request.
+     * Mainly serves as a quick PATCH/PUT selection to validate all (PUT) or
+     * part (PATCH) of the sent payload.
+     *
+     * @param ServerRequestInterface $request The incoming PSR7 request
+     *
+     * @return ResponseInterface The outgoing PSR7 response
+     */
+    private function _handlePATCHAndPUT(
+        ServerRequestInterface $request
+    ): ResponseInterface {
+        $requestType = $request->getMethod();
+        if ($requestType !== "PATCH" && $requestType !== "PUT") {
+            return new \LORIS\Http\Response\JSON\BadRequest(
+                'Invalid request'
+            );
+        }
+        $isRequestPUT = $requestType === "PUT";
+
+        // data entry allowed?
         if (!$this->_instrument->determineDataEntryAllowed()) {
             return new \LORIS\Http\Response\JSON\Forbidden(
                 'Can not update instruments that are flagged as complete.'
             );
         }
 
+        // get payload
         $data = json_decode((string) $request->getBody(), true);
         if (!is_array($data)) {
             return new \LORIS\Http\Response\JSON\BadRequest(
@@ -213,23 +222,48 @@ class Instrument extends Endpoint implements \LORIS\Middleware\ETagCalculator
             );
         }
 
-        if (!$this->_instrument->validate($data)) {
+        // validate given data against the instrument
+        $instrumentName = $this->_instrument->testName;
+        try {
+            $version = $request->getAttribute('LORIS-API-Version');
+
+            // extract data according to LORIS API version
+            $instrumentData = $version == 'v0.0.3'
+                ? ($data[$instrumentName] ?? [])
+                : ($data['Data'] ?? []);
+
+            // validate
+            $this->_instrument->validate(
+                $instrumentData,
+                $isRequestPUT
+            );
+        } catch (\LorisException $th) {
+            return new \LORIS\Http\Response\JSON\BadRequest(
+                "Could not update. {$th->getMessage()}"
+            );
+        } catch (\Throwable $th) {
+            error_log($th->getMessage());
             return new \LORIS\Http\Response\JSON\Forbidden(
-                'Could not update.'
+                "Could not update."
             );
         }
 
+        // update values
         try {
-            $instrumentname = $this->_instrument->testName;
-            $this->_instrument->_saveValues($data[$instrumentname]);
+            // only clear if PUT
+            if ($isRequestPUT) {
+                $this->_instrument->clearInstrument();
+            }
+
+            // save/score data
+            $this->_instrument->_saveValues($instrumentData);
             $this->_instrument->score();
             $this->_instrument->updateRequiredElementsCompletedFlag();
         } catch (\Throwable $e) {
             error_log($e->getMessage());
             return new \LORIS\Http\Response\JSON\InternalServerError();
         }
-        return (new \LORIS\Http\Response())
-            ->withStatus(204);
+        return new \LORIS\Http\Response\JSON\NoContent();
     }
 
     /**

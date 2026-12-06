@@ -4,6 +4,7 @@
     <head>
         <link rel="stylesheet" href="{$baseurl}/{$css}" type="text/css" />
         <link rel="stylesheet" href="{$baseurl}/fontawesome/css/all.css" type="text/css" />
+        <link rel="stylesheet" href="{$baseurl}/css/tooltip.css" type="text/css" />
         <link type="image/x-icon" rel="icon" href="/images/favicon.ico">
 
         {*
@@ -12,7 +13,14 @@
            and can access them through the loris global (ie. loris.BaseURL) *}
         <script src="{$baseurl}/js/loris.js" type="text/javascript"></script>
         <script language="javascript" type="text/javascript">
-        let loris = new LorisHelper({$jsonParams}, {$userPerms|json_encode}, {$studyParams|json_encode});
+        let loris = new LorisHelper({$userjson}, {$jsonParams}, {$userPerms|json_encode}, {$studyParams|json_encode});
+
+        const switchLanguage = (selectEl) => {
+          const queryParams = new URLSearchParams(window.location.search);
+
+          queryParams.set('lang', selectEl.value);
+          window.location.search = queryParams.toString();
+        };
         </script>
         {section name=jsfile loop=$jsfiles}
             <script src="{$jsfiles[jsfile]}" type="text/javascript"></script>
@@ -26,38 +34,65 @@
             {$study_title}
         </title>
         <script type="text/javascript">
-          $(document).ready(function() {
+          let breadcrumbsRoot;
+          document.addEventListener('DOMContentLoaded', () => {
             {if $breadcrumbs|default != "" && empty($error_message)}
               const breadcrumbs = [{$breadcrumbs}];
-
-              ReactDOM.render(
-                RBreadcrumbs({
+              breadcrumbsRoot = ReactDOM.createRoot(
+                document.getElementById("breadcrumbs")
+              );
+              breadcrumbsRoot.render(
+                React.createElement(Breadcrumbs, {
                   breadcrumbs: breadcrumbs,
                   baseURL: loris.BaseURL
-                }),
-                document.getElementById("breadcrumbs")
+                })
               );
               document.title = document.title.concat(breadcrumbs.reduce(function (carry, item) {
                 return carry.concat(' - ', item.text);
               }, ''));
             {/if}
-
-            // Initialize bootstrap tooltip for site affiliations
-            $('#site-affiliations').tooltip({
-              html: true,
-              container: 'body'
-            });
+            {if !$breadcrumbs|strstr:'"Edit Help Content"'}
+              const helpContainers = document.getElementsByClassName('help-container');
+              for (let i = 0; i < helpContainers.length; i++) {
+                ReactDOM.createRoot(
+                  helpContainers.item(i)
+                ).render(
+                  React.createElement(RHelp, {
+                    testname: loris.TestName,
+                    subtest: loris.Subtest,
+                    baseURL: loris.BaseURL,
+                  })
+                );
+              }
+            {/if}
 
             // Make Navigation bar toggle change glyphicon up/down
-            $('.nav-button').on("click", function() {
-              if ($(this).hasClass('collapsed')) {
+            let navBtn = document.querySelector('.nav-button');
+            navBtn.addEventListener('click', function() {
+              let toggleIcon = document.querySelector('.toggle-icon');
+              if (navBtn.classList.contains('collapsed')) {
                 // change chevron to up
-                $('.toggle-icon').removeClass('glyphicon-chevron-down').addClass('glyphicon-chevron-up');
+                toggleIcon.classList.remove('glyphicon-chevron-down');
+                toggleIcon.classList.add('glyphicon-chevron-up');
               } else {
                 // change chevron to down
-                $('.toggle-icon').removeClass('glyphicon-chevron-up').addClass('glyphicon-chevron-down');
+                toggleIcon.classList.remove('glyphicon-chevron-up');
+                toggleIcon.classList.add('glyphicon-chevron-down');
               }
             });
+
+            const policyButtonEl = document.getElementById("header-policy-button");
+            if (policyButtonEl) {
+                headerPolicyRoot = ReactDOM.createRoot(
+                    policyButtonEl
+                );
+                headerPolicyRoot.render(
+                    React.createElement(PolicyButton, {
+                        onClickPolicy: {$header_policy|json_encode},
+                        popUpPolicy: {$pop_up_policy|json_encode},
+                })
+                );
+            }
           });
         </script>
         <link type="text/css" href="{$baseurl}/css/jqueryslidemenu.css" rel="Stylesheet" />
@@ -86,10 +121,7 @@
                             <span class="sr-only">Toggle navigation</span>
                             <span class="toggle-icon glyphicon glyphicon-chevron-down" style="color:white"></span>
                         </button>
-                        <button type="button" class="navbar-toggle help-button">
-                            <span class="sr-only">Toggle navigation</span>
-                            <img width=17 src="{$baseurl}/images/help.gif">
-                        </button>
+                        <span class='help-container navbar-toggle'></span>
                        {if $bvl_feedback|default}
                        <button type="button" class="navbar-toggle">
                             <span class="sr-only">Toggle navigation</span>
@@ -108,20 +140,20 @@
                        <!-- toggle feedback in mobile view -->
 
 
-                        <a class="navbar-brand" href="{$baseurl}/">LORIS{if $sandbox}: DEV{/if}</a>
+                        <a class="navbar-brand" href="{$baseurl}/">{dgettext("loris", "LORIS")}{if $sandbox}: {dgettext("loris", "DEV")}{/if}</a>
                    </div>
                    <div class="collapse navbar-collapse" id="example-navbar-collapse">
                         <ul class="nav navbar-nav">
-                            {foreach from=$menus item=menuitems key=category}
+		            {section name=category loop=$menus}
                                  <li class="dropdown">
-                                    <a href="#" class="dropdown-toggle" data-toggle="dropdown">{$category}<b class="caret"></b>
+                                    <a href="#" class="dropdown-toggle" data-toggle="dropdown">{$menus[category].Category}<b class="caret"></b>
                                         <ul class="dropdown-menu">
-                                            {section name=itemloop loop=$menuitems}
-                                            <li><a href="{$menuitems[itemloop]->getLink()}">{$menuitems[itemloop]->getLabel()}</a></li>
+                                            {section name=item loop=$menus[category].Items}
+                                            <li><a href="{$menus[category].Items[item]->link}">{$menus[category].Items[item]->label}</a></li>
                                             {/section}
                                         </ul>
                                     </a>
-                            {/foreach}
+                            {/section}
                         </ul>
                         <ul class="nav navbar-nav navbar-right" id="nav-right">
                             {if $bvl_feedback|default}
@@ -131,35 +163,68 @@
                                 </a>
                             </li>
                             {/if}
+                            {if $header_policy}
+                                <li id="header-policy-button"></li>
+                            {/if}
 
-                            <li class="hidden-xs hidden-sm">
-                                <a href="#" class="navbar-brand pull-right help-button">
-                                    <img width=17 src="{$baseurl}/images/help.gif">
+                            <li class="hidden-xs hidden-sm help-container"></li>
+
+                            <!-- Affiliations Dropdown Menu -->
+                            <li class="nav dropdown nav-affiliations">
+                                <a href="#" class="css-tooltip dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
+                                    {dgettext("loris", "Affiliations")}
+                                    <span class="caret"></span>
                                 </a>
-                            </li>
-                            <li class="nav">
-                                <a href="#"
-                                   id="site-affiliations"
-                                   data-toggle="tooltip"
-                                   data-placement="bottom"
-                                   title="{$user.SitesTooltip}">
-                                    Site Affiliations: {$userNumSites}
-                                </a>
+                                <ul class="dropdown-menu affiliations-dropdown">
+                                    <li class="dropdown-header">{dngettext("loris", "Site Affiliation", "Site Affiliations", $userNumSites)}: {$userNumSites}</li>
+                                    <li>
+                                        <a href="#">
+                                            <span class="tooltip-text">{$user.SitesTooltip}</span>
+                                        </a>
+                                    </li>
+
+                                    <li role="separator" class="divider"></li>
+
+                                    <li class="dropdown-header">{dngettext("loris", "Project Affiliation", "Project Affiliations", $userNumProjects)}: {$userNumProjects}</li>
+                                    <li>
+                                        <a href="#">
+                                            <span class="tooltip-text">{$user.ProjectsTooltip}</span>
+                                        </a>
+                                    </li>
+                                </ul>
                             </li>
 
+                            <!-- User Dropdown Menu -->
                             <li class="dropdown">
                                 <a href="#" class="dropdown-toggle" data-toggle="dropdown" style="padding-right:25px;">
                                     {$user.Real_name|escape} <b class="caret"></b>
                                 </a>
                                 <ul class="dropdown-menu">
+                                    {if count($languages) > 1}
+                                        <div style="padding: 2ex">
+                                            <select
+                                                class="form-control"
+                                                name="lang"
+                                                onChange="switchLanguage(this)"
+                                            >
+                                                {foreach from=$languages key=langcode item=lang}
+                                                    <option value={$langcode}
+                                                        {if $langcode==$language}selected="selected"{/if}>{$lang}
+                                                    </option>
+                                                {/foreach}
+                                            </select>
+                                        </div>
+                                    {/if}
+                                    {if $my_preferences|default}
                                     <li>
                                         <a href="{$baseurl}/my_preferences/">
-                                            My Preferences
+                                            {dgettext("loris", "My Preferences")}
                                         </a>
                                     </li>
+                                    {/if}
                                     <li>
-                                        <a href="{$baseurl}/?logout=true">
-                                            Log Out
+                                        <a href="{$baseurl}/login/logout">
+                                            {dgettext("loris", "Log Out")}
                                         </a>
                                     </li>
                                 </ul>
@@ -296,35 +361,5 @@
         {if $FormAction}
         </form>
         {/if}
-
-        <a id="login-modal-button" href="#" data-toggle="modal" data-target="#login-modal" style="display: none;">Login</a>
-
-        <div class="modal fade" id="login-modal" tabindex="-1" role="dialog" aria-labelledby="myModalLabel" aria-hidden="true" style="display: none;">
-            <div class="modal-dialog">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        Login to Your Account
-                    </div>
-                    <div class="modal-body">
-                        <div class="row">
-                            <div class="col-xs-12">
-                                <font color="red" align="middle" id="login-modal-error" style="display: none;">
-                                    Incorrect username or password
-                                </font>
-                            </div>
-                            <div class="form-group col-xs-12">
-                                <input id="modal-username" name="username" class="form-control" type="text" value="" placeholder="User">
-                            </div>
-                            <div class="form-group col-xs-12">
-                                <input id="modal-password" name="password" class="form-control" type="password" placeholder="Password">
-                            </div>
-                            <div class="form-group col-xs-12">
-                                <input class="btn btn-primary col-xs-12" id="modal-login" name="login" type="submit" value="Login">
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
     </body>
 </html>

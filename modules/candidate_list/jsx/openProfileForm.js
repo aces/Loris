@@ -1,4 +1,6 @@
 import React, {Component} from 'react';
+import PropTypes from 'prop-types';
+import {TextboxElement, ButtonElement, FormElement} from 'jsx/Form';
 
 /**
  * Open Profile Form
@@ -124,9 +126,9 @@ class OpenProfileForm extends Component {
 
     if (this.state.error.message !== '') {
       warning = (
-              <div className={this.state.error.className}>
-                {this.state.error.message}
-              </div>
+        <div className={this.state.error.className}>
+          {this.state.error.message}
+        </div>
       );
     }
     return (
@@ -150,9 +152,12 @@ class OpenProfileForm extends Component {
           name='Open Profile'
           label='Open Profile'
         />
-        </FormElement>
+      </FormElement>
     );
   }
 }
+OpenProfileForm.propTypes = {
+  betaProfileLink: PropTypes.string,
+};
 
 export default OpenProfileForm;

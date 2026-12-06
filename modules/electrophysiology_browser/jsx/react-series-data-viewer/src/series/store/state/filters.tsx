@@ -21,9 +21,9 @@ export type Filter = {
 /**
  * filtersReducer
  *
- * @param {object} state - The current state
- * @param {Action} action - The action
- * @returns {object} - The updated state
+ * @param state - The current state
+ * @param action - The action
+ * @returns - The updated state
  */
 export const filtersReducer = (
   state: {[key: string]: Filter} = {},
@@ -33,18 +33,18 @@ export const filtersReducer = (
     return state;
   }
   switch (action.type) {
-    case SET_FILTER: {
-      return R.assoc(
-        action.payload.key,
-        {
-          name: action.payload.name,
-          fn: action.payload.fn,
-        },
-        state
-      );
-    }
-    default: {
-      return state;
-    }
+  case SET_FILTER: {
+    return R.assoc(
+      action.payload.key,
+      {
+        name: action.payload.name,
+        fn: action.payload.fn,
+      },
+      state
+    );
+  }
+  default: {
+    return state;
+  }
   }
 };

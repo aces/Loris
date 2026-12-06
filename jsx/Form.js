@@ -1,8 +1,3 @@
-/* exported FormElement, FieldsetElement, SelectElement, TagsElement, SearchableDropdown, TextareaElement,
-TextboxElement, PasswordElement, DateElement, NumericElement, FileElement, StaticElement, HeaderElement, LinkElement,
-CheckboxElement, ButtonElement, LorisElement
-*/
-
 /**
  * This file contains React components for Loris form elements.
  *
@@ -12,6 +7,11 @@ CheckboxElement, ButtonElement, LorisElement
 
 import React, {Component} from 'react';
 import PropTypes from 'prop-types';
+import InputLabel from 'jsx/form/InputLabel';
+import Field from 'jsx/form/Field';
+import TextareaInput from 'jsx/form/TextareaInput';
+import NumberInput from 'jsx/form/NumberInput';
+import {withTranslation} from 'react-i18next';
 
 /**
  * Form Component.
@@ -24,7 +24,7 @@ import PropTypes from 'prop-types';
  * Note that if both are passed `this.props.formElements` is displayed first.
  *
  */
-class FormElement extends Component {
+export class FormElement extends Component {
   /**
    * @constructor
    * @param {object} props - React Component properties
@@ -148,6 +148,8 @@ FormElement.propTypes = {
   }),
   onSubmit: PropTypes.func,
   onUserInput: PropTypes.func,
+  children: PropTypes.node,
+  fileUpload: PropTypes.bool,
 };
 
 FormElement.defaultProps = {
@@ -172,7 +174,7 @@ FormElement.defaultProps = {
  * The form elements can be passed by nesting Form components directly inside <FieldsetElement></FieldsetElement>.
  *
  */
-class FieldsetElement extends Component {
+export class FieldsetElement extends Component {
   /**
    * @constructor
    * @param {object} props - React Component properties
@@ -236,7 +238,11 @@ class FieldsetElement extends Component {
 FieldsetElement.propTypes = {
   columns: PropTypes.number,
   name: PropTypes.string,
-  legend: PropTypes.string,
+  legend: PropTypes.oneOfType([
+    PropTypes.string,
+    PropTypes.node,
+  ]),
+  children: PropTypes.node,
 };
 
 FieldsetElement.defaultProps = {
@@ -248,7 +254,7 @@ FieldsetElement.defaultProps = {
  * Search Component
  * React wrapper for a searchable dropdown
  */
-class SearchableDropdown extends Component {
+export class SearchableDropdown extends Component {
   /**
    * @constructor
    * @param {object} props - React Component properties
@@ -328,19 +334,11 @@ class SearchableDropdown extends Component {
    * @return {JSX} - React markup for the component
    */
   render() {
-    let required = this.props.required ? 'required' : null;
-    let disabled = this.props.disabled ? 'disabled' : null;
     let sortByValue = this.props.sortByValue;
     let options = this.props.options;
     let strictMessage = 'Entry must be included in provided list of options.';
     let errorMessage = null;
-    let requiredHTML = null;
     let elementClass = 'row form-group';
-
-    // Add required asterix
-    if (required) {
-      requiredHTML = <span className="text-danger">*</span>;
-    }
 
     // Add error message
     if (this.props.errorMessage) {
@@ -390,10 +388,7 @@ class SearchableDropdown extends Component {
 
     return (
       <div className={elementClass}>
-        <label className="col-sm-3 control-label" htmlFor={this.props.label}>
-          {this.props.label}
-          {requiredHTML}
-        </label>
+        <InputLabel label={this.props.label} required={this.props.required} />
         <div className="col-sm-9">
           <input
             type="text"
@@ -402,11 +397,11 @@ class SearchableDropdown extends Component {
             id={this.props.id}
             list={this.props.name + '_list'}
             className="form-control"
-            disabled={disabled}
             placeholder={this.props.placeHolder}
             onChange={this.handleChange}
             onBlur={this.handleBlur}
-            required={required}
+            disabled={this.props.disabled}
+            required={this.props.required}
           />
           <datalist id={this.props.name + '_list'}>
             {optionList}
@@ -436,6 +431,7 @@ SearchableDropdown.propTypes = {
   errorMessage: PropTypes.string,
   placeHolder: PropTypes.string,
   onUserInput: PropTypes.func,
+  sortByValue: PropTypes.bool,
 };
 
 SearchableDropdown.defaultProps = {
@@ -449,7 +445,7 @@ SearchableDropdown.defaultProps = {
   disabled: false,
   required: false,
   sortByValue: true,
-  errorMessage: '',
+  errorMessage: null,
   placeHolder: '',
   onUserInput: function() {
     console.warn('onUserInput() callback is not set');
@@ -460,7 +456,7 @@ SearchableDropdown.defaultProps = {
  * Select Component
  * React wrapper for a simple or 'multiple' <select> element.
  */
-class SelectElement extends Component {
+export class SelectElement extends Component {
   /**
    * @constructor
    * @param {object} props - React Component properties
@@ -505,18 +501,20 @@ class SelectElement extends Component {
    * @param {object} e - Event
    */
   handleChange(e) {
-    let value = e.target.value;
+    let value = null;
     let options = e.target.options;
     const numOfOptions = options.length;
 
     // Multiple values
-    if (this.props.multiple && numOfOptions > 1) {
+    if (this.props.multiple) {
       value = [];
       for (let i = 0, l = numOfOptions; i < l; i++) {
         if (options[i].selected) {
           value.push(options[i].value);
         }
       }
+    } else {
+      value = e.target.value;
     }
 
     this.props.onUserInput(this.props.name, value);
@@ -528,21 +526,12 @@ class SelectElement extends Component {
    * @return {JSX} - React markup for the component
    */
   render() {
-    let multiple = this.props.multiple ? 'multiple' : null;
-    let required = this.props.required ? 'required' : null;
-    let disabled = this.props.disabled ? 'disabled' : null;
     let sortByValue = this.props.sortByValue;
     let options = this.props.options;
     let disabledOptions = this.props.disabledOptions;
     let errorMessage = null;
     let emptyOptionHTML = null;
-    let requiredHTML = null;
     let elementClass = this.props.noMargins ? '' : 'row form-group';
-
-    // Add required asterisk
-    if (required) {
-      requiredHTML = <span className="text-danger">*</span>;
-    }
 
     // Add empty option
     if (this.props.emptyOption) {
@@ -550,7 +539,7 @@ class SelectElement extends Component {
     }
 
     // Add error message
-    if (this.props.hasError
+    if (this.props.errorMessage
        || (this.props.required && this.props.value === '')
     ) {
       errorMessage = <span>{this.props.errorMessage}</span>;
@@ -565,13 +554,24 @@ class SelectElement extends Component {
           newOptions[options[key]] = key;
         }
       }
-      optionList = Object.keys(newOptions).sort().map(function(option) {
+      let sortedOptions = Object.keys(newOptions).sort();
+      if (this.props.pinnedOption
+          && options.hasOwnProperty(this.props.pinnedOption)
+      ) {
+        const pinnedValue = options[this.props.pinnedOption];
+        sortedOptions = sortedOptions.filter(
+          (option) => option !== pinnedValue
+        );
+        sortedOptions.unshift(pinnedValue);
+      }
+      optionList = sortedOptions.map(function(option) {
         let isDisabled = (newOptions[option] in disabledOptions);
         return (
           <option
             value={newOptions[option]}
             key={newOptions[option]}
             disabled={isDisabled}
+            title={option}
           >
             {option}
           </option>
@@ -585,6 +585,7 @@ class SelectElement extends Component {
             value={option}
             key={option}
             disabled={isDisabled}
+            title={options[option]}
           >
             {options[option]}
           </option>
@@ -593,43 +594,49 @@ class SelectElement extends Component {
     }
 
     if (this.props.placeholder !== '') {
-      optionList.unshift(<option value={''} selected={true}>
+      optionList.unshift(<option value={''}>
         {this.props.placeholder}
       </option>);
     }
 
     // Default to empty string for regular select and to empty array for 'multiple' select
-    const value = this.props.value || (multiple ? [] : '');
+    const value = this.props.value || (this.props.multiple ? [] : '');
 
     // Label prop needs to be provided to render label
     // (including empty label i.e. <SelectElement label='' />)
     // and retain formatting. If label prop is not provided at all, the input
     // element will take up the whole row.
-    let label = null;
     let inputClass = this.props.noMargins ? '' : 'col-sm-12';
-    if (this.props.label && this.props.label != '') {
-      label = (
-        <label className="col-sm-3 control-label" htmlFor={this.props.label}>
-          {this.props.label}
-          {requiredHTML}
-        </label>
-      );
-      inputClass = 'col-sm-9';
+    if (this.props.label) {
+      inputClass = `col-sm-${this.props.labelPlacementTop ? '12': '9'}`;
     }
 
     return (
-      <div className={elementClass}>
-        {label}
+      <div
+        className={elementClass}
+        style={this.props.labelPlacementTop ? {
+          display: 'flex',
+          flexDirection: 'column',
+        } : {}}
+      >
+        {this.props.label && (
+          <InputLabel
+            label={this.props.label}
+            required={this.props.required}
+            fullWidth={this.props.labelPlacementTop}
+          />
+        )}
         <div className={inputClass}>
           <select
             name={this.props.name}
-            multiple={multiple}
+            multiple={this.props.multiple}
             className="form-control"
             id={this.props.id}
             value={value}
             onChange={this.handleChange}
-            required={required}
-            disabled={disabled}
+            required={this.props.required}
+            disabled={this.props.disabled}
+            style={{overflow: 'auto'}}
           >
             {emptyOptionHTML}
             {optionList}
@@ -645,7 +652,7 @@ SelectElement.propTypes = {
   name: PropTypes.string.isRequired,
   options: PropTypes.object.isRequired,
   disabledOptions: PropTypes.object,
-  label: PropTypes.string,
+  label: PropTypes.node,
   value: PropTypes.oneOfType([
     PropTypes.string,
     PropTypes.array,
@@ -656,11 +663,13 @@ SelectElement.propTypes = {
   required: PropTypes.bool,
   emptyOption: PropTypes.bool,
   autoSelect: PropTypes.bool,
-  hasError: PropTypes.bool,
   errorMessage: PropTypes.string,
   onUserInput: PropTypes.func,
   noMargins: PropTypes.bool,
   placeholder: PropTypes.string,
+  sortByValue: PropTypes.bool,
+  pinnedOption: PropTypes.string,
+  labelPlacementTop: PropTypes.bool,
 };
 
 SelectElement.defaultProps = {
@@ -675,13 +684,14 @@ SelectElement.defaultProps = {
   sortByValue: true,
   emptyOption: true,
   autoSelect: true,
-  hasError: false,
-  errorMessage: 'The field is required!',
+  errorMessage: null,
   onUserInput: function() {
     console.warn('onUserInput() callback is not set');
   },
   noMargins: false,
   placeholder: '',
+  pinnedOption: null,
+  labelPlacementTop: false,
 };
 
 /**
@@ -695,7 +705,7 @@ SelectElement.defaultProps = {
  *    a normal dropdown select
  * 3: Without options, input is a normal, free text input
  */
-class TagsElement extends Component {
+export class TagsElement extends Component {
   /**
    * @constructor
    * @param {object} props - React Component properties
@@ -805,15 +815,9 @@ class TagsElement extends Component {
    * @return {JSX} - React markup for the component
    */
   render() {
-    let disabled = this.props.disabled ? 'disabled' : null;
-    let requiredHTML = null;
     let emptyOptionHTML = null;
     let errorMessage = null;
     let elementClass = 'row form-group';
-    // Add required asterix
-    if (this.props.required) {
-      requiredHTML = <span className="text-danger">*</span>;
-    }
 
     // Add empty option
     if (this.props.emptyOption) {
@@ -838,7 +842,7 @@ class TagsElement extends Component {
             list={this.props.id + '_list'}
             className="form-control"
             value={this.props.value || ''}
-            disabled={disabled}
+            disabled={this.props.disabled}
             onChange={this.handleChange}
             onKeyPress={this.handleKeyPress}
           />
@@ -860,7 +864,7 @@ class TagsElement extends Component {
         className="form-control"
         id={this.props.id}
         value={this.props.value}
-        disabled={disabled}
+        disabled={this.props.disabled}
         onChange={this.handleChange}
         onKeyPress={this.handleKeyPress}
       >
@@ -879,7 +883,7 @@ class TagsElement extends Component {
         id={this.props.id}
         className="form-control"
         value={this.props.value || ''}
-        disabled={disabled}
+        disabled={this.props.disabled}
         onChange={this.handleChange}
         onKeyPress={this.handleKeyPress}
       />;
@@ -887,7 +891,7 @@ class TagsElement extends Component {
 
     // iterate through added Tags items and render them
     // with deletion button
-    let items = this.props.items.map(function(item) {
+    let items = this.props.items.map((item) => {
       let itmTxt;
       // in event that the passed item is a key of options,
       // render option value
@@ -898,28 +902,25 @@ class TagsElement extends Component {
         itmTxt = item;
       }
       return (
-          <button
-            className="btn btn-info btn-inline"
-            type="button"
-            onClick={this.handleRemove}
-            data-item={item}
-            key={item}
-          >
-            {itmTxt}
+        <button
+          className="btn btn-info btn-inline"
+          type="button"
+          onClick={this.handleRemove}
+          data-item={item}
+          key={item}
+        >
+          {itmTxt}
             &nbsp;
-            <span
-              className="glyphicon glyphicon-remove"
-              data-item={item}
-            />
-          </button>
+          <span
+            className="glyphicon glyphicon-remove"
+            data-item={item}
+          />
+        </button>
       );
-    }, this);
+    });
     return (
       <div className={elementClass}>
-        <label className="col-sm-3 control-label" htmlFor={this.props.id}>
-          {this.props.label}
-          {requiredHTML}
-        </label>
+        <InputLabel label={this.props.label} required={this.props.required} />
         <div className="col-sm-9">
           {items}
           {input}
@@ -929,7 +930,7 @@ class TagsElement extends Component {
             id={this.props.id + 'Add'}
             type="button"
             onClick={this.handleAdd}
-            >
+          >
             <span className="glyphicon glyphicon-plus"/>
             {this.props.btnLabel}
           </button>
@@ -973,11 +974,10 @@ TagsElement.defaultProps = {
   required: false,
   disabled: false,
   emptyOption: true,
-  hasError: false,
   allowDupl: false,
   useSearch: false,
   strictSearch: false, // only accept items specified in options
-  errorMessage: '',
+  errorMessage: null,
   pendingValKey: '',
   btnLabel: 'Add Tag',
   onUserInput: function() {
@@ -995,96 +995,78 @@ TagsElement.defaultProps = {
  * Textarea Component
  * React wrapper for a <textarea> element.
  */
-class TextareaElement extends Component {
-  /**
-   * @constructor
-   * @param {object} props - React Component properties
-   */
-  constructor(props) {
-    super(props);
-    this.handleChange = this.handleChange.bind(this);
-  }
-
-  /**
-   * Handle change
-   *
-   * @param {object} e - Event
-   */
-  handleChange(e) {
-    this.props.onUserInput(this.props.name, e.target.value);
-  }
-
+export class TextareaElement extends Component {
   /**
    * Renders the React component.
    *
    * @return {JSX} - React markup for the component
    */
   render() {
-    let disabled = this.props.disabled ? 'disabled' : null;
-    let required = this.props.required ? 'required' : null;
-    let requiredHTML = null;
-
-    // Add required asterix
-    if (required) {
-      requiredHTML = <span className="text-danger">*</span>;
-    }
-
     return (
-      <div className="row form-group">
-        <label className="col-sm-3 control-label" htmlFor={this.props.id}>
-          {this.props.label}
-          {requiredHTML}
-        </label>
-        <div className="col-sm-9">
-          <textarea
-            cols={this.props.cols}
-            rows={this.props.rows}
-            className="form-control"
-            name={this.props.name}
-            id={this.props.id}
-            value={this.props.value || ''}
-            required={required}
-            disabled={disabled}
-            onChange={this.handleChange}
-          >
-          </textarea>
-        </div>
-      </div>
+      <Field
+        id={this.props.id}
+        label={this.props.label}
+        required={this.props.required}
+        disabled={this.props.disabled}
+        errorMessage={this.props.errorMessage}
+        noMargins={this.props.noMargins}
+      >
+        <TextareaInput
+          cols={this.props.cols}
+          rows={this.props.rows}
+          name={this.props.name}
+          value={this.props.value || ''}
+          placeholder={this.props.placeholder}
+          onChange={(value) => this.props.onUserInput(
+            this.props.name, value
+          )}
+          onBlur={(value) => this.props.onUserBlur(
+            this.props.name, value
+          )}
+        />
+      </Field>
     );
   }
 }
 
 TextareaElement.propTypes = {
   name: PropTypes.string.isRequired,
-  label: PropTypes.string,
+  label: PropTypes.node,
   value: PropTypes.string,
+  placeholder: PropTypes.string,
   id: PropTypes.string,
   disabled: PropTypes.bool,
   required: PropTypes.bool,
   rows: PropTypes.number,
   cols: PropTypes.number,
+  noMargins: PropTypes.bool,
+  errorMessage: PropTypes.string,
   onUserInput: PropTypes.func,
+  onUserBlur: PropTypes.func,
 };
 
 TextareaElement.defaultProps = {
   name: '',
   label: '',
   value: '',
+  placeholder: '',
   id: null,
   disabled: false,
   required: false,
   rows: 4,
   cols: 25,
+  noMargins: false,
   onUserInput: function() {
     console.warn('onUserInput() callback is not set');
   },
+  onUserBlur: function() {},
 };
 
 /**
  * Textbox Component
  * React wrapper for a <input type="text"> element.
  */
-class TextboxElement extends Component {
+export class TextboxElement extends Component {
   /**
    * @constructor
    * @param {object} props - React Component properties
@@ -1123,43 +1105,45 @@ class TextboxElement extends Component {
    * @return {JSX} - React markup for the component
    */
   render() {
-    let disabled = this.props.disabled ? 'disabled' : null;
-    let required = this.props.required ? 'required' : null;
     let errorMessage = null;
-    let requiredHTML = null;
-    let elementClass = 'row form-group';
-
-    // Add required asterix
-    if (required) {
-      requiredHTML = <span className="text-danger">*</span>;
-    }
+    let elementClass = this.props.noMargins ? '' : 'row form-group';
 
     // Add error message
     if (this.props.errorMessage) {
       errorMessage = <span>{this.props.errorMessage}</span>;
-      elementClass = 'row form-group has-error';
+      elementClass = this.props.noMargins ?
+        'has-error' :
+        'row form-group has-error';
     }
-
 
     // Label prop needs to be provided to render label
     // (including empty label i.e. <TextboxElement label='' />)
     // and retain formatting. If label prop is not provided at all, the input
     // element will take up the whole row.
-    let label = null;
-    let inputClass = this.props.class;
-    if (this.props.label || this.props.label == '') {
-      label = (
-        <label className="col-sm-3 control-label" htmlFor={this.props.id}>
-          {this.props.label}
-          {requiredHTML}
-        </label>
-      );
-      inputClass = 'col-sm-9';
+    let inputClass = this.props.noMargins ? '' : this.props.class;
+    if (
+      !this.props.noMargins &&
+      (this.props.label || this.props.label == '')
+    ) {
+      inputClass = `col-sm-${this.props.labelPlacementTop ? '12' : '9'}`;
     }
 
     return (
-      <div className={elementClass}>
-        {label}
+      <div
+        className={elementClass}
+        style={this.props.labelPlacementTop ? {
+          display: 'flex',
+          flexDirection: 'column',
+        } : {}}
+      >
+        {!this.props.noMargins && (this.props.label || this.props.label == '') ?
+          (
+            <InputLabel
+              label={this.props.label}
+              required={this.props.required}
+              fullWidth={this.props.labelPlacementTop}
+            />
+          ) : null}
         <div className={inputClass}>
           <input
             type="text"
@@ -1167,8 +1151,8 @@ class TextboxElement extends Component {
             name={this.props.name}
             id={this.props.id}
             value={this.props.value || ''}
-            required={required}
-            disabled={disabled}
+            required={this.props.required}
+            disabled={this.props.disabled}
             onChange={this.handleChange}
             onBlur={this.handleBlur}
             autoComplete={this.props.autoComplete}
@@ -1183,7 +1167,7 @@ class TextboxElement extends Component {
 
 TextboxElement.propTypes = {
   name: PropTypes.string.isRequired,
-  label: PropTypes.string,
+  label: PropTypes.node,
   value: PropTypes.string,
   id: PropTypes.string,
   class: PropTypes.string,
@@ -1194,6 +1178,8 @@ TextboxElement.propTypes = {
   errorMessage: PropTypes.string,
   onUserInput: PropTypes.func,
   onUserBlur: PropTypes.func,
+  noMargins: PropTypes.bool,
+  labelPlacementTop: PropTypes.bool,
 };
 
 TextboxElement.defaultProps = {
@@ -1205,19 +1191,21 @@ TextboxElement.defaultProps = {
   autoComplete: null,
   disabled: false,
   required: false,
-  errorMessage: '',
+  errorMessage: null,
   onUserInput: function() {
     console.warn('onUserInput() callback is not set');
   },
   onUserBlur: function() {
   },
+  noMargins: false,
+  labelPlacementTop: false,
 };
 
 /**
  * EmailElement Component
  * React wrapper for a <input type="email"> element.
  */
-class EmailElement extends Component {
+export class EmailElement extends Component {
   /**
    * @constructor
    * @param {object} props - React Component properties
@@ -1256,43 +1244,38 @@ class EmailElement extends Component {
    * @return {JSX} - React markup for the component
    */
   render() {
-    let disabled = this.props.disabled ? 'disabled' : null;
-    let required = this.props.required ? 'required' : null;
     let errorMessage = null;
-    let requiredHTML = null;
-    let elementClass = 'row form-group';
-
-    // Add required asterix
-    if (required) {
-      requiredHTML = <span className="text-danger">*</span>;
-    }
+    let elementClass = this.props.noMargins ? '' : 'row form-group';
 
     // Add error message
     if (this.props.errorMessage) {
       errorMessage = <span>{this.props.errorMessage}</span>;
-      elementClass = 'row form-group has-error';
+      elementClass = this.props.noMargins ?
+        'has-error' :
+        'row form-group has-error';
     }
-
 
     // Label prop needs to be provided to render label
     // (including empty label i.e. <TextboxElement label='' />)
     // and retain formatting. If label prop is not provided at all, the input
     // element will take up the whole row.
-    let label = null;
-    let inputClass = this.props.class;
-    if (this.props.label || this.props.label == '') {
-      label = (
-        <label className="col-sm-3 control-label" htmlFor={this.props.id}>
-          {this.props.label}
-          {requiredHTML}
-        </label>
-      );
+    let inputClass = this.props.noMargins ? '' : this.props.class;
+    if (
+      !this.props.noMargins &&
+      (this.props.label || this.props.label == '')
+    ) {
       inputClass = 'col-sm-9';
     }
 
     return (
       <div className={elementClass}>
-        {label}
+        {!this.props.noMargins && (this.props.label || this.props.label == '') ?
+          (
+            <InputLabel
+              label={this.props.label}
+              required={this.props.required}
+            />
+          ) : null}
         <div className={inputClass}>
           <input
             type="email"
@@ -1301,8 +1284,8 @@ class EmailElement extends Component {
             name={this.props.name}
             id={this.props.id}
             value={this.props.value || ''}
-            required={required}
-            disabled={disabled}
+            required={this.props.required}
+            disabled={this.props.disabled}
             onChange={this.handleChange}
             onBlur={this.handleBlur}
             autoComplete={this.props.autoComplete}
@@ -1316,7 +1299,7 @@ class EmailElement extends Component {
 }
 EmailElement.propTypes = {
   name: PropTypes.string.isRequired,
-  label: PropTypes.string,
+  label: PropTypes.node,
   value: PropTypes.string,
   id: PropTypes.string,
   class: PropTypes.string,
@@ -1327,6 +1310,7 @@ EmailElement.propTypes = {
   errorMessage: PropTypes.string,
   onUserInput: PropTypes.func,
   onUserBlur: PropTypes.func,
+  noMargins: PropTypes.bool,
 };
 EmailElement.defaultProps = {
   name: '',
@@ -1337,19 +1321,20 @@ EmailElement.defaultProps = {
   autoComplete: null,
   disabled: false,
   required: false,
-  errorMessage: '',
+  errorMessage: null,
   onUserInput: function() {
     console.warn('onUserInput() callback is not set');
   },
   onUserBlur: function() {
   },
+  noMargins: false,
 };
 
 /**
  * Password Component
  * React wrapper for a <input type="password"> element.
  */
-class PasswordElement extends Component {
+export class PasswordElement extends Component {
   /**
    * @constructor
    * @param {object} props - React Component properties
@@ -1410,16 +1395,8 @@ class PasswordElement extends Component {
    * @return {JSX} - React markup for the component
    */
   render() {
-    let disabled = this.props.disabled ? 'disabled' : null;
-    let required = this.props.required ? 'required' : null;
     let errorMessage = null;
-    let requiredHTML = null;
     let elementClass = 'row form-group';
-
-    // Add required asterix
-    if (required) {
-      requiredHTML = <span className='text-danger'>*</span>;
-    }
 
     // Add error message
     if (this.props.errorMessage) {
@@ -1427,24 +1404,21 @@ class PasswordElement extends Component {
       elementClass = 'row form-group has-error';
     }
 
-    let label = null;
-    if (this.props.label) {
-      label = (
-        <label className='col-sm-3 control-label' htmlFor={this.props.id}>
-          {this.props.label}
-          {requiredHTML}
-        </label>
-      );
-    }
     const passwordDisplayType = this.state.active
       ? this.state.on.type
       : this.state.off.type;
     const passwordDisplayIcon = this.state.active
       ? this.state.on.icon
       : this.state.off.icon;
+
     return (
       <div className={elementClass}>
-        {label}
+        {this.props.label && (
+          <InputLabel
+            label={this.props.label}
+            required={this.props.required}
+          />
+        )}
         <div className={this.props.class}>
           <input
             type={passwordDisplayType}
@@ -1452,8 +1426,8 @@ class PasswordElement extends Component {
             name={this.props.name}
             id={this.props.id}
             value={this.props.value || ''}
-            required={required}
-            disabled={disabled}
+            required={this.props.required}
+            disabled={this.props.disabled}
             onChange={this.handleChange}
             onBlur={this.handleBlur}
             autoComplete={this.props.autoComplete}
@@ -1498,7 +1472,7 @@ PasswordElement.defaultProps = {
   disabled: false,
   required: false,
   autoComplete: null,
-  errorMessage: '',
+  errorMessage: null,
   onUserInput: function() {
     console.warn('onUserInput() callback is not set');
   },
@@ -1510,7 +1484,7 @@ PasswordElement.defaultProps = {
  * Date Component
  * React wrapper for a <input type="date"> element.
  */
-class DateElement extends Component {
+export class DateElement extends Component {
   /**
    * @constructor
    * @param {object} props - React Component properties
@@ -1518,40 +1492,6 @@ class DateElement extends Component {
   constructor(props) {
     super(props);
     this.handleChange = this.handleChange.bind(this);
-  }
-
-  /**
-   * Called by React when the component has been rendered on the page.
-   */
-  componentDidMount() {
-    // Check if props minYear and maxYear are valid values if supplied
-    let minYear = this.props.minYear;
-    let maxYear = this.props.maxYear;
-    if (this.props.minYear === '' || this.props.minYear === null) {
-      minYear = '1000';
-    }
-    if (this.props.maxYear === '' || this.props.maxYear === null) {
-      maxYear = '9999';
-    }
-    let monthInputs = $('input[type=month][name=' + this.props.name+']');
-    monthInputs.datepicker({
-      dateFormat: 'yy-mm',
-      changeMonth: true,
-      changeYear: true,
-      yearRange: minYear + ':' + maxYear,
-      constrainInput: true,
-      onChangeMonthYear: (y, m, d) => {
-        // Update date in the input field
-        $(this).datepicker('setDate', new Date(y, m - 1, d.selectedDay));
-      },
-      onSelect: (dateText, picker) => {
-        this.props.onUserInput(this.props.name, dateText);
-      },
-    });
-    monthInputs.attr('placeholder', 'yyyy-mm');
-    monthInputs.on('keydown paste', (e) => {
-      e.preventDefault();
-    });
   }
 
   /**
@@ -1574,19 +1514,11 @@ class DateElement extends Component {
    * @return {JSX} - React markup for the component
    */
   render() {
-    let disabled = this.props.disabled ? 'disabled' : null;
-    let required = this.props.required ? 'required' : null;
-    let requiredHTML = null;
     let errorMessage = null;
     let elementClass = 'row form-group';
 
-    // Add required asterix
-    if (required) {
-      requiredHTML = <span className="text-danger">*</span>;
-    }
-
     // Add error message
-    if (this.props.hasError
+    if (this.props.errorMessage
        || (this.props.required && this.props.value === '')
     ) {
       errorMessage = <span>{this.props.errorMessage}</span>;
@@ -1622,21 +1554,25 @@ class DateElement extends Component {
       maxFullDate = maxYear + '-' + currentMonth;
     }
 
-    let labelHTML;
-    let classSz = 'col-sm-12';
-    if (this.props.label) {
-        labelHTML = <label
-            className="col-sm-3 control-label"
-            htmlFor={this.props.label}>
-          {this.props.label}
-          {requiredHTML}
-        </label>;
-        classSz = 'col-sm-9';
-    };
+    const wrapperClass =
+      this.props.label && !this.props.labelPlacementTop ?
+        'col-sm-9' : 'col-sm-12';
     return (
-      <div className={elementClass}>
-        {labelHTML}
-        <div className={classSz}>
+      <div
+        className={elementClass}
+        style={this.props.labelPlacementTop ? {
+          display: 'flex',
+          flexDirection: 'column',
+        } : {}}
+      >
+        {this.props.label && (
+          <InputLabel
+            label={this.props.label}
+            required={this.props.required}
+            fullWidth={this.props.labelPlacementTop}
+          />
+        )}
+        <div className={wrapperClass}>
           <input
             type={inputType}
             className="form-control"
@@ -1646,8 +1582,8 @@ class DateElement extends Component {
             max={maxFullDate}
             onChange={this.handleChange}
             value={this.props.value || ''}
-            required={required}
-            disabled={disabled}
+            required={this.props.required}
+            disabled={this.props.disabled}
           />
           {errorMessage}
         </div>
@@ -1661,14 +1597,14 @@ DateElement.propTypes = {
   label: PropTypes.string,
   value: PropTypes.string,
   id: PropTypes.string,
-  maxYear: PropTypes.string,
-  minYear: PropTypes.string,
+  maxYear: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+  minYear: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
   dateFormat: PropTypes.string,
   disabled: PropTypes.bool,
   required: PropTypes.bool,
-  hasError: PropTypes.bool,
   errorMessage: PropTypes.string,
   onUserInput: PropTypes.func,
+  labelPlacementTop: PropTypes.bool,
 };
 
 DateElement.defaultProps = {
@@ -1681,18 +1617,203 @@ DateElement.defaultProps = {
   dateFormat: 'YMd',
   disabled: false,
   required: false,
-  hasError: false,
-  errorMessage: 'The field is required!',
+  errorMessage: null,
   onUserInput: function() {
     console.warn('onUserInput() callback is not set');
   },
+  labelPlacementTop: false,
 };
+
+/**
+ * Date range component.
+ * React wrapper for filtering date values between two bounds.
+ */
+class DateRangeElementBase extends Component {
+  /**
+   * @constructor
+   * @param {object} props - React Component properties
+   */
+  constructor(props) {
+    super(props);
+    this.handleChange = this.handleChange.bind(this);
+  }
+
+  /**
+   * Handle change
+   *
+   * @param {object} e - Event
+   */
+  handleChange(e) {
+    this.props.onUserInput(
+      this.props.name,
+      {
+        ...this.props.value,
+        [e.target.dataset.rangeBound]: e.target.value,
+      }
+    );
+  }
+
+  /**
+   * Renders the React component.
+   *
+   * @return {JSX} - React markup for the component
+   */
+  render() {
+    const value = this.props.value || {};
+    const minID = `${this.props.id || this.props.name}_min`;
+    const maxID = `${this.props.id || this.props.name}_max`;
+    const minRangeLabel = this.props.minLabel ?
+      this.props.minLabel :
+      this.props.t('Minimum', {ns: 'loris'});
+    const maxRangeLabel = this.props.maxLabel ?
+      this.props.maxLabel :
+      this.props.t('Maximum', {ns: 'loris'});
+    const minLabel = this.props.labelPlacementTop && this.props.label ?
+      this.props.t('{{label}} Minimum', {
+        ns: 'loris',
+        label: this.props.label,
+      }) : minRangeLabel;
+    const maxLabel = this.props.labelPlacementTop && this.props.label ?
+      this.props.t('{{label}} Maximum', {
+        ns: 'loris',
+        label: this.props.label,
+      }) : maxRangeLabel;
+    const wrapperClass =
+      this.props.label && !this.props.labelPlacementTop ?
+        'col-sm-9' : 'col-sm-12';
+
+    let minYear = this.props.minYear;
+    let maxYear = this.props.maxYear;
+    if (this.props.minYear === '' || this.props.minYear === null) {
+      minYear = '1000';
+    }
+    if (this.props.maxYear === '' || this.props.maxYear === null) {
+      maxYear = '9999';
+    }
+
+    const currentDate = new Date();
+    const currentDay = `${currentDate.getDate()}`.padStart(2, '0');
+    const currentMonth = `${currentDate.getMonth() + 1}`.padStart(2, '0');
+
+    let inputType = 'date';
+    let minFullDate = minYear + '-01-01';
+    let maxFullDate = maxYear + '-' + currentMonth + '-' + currentDay;
+    if (!this.props.dateFormat.match(/d/i)) {
+      inputType = 'month';
+      minFullDate = minYear + '-01';
+      maxFullDate = maxYear + '-' + currentMonth;
+    }
+
+    return (
+      <div
+        className="row form-group"
+        style={this.props.labelPlacementTop ? {
+          display: 'flex',
+          flexDirection: 'column',
+        } : {}}
+      >
+        {this.props.label && !this.props.labelPlacementTop && (
+          <InputLabel
+            label={this.props.label}
+            required={this.props.required}
+            fullWidth={this.props.labelPlacementTop}
+          />
+        )}
+        <div className={wrapperClass}>
+          <div style={{display: 'flex', gap: '8px'}}>
+            <div style={{flex: 1}}>
+              <label htmlFor={minID}>
+                {minLabel}
+              </label>
+              <input
+                type={inputType}
+                className="form-control"
+                name={`${this.props.name}Min`}
+                data-range-bound="min"
+                id={minID}
+                min={minFullDate}
+                max={maxFullDate}
+                value={value.min || ''}
+                placeholder={minLabel}
+                required={this.props.required}
+                disabled={this.props.disabled}
+                onChange={this.handleChange}
+              />
+            </div>
+            <div style={{flex: 1}}>
+              <label htmlFor={maxID}>
+                {maxLabel}
+              </label>
+              <input
+                type={inputType}
+                className="form-control"
+                name={`${this.props.name}Max`}
+                data-range-bound="max"
+                id={maxID}
+                min={minFullDate}
+                max={maxFullDate}
+                value={value.max || ''}
+                placeholder={maxLabel}
+                required={this.props.required}
+                disabled={this.props.disabled}
+                onChange={this.handleChange}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+}
+
+DateRangeElementBase.propTypes = {
+  name: PropTypes.string.isRequired,
+  label: PropTypes.string,
+  value: PropTypes.shape({
+    min: PropTypes.string,
+    max: PropTypes.string,
+  }),
+  id: PropTypes.string,
+  maxYear: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+  minYear: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+  dateFormat: PropTypes.string,
+  disabled: PropTypes.bool,
+  required: PropTypes.bool,
+  onUserInput: PropTypes.func,
+  labelPlacementTop: PropTypes.bool,
+  minLabel: PropTypes.string,
+  maxLabel: PropTypes.string,
+  t: PropTypes.func,
+};
+
+DateRangeElementBase.defaultProps = {
+  name: '',
+  label: '',
+  value: {},
+  id: null,
+  maxYear: '9999',
+  minYear: '1000',
+  dateFormat: 'YMd',
+  disabled: false,
+  required: false,
+  onUserInput: function() {
+    console.warn('onUserInput() callback is not set');
+  },
+  t: function(text) {
+    return text;
+  },
+  labelPlacementTop: false,
+  minLabel: '',
+  maxLabel: '',
+};
+
+export const DateRangeElement = withTranslation('loris')(DateRangeElementBase);
 
 /**
  * Time Component
  * React wrapper for a <input type="time"> element.
  */
-class TimeElement extends Component {
+export class TimeElement extends Component {
   /**
    * @constructor
    * @param {object} props - React Component properties
@@ -1718,31 +1839,25 @@ class TimeElement extends Component {
    * @return {JSX} - React markup for the component
    */
   render() {
-    let disabled = this.props.disabled ? 'disabled' : null;
-    let required = this.props.required ? 'required' : null;
-    let requiredHTML = null;
-    let label;
-    let classSz;
-
-    // Add required asterix
-    if (required) {
-      requiredHTML = <span className="text-danger">*</span>;
-    }
-    if (this.props.label) {
-        label = <label className="col-sm-3 control-label"
-            htmlFor={this.props.label}>
-          {this.props.label}
-          {requiredHTML}
-            </label>;
-        classSz = 'col-sm-9';
-    } else {
-        classSz = 'col-sm-12';
-    }
-
+    const wrapperClass =
+      this.props.label && !this.props.labelPlacementTop ?
+        'col-sm-9' : 'col-sm-12';
     return (
-      <div className="row form-group">
-        {label}
-        <div className={classSz}>
+      <div
+        className="row form-group"
+        style={this.props.labelPlacementTop ? {
+          display: 'flex',
+          flexDirection: 'column',
+        } : {}}
+      >
+        {this.props.label && (
+          <InputLabel
+            label={this.props.label}
+            required={this.props.required}
+            fullWidth={this.props.labelPlacementTop}
+          />
+        )}
+        <div className={wrapperClass}>
           <input
             type="time"
             className="form-control"
@@ -1750,8 +1865,8 @@ class TimeElement extends Component {
             id={this.props.id}
             onChange={this.handleChange}
             value={this.props.value || ''}
-            required={required}
-            disabled={disabled}
+            required={this.props.required}
+            disabled={this.props.disabled}
             pattern="([0-1][0-9]|2[0-4]|[1-9]):([0-5][0-9])(:([0-5][0-9]))?"
             title={'Input must be in one of the following formats: '
                   + 'HH:MM or HH:MM:SS'}
@@ -1770,6 +1885,7 @@ TimeElement.propTypes = {
   disabled: PropTypes.bool,
   required: PropTypes.bool,
   onUserInput: PropTypes.func,
+  labelPlacementTop: PropTypes.bool,
 };
 
 TimeElement.defaultProps = {
@@ -1782,19 +1898,21 @@ TimeElement.defaultProps = {
   onUserInput: function() {
     console.warn('onUserInput() callback is not set');
   },
+  labelPlacementTop: false,
 };
 
 /**
- * Numeric Component
- * React wrapper for a <input type="number"> element.
+ * DateTime Component
+ * React wrapper for a <input type="datetime-local"> element.
  */
-class NumericElement extends Component {
+export class DateTimeElement extends Component {
   /**
    * @constructor
    * @param {object} props - React Component properties
    */
   constructor(props) {
     super(props);
+
     this.handleChange = this.handleChange.bind(this);
   }
 
@@ -1813,56 +1931,37 @@ class NumericElement extends Component {
    * @return {JSX} - React markup for the component
    */
   render() {
-    const {disabled, required} = this.props;
-    let requiredHTML = required ? <span className="text-danger">*</span> : null;
-    let errorMessage = null;
-    let elementClass = 'row form-group';
-
-    // Add error message
-    if (this.props.errorMessage) {
-      errorMessage = <span>{this.props.errorMessage}</span>;
-      elementClass = 'row form-group has-error';
-    }
-
-    let labelHTML;
-    let classSz = 'col-sm-12';
-    if (this.props.label) {
-        labelHTML = <label
-            className="col-sm-3 control-label"
-            htmlFor={this.props.label}>
-          {this.props.label}
-          {requiredHTML}
-        </label>;
-        classSz = 'col-sm-9';
-    };
-
+    const wrapperClass = this.props.label ? 'col-sm-9' : 'col-sm-12';
     return (
-      <div className={elementClass}>
-        {labelHTML}
-        <div className={classSz}>
+      <div className="row form-group">
+        {this.props.label && (
+          <InputLabel
+            label={this.props.label}
+            required={this.props.required}
+          />
+        )}
+        <div className={wrapperClass}>
           <input
-            type="number"
+            type="datetime-local"
             className="form-control"
             name={this.props.name}
             id={this.props.id}
-            min={this.props.min}
-            max={this.props.max}
-            value={this.props.value || ''}
-            disabled={disabled}
-            required={required}
             onChange={this.handleChange}
+            value={this.props.value || ''}
+            required={this.props.required}
+            disabled={this.props.disabled}
+            pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-5][0-9])?"
+            title={'Input must be in one of the following formats: '
+                  + 'YYYY-MM-DDTHH:MM or YYYY-MM-DDTHH:MM:SS'}
           />
-          {errorMessage}
         </div>
       </div>
     );
   }
 }
 
-NumericElement.propTypes = {
+DateTimeElement.propTypes = {
   name: PropTypes.string.isRequired,
-  min: PropTypes.number,
-  max: PropTypes.number,
   label: PropTypes.string,
   value: PropTypes.string,
   id: PropTypes.string,
@@ -1871,10 +1970,73 @@ NumericElement.propTypes = {
   onUserInput: PropTypes.func,
 };
 
+DateTimeElement.defaultProps = {
+  name: '',
+  label: '',
+  value: '',
+  id: '',
+  disabled: false,
+  required: false,
+  onUserInput: function() {
+    console.warn('onUserInput() callback is not set');
+  },
+};
+
+/**
+ * Numeric Component
+ * React wrapper for a <input type="number"> element.
+ */
+export class NumericElement extends Component {
+  /**
+   * Renders the React component.
+   *
+   * @return {JSX} - React markup for the component
+   */
+  render() {
+    return (
+      <Field
+        id={this.props.id}
+        label={this.props.label || undefined}
+        required={this.props.required}
+        disabled={this.props.disabled}
+        errorMessage={this.props.errorMessage}
+        labelPlacementTop={this.props.labelPlacementTop}
+      >
+        <NumberInput
+          name={this.props.name}
+          min={this.props.min}
+          max={this.props.max}
+          step={this.props.step}
+          value={this.props.value || ''}
+          onChange={(value) => this.props.onUserInput(
+            this.props.name, value
+          )}
+        />
+      </Field>
+    );
+  }
+}
+
+NumericElement.propTypes = {
+  name: PropTypes.string.isRequired,
+  min: PropTypes.number,
+  max: PropTypes.number,
+  step: PropTypes.string,
+  label: PropTypes.string,
+  value: PropTypes.string,
+  id: PropTypes.string,
+  disabled: PropTypes.bool,
+  required: PropTypes.bool,
+  onUserInput: PropTypes.func,
+  errorMessage: PropTypes.string,
+  labelPlacementTop: PropTypes.bool,
+};
+
 NumericElement.defaultProps = {
   name: '',
   min: null,
   max: null,
+  step: '1',
   label: '',
   value: '',
   id: null,
@@ -1883,11 +2045,165 @@ NumericElement.defaultProps = {
   onUserInput: function() {
     console.warn('onUserInput() callback is not set');
   },
+  labelPlacementTop: false,
 };
 
 /**
+ * Numeric range component.
+ * React wrapper for filtering a numeric value between two bounds.
+ */
+class NumericRangeElementBase extends Component {
+  /**
+   * @constructor
+   * @param {object} props - React Component properties
+   */
+  constructor(props) {
+    super(props);
+    this.handleChange = this.handleChange.bind(this);
+  }
+
+  /**
+   * Handle change
+   *
+   * @param {object} e - Event
+   */
+  handleChange(e) {
+    this.props.onUserInput(
+      this.props.name,
+      {
+        ...this.props.value,
+        [e.target.dataset.rangeBound]: e.target.value,
+      }
+    );
+  }
+
+  /**
+   * Renders the React component.
+   *
+   * @return {JSX} - React markup for the component
+   */
+  render() {
+    const value = this.props.value || {};
+    const minID = `${this.props.id || this.props.name}_min`;
+    const maxID = `${this.props.id || this.props.name}_max`;
+    const minLabel = this.props.minLabel ?
+      this.props.minLabel :
+      this.props.t('Minimum', {ns: 'loris'});
+    const maxLabel = this.props.maxLabel ?
+      this.props.maxLabel :
+      this.props.t('Maximum', {ns: 'loris'});
+    const wrapperClass =
+      this.props.label && !this.props.labelPlacementTop ?
+        'col-sm-9' : 'col-sm-12';
+
+    return (
+      <div
+        className="row form-group"
+        style={this.props.labelPlacementTop ?
+          {display: 'flex', flexDirection: 'column'} : {}}
+      >
+        {this.props.label && (
+          <InputLabel
+            label={this.props.label}
+            required={this.props.required}
+            fullWidth={this.props.labelPlacementTop}
+          />
+        )}
+        <div className={wrapperClass}>
+          <div style={{display: 'flex', gap: '8px'}}>
+            <div style={{flex: 1}}>
+              <label className="sr-only" htmlFor={minID}>
+                {minLabel}
+              </label>
+              <input
+                type="number"
+                className="form-control"
+                name={`${this.props.name}Min`}
+                data-range-bound="min"
+                id={minID}
+                min={this.props.min}
+                max={this.props.max}
+                step={this.props.step}
+                value={value.min || ''}
+                placeholder={minLabel}
+                disabled={this.props.disabled}
+                onChange={this.handleChange}
+              />
+            </div>
+            <div style={{flex: 1}}>
+              <label className="sr-only" htmlFor={maxID}>
+                {maxLabel}
+              </label>
+              <input
+                type="number"
+                className="form-control"
+                name={`${this.props.name}Max`}
+                data-range-bound="max"
+                id={maxID}
+                min={this.props.min}
+                max={this.props.max}
+                step={this.props.step}
+                value={value.max || ''}
+                placeholder={maxLabel}
+                disabled={this.props.disabled}
+                onChange={this.handleChange}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+}
+
+NumericRangeElementBase.propTypes = {
+  name: PropTypes.string.isRequired,
+  min: PropTypes.number,
+  max: PropTypes.number,
+  step: PropTypes.string,
+  label: PropTypes.string,
+  value: PropTypes.shape({
+    min: PropTypes.string,
+    max: PropTypes.string,
+  }),
+  id: PropTypes.string,
+  disabled: PropTypes.bool,
+  required: PropTypes.bool,
+  onUserInput: PropTypes.func,
+  labelPlacementTop: PropTypes.bool,
+  minLabel: PropTypes.string,
+  maxLabel: PropTypes.string,
+  t: PropTypes.func,
+};
+
+NumericRangeElementBase.defaultProps = {
+  name: '',
+  min: null,
+  max: null,
+  step: '1',
+  label: '',
+  value: {},
+  id: null,
+  required: false,
+  disabled: false,
+  onUserInput: function() {
+    console.warn('onUserInput() callback is not set');
+  },
+  t: function(text) {
+    return text;
+  },
+  labelPlacementTop: false,
+  minLabel: '',
+  maxLabel: '',
+};
+
+export const NumericRangeElement = withTranslation('loris')(
+  NumericRangeElementBase
+);
+
+/**
  * File Component
- * React wrapper for a simple or 'multiple' <select> element.
+ * React wrapper for a simple or 'multiple' <input type="file"> element.
  */
 class FileElement extends Component {
   /**
@@ -1906,8 +2222,10 @@ class FileElement extends Component {
    */
   handleChange(e) {
     // Send current file to parent component
-    const file = e.target.files[0] ? e.target.files[0] : '';
-    this.props.onUserInput(this.props.name, file);
+    const files = e.target.files
+      ? (this.props.allowMultiple ? e.target.files : e.target.files[0])
+      : '';
+    this.props.onUserInput(this.props.name, files);
   }
 
   /**
@@ -1916,32 +2234,30 @@ class FileElement extends Component {
    * @return {JSX} - React markup for the component
    */
   render() {
-    const required = this.props.required ? 'required' : null;
-
     let fileName = undefined;
+
     if (this.props.value) {
       switch (typeof this.props.value) {
-        case 'string':
-          fileName = this.props.value;
-          break;
+      case 'string':
+        fileName = this.props.value;
+        break;
 
-        case 'object':
+      case 'object':
+        if (this.props.value instanceof FileList) {
+          const files = this.props.value;
+          fileName = Array.from(files).map((file) => file.name).join(', ');
+        } else {
           fileName = this.props.value.name;
-          break;
+        }
+        break;
 
-        default:
-          break;
+      default:
+        break;
       }
     }
 
-    let requiredHTML = null;
     let errorMessage = '';
     let elementClass = 'row form-group';
-
-    // Add required asterix
-    if (required) {
-      requiredHTML = <span className="text-danger">*</span>;
-    }
 
     const truncateEllipsis = {
       display: 'table',
@@ -1957,7 +2273,7 @@ class FileElement extends Component {
     };
 
     // Add error message
-    if (this.props.hasError) {
+    if (this.props.errorMessage) {
       errorMessage = this.props.errorMessage;
       elementClass = 'row form-group has-error';
     }
@@ -1975,9 +2291,7 @@ class FileElement extends Component {
       truncateEllipsis.paddingTop = '7px';
       return (
         <div className={elementClass}>
-          <label className="col-sm-3 control-label">
-            {this.props.label}
-          </label>
+          <InputLabel label={this.props.label} />
           <div className="col-sm-9">
             <div style={truncateEllipsis}>
               <span style={truncateEllipsisChild}>{fileName}</span>
@@ -1987,24 +2301,16 @@ class FileElement extends Component {
       );
     }
 
-    let labelHTML;
-    let classSz;
-    if (this.props.label) {
-        labelHTML = <label className="col-sm-3 control-label">
-          {this.props.label}
-          {requiredHTML}
-        </label>;
-        classSz = 'col-sm-9';
-    } else {
-        classSz = 'col-sm-12';
-    }
+    const wrapperClass = this.props.label ? 'col-sm-9' : 'col-sm-12';
     return (
       <div className={elementClass}>
-        {labelHTML}
-        <div className={classSz}>
+        {this.props.label && (
+          <InputLabel label={this.props.label} required={this.props.required} />
+        )}
+        <div className={wrapperClass}>
           <div className="input-group">
             <div tabIndex="-1"
-                 className="form-control file-caption kv-fileinput-caption">
+              className="form-control file-caption kv-fileinput-caption">
               <div style={truncateEllipsis}>
                 <span style={truncateEllipsisChild}>{fileName}</span>
               </div>
@@ -2012,13 +2318,15 @@ class FileElement extends Component {
             </div>
             <div className="input-group-btn">
               <div className="btn btn-primary btn-file">
-                <i className="glyphicon glyphicon-folder-open"></i> Browse
+                <i className="glyphicon glyphicon-folder-open"></i>
+                {' ' + this.props.t('Browse', {ns: 'loris'})}
                 <input
                   type="file"
                   className="fileUpload"
                   name={this.props.name}
                   onChange={this.handleChange}
-                  required={required}
+                  required={this.props.required}
+                  multiple={this.props.allowMultiple}
                 />
               </div>
             </div>
@@ -2040,9 +2348,12 @@ FileElement.propTypes = {
   id: PropTypes.string,
   disabled: PropTypes.bool,
   required: PropTypes.bool,
-  hasError: PropTypes.bool,
+  allowMultiple: PropTypes.bool,
   errorMessage: PropTypes.string,
   onUserInput: PropTypes.func,
+
+  // Provided by withTranslation HOC
+  t: PropTypes.func,
 };
 
 FileElement.defaultProps = {
@@ -2052,12 +2363,16 @@ FileElement.defaultProps = {
   id: null,
   disabled: false,
   required: false,
-  hasError: false,
-  errorMessage: 'The field is required!',
+  allowMultiple: false,
+  errorMessage: null,
   onUserInput: function() {
     console.warn('onUserInput() callback is not set');
   },
 };
+
+// Wrap FileElement with translation HOC
+const FileElementWithTranslation = withTranslation('loris')(FileElement);
+export {FileElementWithTranslation as FileElement};
 
 /**
  * Static element component.
@@ -2074,7 +2389,7 @@ FileElement.defaultProps = {
  * />
  * ```
  */
-class StaticElement extends Component {
+export class StaticElement extends Component {
   /**
    * @constructor
    * @param {object} props - React Component properties
@@ -2089,21 +2404,15 @@ class StaticElement extends Component {
    * @return {JSX} - React markup for the component
    */
   render() {
-    let label = null;
-    if (this.props.label) {
-      label = (
-        <label className="col-sm-3 control-label">
-          {this.props.label}
-        </label>
-      );
-    }
     return (
       <div className="row form-group">
-        {label}
+        {this.props.label && (
+          <InputLabel label={this.props.label} />
+        )}
         <div className={this.props.class}>
-          <p className={this.props.textClass}>
+          <div className={this.props.textClass}>
             {this.props.text}
-          </p>
+          </div>
         </div>
       </div>
     );
@@ -2118,6 +2427,7 @@ StaticElement.propTypes = {
     PropTypes.string,
     PropTypes.element,
   ]),
+  class: PropTypes.string,
 };
 
 StaticElement.defaultProps = {
@@ -2132,7 +2442,7 @@ StaticElement.defaultProps = {
  * Used to display a header element with specific level (1-6) as part of a form
  *
  */
-class HeaderElement extends Component {
+export class HeaderElement extends Component {
   /**
    * @constructor
    * @param {object} props - React Component properties
@@ -2173,7 +2483,7 @@ HeaderElement.defaultProps = {
  * Link element component.
  * Used to link plain/formated text to an href destination as part of a form
  */
-class LinkElement extends Component {
+export class LinkElement extends Component {
   /**
    * @constructor
    * @param {object} props - React Component properties
@@ -2190,9 +2500,7 @@ class LinkElement extends Component {
   render() {
     return (
       <div className="row form-group">
-        <label className="col-sm-3 control-label">
-          {this.props.label}
-        </label>
+        <InputLabel label={this.props.label} />
         <div className="col-sm-9">
           <p className="form-control-static">
             <a href={this.props.href}>{this.props.text}</a>
@@ -2222,7 +2530,7 @@ LinkElement.defaultProps = {
  * Checkbox Component
  * React wrapper for a <input type="checkbox"> element.
  */
-class CheckboxElement extends React.Component {
+export class CheckboxElement extends React.Component {
   /**
    * @constructor
    */
@@ -2246,8 +2554,6 @@ class CheckboxElement extends React.Component {
    * @return {JSX} - React markup for the component
    */
   render() {
-    let disabled = this.props.disabled ? 'disabled' : null;
-    let required = this.props.required ? 'required' : null;
     let errorMessage = null;
     let requiredHTML = null;
     let elementClass = this.props.class + ' ' + this.props.offset;
@@ -2256,7 +2562,7 @@ class CheckboxElement extends React.Component {
       : {paddingRight: '5px', display: 'inline-block'};
 
     // Add required asterix
-    if (required) {
+    if (this.props.required) {
       requiredHTML = <span className="text-danger">*</span>;
     }
 
@@ -2268,7 +2574,7 @@ class CheckboxElement extends React.Component {
 
     return (
       <div className={elementClass}>
-        <div className={'col-sm-12'}>
+        <div className="col-sm-12">
           <label htmlFor={this.props.id}>
             <div style={divStyle}>
               <input
@@ -2276,8 +2582,8 @@ class CheckboxElement extends React.Component {
                 name={this.props.name}
                 id={this.props.id}
                 checked={this.props.value}
-                required={required}
-                disabled={disabled}
+                required={this.props.required}
+                disabled={this.props.disabled}
                 onChange={this.handleChange}
               />
             </div>
@@ -2309,7 +2615,7 @@ CheckboxElement.defaultProps = {
   id: null,
   disabled: false,
   required: false,
-  errorMessage: '',
+  errorMessage: null,
   offset: 'col-sm-offset-3',
   class: 'checkbox-inline',
   elementClass: 'checkbox-inline col-sm-offset-3',
@@ -2322,7 +2628,7 @@ CheckboxElement.defaultProps = {
  * Button component
  * React wrapper for <button> element, typically used to submit forms
  */
-class ButtonElement extends Component {
+export class ButtonElement extends Component {
   /**
    * @constructor
    * @param {object} props - React Component properties
@@ -2359,7 +2665,11 @@ class ButtonElement extends Component {
             onClick={this.handleClick}
             disabled={this.props.disabled}
           >
-            {this.props.label}
+            {
+              this.props.disabled
+                ? (this.props.disabledLabel ?? this.props.label)
+                : this.props.label
+            }
           </button>
         </div>
       </div>
@@ -2373,14 +2683,18 @@ ButtonElement.propTypes = {
   label: PropTypes.string,
   type: PropTypes.string,
   disabled: PropTypes.bool,
+  disabledLabel: PropTypes.string,
   style: PropTypes.object,
   onUserInput: PropTypes.func,
+  columnSize: PropTypes.string,
+  buttonClass: PropTypes.string,
 };
 
 ButtonElement.defaultProps = {
   label: 'Submit',
   type: 'submit',
   disabled: null,
+  disabledLabel: null,
   buttonClass: 'btn btn-primary',
   columnSize: 'col-sm-9 col-sm-offset-3',
   onUserInput: function() {
@@ -2393,41 +2707,41 @@ ButtonElement.defaultProps = {
  * React wrapper for <button> element that is used for Call to Actions, usually
  * outside the context of forms.
  */
- class CTA extends Component {
+export class CTA extends Component {
   /**
    * Renders the React component.
    *
    * @return {JSX} - React markup for the component
    */
-   render() {
-     return (
-       <button
-         className={this.props.buttonClass}
-         onClick={this.props.onUserInput}
-       >
-         {this.props.label}
-       </button>
-     );
-   }
- }
+  render() {
+    return (
+      <button
+        className={this.props.buttonClass}
+        onClick={this.props.onUserInput}
+      >
+        {this.props.label}
+      </button>
+    );
+  }
+}
 
-  CTA.propTypes = {
-   label: PropTypes.string,
-   buttonClass: PropTypes.string,
-   onUserInput: PropTypes.func,
- };
+CTA.propTypes = {
+  label: PropTypes.string,
+  buttonClass: PropTypes.string,
+  onUserInput: PropTypes.func,
+};
 
-  CTA.defaultProps = {
-   buttonClass: 'btn btn-primary',
-   onUserInput: function() {
-     console.warn('onUserInput() callback is not set');
-   },
- };
+CTA.defaultProps = {
+  buttonClass: 'btn btn-primary',
+  onUserInput: function() {
+    console.warn('onUserInput() callback is not set');
+  },
+};
 
 /**
  * Generic form element.
  */
-class LorisElement extends Component {
+export class LorisElement extends Component {
   /**
    * @constructor
    * @param {object} props - React Component properties
@@ -2449,63 +2763,73 @@ class LorisElement extends Component {
     let elementHtml = <div></div>;
 
     switch (elementProps.type) {
-      case 'text':
-        elementHtml = (<TextboxElement {...elementProps} />);
-        break;
-      case 'email':
-       elementHtml = (<EmailElement {...elementProps} />);
-       break;
-      case 'password':
-       elementHtml = (<PasswordElement {...elementProps} />);
-       break;
-      case 'tags':
-        elementHtml = (<TagsElement {...elementProps} />);
-        break;
-      case 'select':
-        elementHtml = (<SelectElement {...elementProps} />);
-        break;
-      case 'search':
-        elementHtml = (<SearchableDropdown {...elementProps}/>);
-        break;
-      case 'date':
-        elementHtml = (<DateElement {...elementProps} />);
-        break;
-      case 'time':
-        elementHtml = (<TimeElement {...elementProps} />);
-        break;
-      case 'numeric':
-        elementHtml = (<NumericElement {...elementProps} />);
-        break;
-      case 'textarea':
-        elementHtml = (<TextareaElement {...elementProps} />);
-        break;
-      case 'file':
-        elementHtml = (<FileElement {...elementProps} />);
-        break;
-      case 'static':
-        elementHtml = (<StaticElement {...elementProps} />);
-        break;
-      case 'header':
-        elementHtml = (<HeaderElement {...elementProps} />);
-        break;
-      case 'link':
-        elementHtml = (<LinkElement {...elementProps} />);
-        break;
-      case 'advcheckbox':
-        elementHtml = (<CheckboxElement {...elementProps} />);
-        break;
-      default:
-        console.warn(
-          'Element of type ' +
+    case 'text':
+      elementHtml = (<TextboxElement {...elementProps} />);
+      break;
+    case 'email':
+      elementHtml = (<EmailElement {...elementProps} />);
+      break;
+    case 'password':
+      elementHtml = (<PasswordElement {...elementProps} />);
+      break;
+    case 'tags':
+      elementHtml = (<TagsElement {...elementProps} />);
+      break;
+    case 'select':
+      elementHtml = (<SelectElement {...elementProps} />);
+      break;
+    case 'search':
+      elementHtml = (<SearchableDropdown {...elementProps}/>);
+      break;
+    case 'date':
+      elementHtml = (<DateElement {...elementProps} />);
+      break;
+    case 'date-range':
+      elementHtml = (<DateRangeElement {...elementProps} />);
+      break;
+    case 'time':
+      elementHtml = (<TimeElement {...elementProps} />);
+      break;
+    case 'numeric':
+      elementHtml = (<NumericElement {...elementProps} />);
+      break;
+    case 'number-range':
+      elementHtml = (<NumericRangeElement {...elementProps} />);
+      break;
+    case 'textarea':
+      elementHtml = (<TextareaElement {...elementProps} />);
+      break;
+    case 'file':
+      elementHtml = (<FileElement {...elementProps} />);
+      break;
+    case 'static':
+      elementHtml = (<StaticElement {...elementProps} />);
+      break;
+    case 'header':
+      elementHtml = (<HeaderElement {...elementProps} />);
+      break;
+    case 'link':
+      elementHtml = (<LinkElement {...elementProps} />);
+      break;
+    case 'advcheckbox':
+      elementHtml = (<CheckboxElement {...elementProps} />);
+      break;
+    default:
+      console.warn(
+        'Element of type ' +
           elementProps.type +
           ' is not currently implemented!'
-        );
-        break;
+      );
+      break;
     }
 
     return elementHtml;
   }
 }
+LorisElement.propTypes = {
+  element: PropTypes.object,
+  onUserInput: PropTypes.string,
+};
 
 /**
  * Radio Component
@@ -2517,7 +2841,7 @@ class LorisElement extends Component {
  *     male: 'Male',
  *   }
  */
-class RadioElement extends React.Component {
+export class RadioElement extends React.Component {
   /**
    * @constructor
    * @param {object} props - React Component properties
@@ -2544,12 +2868,10 @@ class RadioElement extends React.Component {
    */
   generateLayout() {
     let layout = [];
-    let disabled = this.props.disabled ? 'disabled' : null;
-    let required = this.props.required ? 'required' : null;
 
     const styleRow = {
       display: 'flex',
-      flexDirection: 'row',
+      flexDirection: this.props.vertical ? 'column' : 'row',
       flexWrap: 'wrap',
       width: '100%',
     };
@@ -2580,7 +2902,7 @@ class RadioElement extends React.Component {
         const checked = this.props.checked === key;
         content.push(
           <div key={key}
-               style={styleColumn}>
+            style={styleColumn}>
             <div style={styleContainer}>
               <input
                 type='radio'
@@ -2588,13 +2910,13 @@ class RadioElement extends React.Component {
                 value={key}
                 id={key}
                 checked={checked}
-                required={required}
-                disabled={disabled}
+                required={this.props.required}
+                disabled={this.props.disabled}
                 onChange={this.handleChange}
                 style={styleInput}
               />
               <label htmlFor={key}
-                     style={styleLabel}
+                style={styleLabel}
               >
                 {this.props.options[key]}
               </label>
@@ -2606,7 +2928,7 @@ class RadioElement extends React.Component {
 
     layout.push(
       <div key={this.props.name + '_key'}
-           style={styleRow}>
+        style={styleRow}>
         {content}
       </div>
     );
@@ -2622,7 +2944,7 @@ class RadioElement extends React.Component {
   render() {
     let errorMessage = null;
     let requiredHTML = null;
-    let elementClass = this.props.elementClass;
+    let elementClass = this.props.noMargins ? '' : this.props.elementClass;
     let required = this.props.required ? 'required' : null;
 
     // Add required asterix
@@ -2632,19 +2954,23 @@ class RadioElement extends React.Component {
     // Add error message
     if (this.props.errorMessage) {
       errorMessage = <span>{this.props.errorMessage}</span>;
-      elementClass = this.props.elementClass + ' has-error';
+      elementClass = this.props.noMargins ?
+        'has-error' :
+        this.props.elementClass + ' has-error';
     }
     // Generate layout
     const layout = this.generateLayout();
 
     return (
       <div className={elementClass}>
-        <label className={'col-sm-3 control-label'}>
-          {this.props.label}
-          {errorMessage}
-          {requiredHTML}
-        </label>
-        <div className={'col-sm-9'}>
+        {!this.props.noMargins && (
+          <label className={'col-sm-3 control-label'}>
+            {this.props.label}
+            {errorMessage}
+            {requiredHTML}
+          </label>
+        )}
+        <div className={this.props.noMargins ? '' : 'col-sm-9'}>
           {layout}
         </div>
       </div>
@@ -2653,20 +2979,24 @@ class RadioElement extends React.Component {
 }
 RadioElement.propTypes = {
   name: PropTypes.string.isRequired,
-  label: PropTypes.string,
+  label: PropTypes.node,
   options: PropTypes.object.isRequired,
   disabled: PropTypes.bool,
   required: PropTypes.bool,
+  vertical: PropTypes.bool,
   checked: PropTypes.string.isRequired,
   errorMessage: PropTypes.string,
   elementClass: PropTypes.string,
+  noMargins: PropTypes.bool,
   onUserInput: PropTypes.func,
 };
 RadioElement.defaultProps = {
   disabled: false,
   required: false,
-  errorMessage: '',
+  vertical: false,
+  errorMessage: null,
   elementClass: 'row form-group',
+  noMargins: false,
   onUserInput: function() {
     console.warn('onUserInput() callback is not set');
   },
@@ -2676,7 +3006,7 @@ RadioElement.defaultProps = {
  * Slider Component
  * React wrapper for a <input type='range'> element.
  */
-class SliderElement extends React.Component {
+export class SliderElement extends React.Component {
   /**
    * @constructor
    * @param {object} props - React Component properties
@@ -2714,10 +3044,8 @@ class SliderElement extends React.Component {
     let errorMessage = null;
     let requiredHTML = null;
     let elementClass = this.props.elementClass;
-    let disabled = this.props.disabled ? 'disabled' : null;
-    let required = this.props.required ? 'required' : null;
     // Add required asterix
-    if (required) {
+    if (this.props.required) {
       requiredHTML = <span className='text-danger'>*</span>;
     }
     // Add error message
@@ -2729,7 +3057,7 @@ class SliderElement extends React.Component {
     return (
       <div className={elementClass}>
         <label className={'col-sm-3 control-label'}
-               htmlFor={this.props.id}>
+          htmlFor={this.props.id}>
           {this.props.label}
           {errorMessage}
           {requiredHTML}
@@ -2757,8 +3085,8 @@ class SliderElement extends React.Component {
                 value={this.props.value}
                 min={this.props.minValue}
                 max={this.props.maxValue}
-                required={required}
-                disabled={disabled}
+                required={this.props.required}
+                disabled={this.props.disabled}
                 onChange={this.handleChange}
                 style={{width: '100%'}}
               />
@@ -2776,8 +3104,8 @@ class SliderElement extends React.Component {
                 value={this.props.value}
                 min={this.props.minValue}
                 max={this.props.maxValue}
-                required={required}
-                disabled={disabled}
+                required={this.props.required}
+                disabled={this.props.disabled}
                 onChange={this.handleChange}
                 style={{
                   width: '50px',
@@ -2810,35 +3138,12 @@ SliderElement.defaultProps = {
   maxWidth: 'auto',
   disabled: false,
   required: false,
-  errorMessage: '',
+  errorMessage: null,
   elementClass: 'row form-group',
   onUserInput: function() {
     console.warn('onUserInput() callback is not set');
   },
 };
-
-window.FormElement = FormElement;
-window.FieldsetElement = FieldsetElement;
-window.SelectElement = SelectElement;
-window.TagsElement = TagsElement;
-window.SearchableDropdown = SearchableDropdown;
-window.TextareaElement = TextareaElement;
-window.TextboxElement = TextboxElement;
-window.EmailElement = EmailElement;
-window.PasswordElement = PasswordElement;
-window.DateElement = DateElement;
-window.TimeElement = TimeElement;
-window.NumericElement = NumericElement;
-window.FileElement = FileElement;
-window.StaticElement = StaticElement;
-window.HeaderElement = HeaderElement;
-window.LinkElement = LinkElement;
-window.SliderElement = SliderElement;
-window.CheckboxElement = CheckboxElement;
-window.RadioElement = RadioElement;
-window.ButtonElement = ButtonElement;
-window.CTA = CTA;
-window.LorisElement = LorisElement;
 
 export default {
   FormElement,
@@ -2850,9 +3155,12 @@ export default {
   TextboxElement,
   PasswordElement,
   DateElement,
+  DateRangeElement,
   TimeElement,
+  DateTimeElement,
   NumericElement,
-  FileElement,
+  NumericRangeElement,
+  FileElement: FileElementWithTranslation,
   StaticElement,
   HeaderElement,
   LinkElement,

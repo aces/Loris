@@ -8,7 +8,7 @@
  *  @license  GPL-3.0-or-later
  *  @see {@link https://github.com/aces/Loris"|Loris}
  */
-
+import {createRoot} from 'react-dom/client';
 import React, {Component} from 'react';
 import PropTypes from 'prop-types';
 import {NavigationStepper, NavigationWithSave} from './react.navigationStepper';
@@ -17,6 +17,8 @@ import SavedQueriesList from './react.savedqueries';
 import ExpansionPanels from './components/expansionpanels';
 import NoticeMessage from './react.notice';
 import {getSessions} from '../js/arrayintersect';
+import lorisFetch from 'jslib/lorisFetch';
+import * as dqt from './dqt';
 
 /**
  * DataQueryApp component
@@ -41,6 +43,7 @@ class DataQueryApp extends Component {
       queryIDs: {
         user: [],
         shared: [],
+        author: [],
       },
       savedQueries: {},
       queriesLoaded: false,
@@ -136,19 +139,14 @@ class DataQueryApp extends Component {
       if (this.state.queryIDs.hasOwnProperty(key)) {
         for (let i = 0; i < this.state.queryIDs[key].length; i += 1) {
           let curRequest;
-          curRequest = Promise.resolve(
-            $.ajax(loris.BaseURL
-              + '/AjaxHelper.php?Module=dqt&script=GetDoc.php&DocID='
-              + encodeURIComponent(this.state.queryIDs[key][i])), {
-              data: {
-                DocID: this.state.queryIDs[key][i],
-              },
-              dataType: 'json',
-            }).then((value) => {
+          curRequest = dqt.getDoc(
+            this.state.queryIDs[key][i]
+          )
+            .then((value) => {
               let queries = this.state.savedQueries;
               queries[value._id] = value;
               this.setState({savedQueries: queries});
-          });
+            });
           promises.push(curRequest);
         }
       }
@@ -164,84 +162,47 @@ class DataQueryApp extends Component {
    * @param {function} callback
    */
   async handleProgressBarSetup(callback) {
-    const response = await fetch(
-      `${loris.BaseURL}/dqt/dqt_setup/?format=json`,
-      {credentials: 'same-origin', method: 'GET'}
-    );
-    const reader = await response.body.getReader();
-    const contentLength = await response.headers.get('Content-Length');
-    let receivedLength = 0; // received that many bytes at the moment
-    let chunks = ''; // array of received binary chunks (comprises the body)
-    for (;;) {
-      const {done, value} = await reader.read();
-      if (done) {
-        // finished reading chunks from stream reader.
-        this.setState((prevState) => {
-          return {
-            ...prevState,
-            progressbar: {
-              message: 'Data Query Tool is configuring data!',
-              hidden: prevState.progressbar.hidden,
-              percentage: 100,
-            },
-          };
-        });
-        reader.closed.then(() => {
-          let data;
-          try {
-            data = JSON.parse(chunks);
-          } catch (exception) {
-            return callback(false);
-          }
-          let categories = [];
-          for (const [key, value] of Object.entries(data.categories)) {
-            categories.push({
-              category: key,
-              numFields: value,
-            });
-          }
-          data.categories = categories;
-          setTimeout(async () => {
-            await this.setState((prevState) => {
-              return {
-                ...prevState,
-                progressbar: {
-                  message: prevState.progressbar.message,
-                  hidden: true,
-                  percentage: prevState.progressbar.percentage,
-                },
-                queryIDs: data.savedqueries,
-                categories: data.categories,
-                UpdatedTime: `Data was last updated on ${data.updatetime}`,
-                SavedQueries: data.savedqueries,
-                Visits: data.visits,
-              };
-            }, () => {
-              return callback(true);
-            });
-          }, 1200); // wait 1.2 seconds
-        }).catch((error) => {
-          if (error) {
-            return callback(false);
-          }
-        });
-        break;
-      } else {
-        // Continue reading chunks from stream reader.
-        const decode = new TextDecoder('utf-8').decode(value);
-        chunks += decode;
-        receivedLength += value.length;
-        this.setState((prevState) => {
-          return {
-            ...prevState,
-            progressbar: {
-              hidden: prevState.progressbar.hidden,
-              percentage: Math.round((receivedLength / contentLength) * 100),
-              message: prevState.progressbar.message,
-            },
-          };
+    try {
+      const data = await dqt.getSetup();
+      this.setState((prevState) => {
+        return {
+          ...prevState,
+          progressbar: {
+            message: 'Data Query Tool is configuring data!',
+            hidden: prevState.progressbar.hidden,
+            percentage: 100,
+          },
+        };
+      });
+      let categories = [];
+      for (const [key, value] of Object.entries(data.categories)) {
+        categories.push({
+          category: key,
+          numFields: value,
         });
       }
+      data.categories = categories;
+      setTimeout(async () => {
+        await this.setState((prevState) => {
+          return {
+            ...prevState,
+            progressbar: {
+              message: prevState.progressbar.message,
+              hidden: true,
+              percentage: prevState.progressbar.percentage,
+            },
+            queryIDs: data.savedqueries,
+            categories: data.categories,
+            UpdatedTime: `Data was last updated on ${data.updatetime}`,
+            SavedQueries: data.savedqueries,
+            Visits: data.visits,
+          };
+        }, () => {
+          return callback(true);
+        });
+      }, 1200);
+    } catch (error) {
+      return callback(false);
     }
   }
 
@@ -251,46 +212,22 @@ class DataQueryApp extends Component {
    * @param {function} callback
    */
   async requestSessions(callback) {
-    const response = await fetch(
-      `${loris.BaseURL}/dqt/sessions/?format=json`,
-      {credentials: 'same-origin', method: 'GET'}
-    );
-    const reader = await response.body.getReader();
-    let chunks = ''; // array of received binary chunks (comprises the body)
-    for (;;) {
-      const {done, value} = await reader.read();
-      if (done) {
-        // finished reading chunks from stream reader.
-        reader.closed.then(async () => {
-          let data;
-          try {
-            data = JSON.parse(chunks);
-          } catch (exception) {
-            return callback(false);
-          }
-          await this.setState((prevState) => {
-            return {
-              ...prevState,
-              filter: {
-                ...prevState.filter,
-                session: data.sessions,
-              },
-              allSessions: data.sessions,
-            };
-          }, () => {
-            return callback(true);
-          });
-        }).catch((error) => {
-          if (error) {
-            return callback(false);
-          }
-        });
-        break;
-      } else {
-        // Continue reading chunks from stream reader.
-        const decode = new TextDecoder('utf-8').decode(value);
-        chunks += decode;
-      }
+    try {
+      const data = await dqt.getSessions();
+      await this.setState((prevState) => {
+        return {
+          ...prevState,
+          filter: {
+            ...prevState.filter,
+            session: data.sessions,
+          },
+          allSessions: data.sessions,
+        };
+      }, () => {
+        return callback(true);
+      });
+    } catch (error) {
+      return callback(false);
     }
   }
 
@@ -376,30 +313,45 @@ class DataQueryApp extends Component {
     let filter = this.saveFilterGroup(this.state.filter);
     const fields = JSON.stringify(this.state.selectedFields);
 
-    $.post(loris.BaseURL
-      + '/AjaxHelper.php?Module=dqt&script=saveQuery.php', {
-      Fields: fields,
-      Filters: filter,
-      QueryName: name,
-      SharedQuery: shared,
-      OverwriteQuery: override,
-    }, (data) => {
-      // Once saved, add the query to the list of saved queries
-      const id = JSON.parse(data).id;
-      const queryIDs = this.state.queryIDs;
-      if (!override) {
-        if (shared === true) {
-          queryIDs.Shared.push(id);
-        } else {
-          queryIDs.User.push(id);
-        }
+    lorisFetch(
+      loris.BaseURL + '/AjaxHelper.php?Module=dqt&script=saveQuery.php',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+        },
+        body: new URLSearchParams({
+          Fields: fields,
+          Filters: filter,
+          QueryName: name,
+          SharedQuery: shared,
+          OverwriteQuery: override,
+        }),
       }
-      $.get(loris.BaseURL
-        + '/AjaxHelper.php?Module=dqt&script=GetDoc.php&DocID='
-        + id,
-        (value) => {
+    )
+      .then(async (response) => {
+        const text = await response.text();
+        if (!response.ok) {
+          let error = new Error('request_failed');
+          error.status = response.status;
+          error.body = text;
+          throw error;
+        }
+        const saved = JSON.parse(text);
+        // Once saved, add the query to the list of saved queries
+        const id = saved.id;
+        const queryIDs = this.state.queryIDs;
+        if (!override) {
+          if (shared === true) {
+            queryIDs.Shared.push(id);
+          } else {
+            queryIDs.User.push(id);
+          }
+        }
+        return dqt.getDoc(
+          id
+        ).then((value) => {
           let queries = this.state.savedQueries;
-
           queries[value._id] = value;
           this.setState({
             savedQueries: queries,
@@ -411,17 +363,18 @@ class DataQueryApp extends Component {
             },
           });
         });
-    }).fail((data) => {
-      if (data.status === 409) {
-        this.setState({
-          alertConflict: {
-            show: true,
-            QueryName: name,
-            SharedQuery: shared,
-          },
-        });
-      }
-    });
+      })
+      .catch((error) => {
+        if (error.status === 409) {
+          this.setState({
+            alertConflict: {
+              show: true,
+              QueryName: name,
+              SharedQuery: shared,
+            },
+          });
+        }
+      });
   }
 
   /**
@@ -441,7 +394,7 @@ class DataQueryApp extends Component {
    * @param {object} rule
    * @return {object} rule
    */
-  loadFilterRule(rule) {
+  async loadFilterRule(rule) {
     // Used to load in a filter rule
 
     let script;
@@ -450,17 +403,15 @@ class DataQueryApp extends Component {
     }
 
     // Get given fields of the instrument for the rule.
-    // This call is made synchronously
-    $.ajax({
-      url: loris.BaseURL
-        + '/AjaxHelper.php?Module=dqt&script=datadictionary.php',
-      success: (data) => {
-        rule.fields = data;
-      },
-      async: false,
-      data: {category: rule.instrument},
-      dataType: 'json',
-    });
+    rule.fields = [];
+    try {
+      const data = await dqt.getDataDictionaryByCategory(
+        rule.instrument
+      );
+      rule.fields = data;
+    } catch (error) {
+      rule.fields = [];
+    }
 
     // Find the rules selected field's data type
     for (let i = 0; i < rule.fields.length; i++) {
@@ -473,32 +424,37 @@ class DataQueryApp extends Component {
     // Get the sessions which meet the rules criterias.
     // TODO:    Build the sessions in the new format
     switch (rule.operator) {
-      case 'equal':
-      case 'isNull':
-        script = 'queryEqual.php';
-        break;
-      case 'notEqual':
-      case 'isNotNull':
-        script = 'queryNotEqual.php';
-        break;
-      case 'lessThanEqual':
-        script = 'queryLessThanEqual.php';
-        break;
-      case 'greaterThanEqual':
-        script = 'queryGreaterThanEqual.php';
-        break;
-      case 'startsWith':
-        script = 'queryStartsWith.php';
-        break;
-      case 'contains':
-        script = 'queryContains.php';
-        break;
-      default:
-        break;
+    case 'equal':
+    case 'isNull':
+      script = 'queryEqual.php';
+      break;
+    case 'notEqual':
+    case 'isNotNull':
+      script = 'queryNotEqual.php';
+      break;
+    case 'lessThanEqual':
+      script = 'queryLessThanEqual.php';
+      break;
+    case 'greaterThanEqual':
+      script = 'queryGreaterThanEqual.php';
+      break;
+    case 'startsWith':
+      script = 'queryStartsWith.php';
+      break;
+    case 'contains':
+      script = 'queryContains.php';
+      break;
+    default:
+      break;
     }
-    $.ajax({
-      url: loris.BaseURL + '/AjaxHelper.php?Module=dqt&script=' + script,
-      success: (data) => {
+    if (script) {
+      try {
+        const data = await dqt.getMatches(
+          script,
+          rule.instrument,
+          rule.field,
+          rule.value
+        );
         let i;
         let allSessions = {};
         let allCandiates = {};
@@ -527,15 +483,10 @@ class DataQueryApp extends Component {
             rule.session = [];
           }
         }
-      },
-      async: false,
-      data: {
-        category: rule.instrument,
-        field: rule.field,
-        value: rule.value,
-      },
-      dataType: 'json',
-    });
+      } catch (error) {
+        // Leave rule unchanged if request fails.
+      }
+    }
 
     return rule;
   }
@@ -546,7 +497,7 @@ class DataQueryApp extends Component {
    * @param {object} group
    * @return {object} group
    */
-  loadFilterGroup(group) {
+  async loadFilterGroup(group) {
     // Used to load in a filter group
 
     // Recursively load the children on the group
@@ -555,9 +506,9 @@ class DataQueryApp extends Component {
         if (!group.children[i].type) {
           group.children[i].type = 'group';
         }
-        group.children[i] = this.loadFilterGroup(group.children[i]);
+        group.children[i] = await this.loadFilterGroup(group.children[i]);
       } else {
-        group.children[i] = this.loadFilterRule(group.children[i]);
+        group.children[i] = await this.loadFilterRule(group.children[i]);
       }
     }
     group.session = getSessions(group);
@@ -589,7 +540,7 @@ class DataQueryApp extends Component {
    * @param {string[]|object} fields
    * @param {object[]|object} criteria
    */
-  loadSavedQuery(fields, criteria) {
+  async loadSavedQuery(fields, criteria) {
     let filterState = {};
     let selectedFields = {};
     let fieldsList = [];
@@ -614,21 +565,21 @@ class DataQueryApp extends Component {
           visit: 'All',
         };
         switch (item.Operator) {
-          case '=':
-            rule.operator = 'equal';
-            break;
-          case '!=':
-            rule.operator = 'notEqual';
-            break;
-          case '<=':
-            rule.operator = 'lessThanEqual';
-            break;
-          case '>=':
-            rule.operator = 'greaterThanEqual';
-            break;
-          default:
-            rule.operator = item.Operator;
-            break;
+        case '=':
+          rule.operator = 'equal';
+          break;
+        case '!=':
+          rule.operator = 'notEqual';
+          break;
+        case '<=':
+          rule.operator = 'lessThanEqual';
+          break;
+        case '>=':
+          rule.operator = 'greaterThanEqual';
+          break;
+        default:
+          rule.operator = item.Operator;
+          break;
         }
         return rule;
       });
@@ -672,7 +623,7 @@ class DataQueryApp extends Component {
       }
     }
     if (filterState.children && filterState.children.length > 0) {
-      filterState = this.loadFilterGroup(filterState);
+      filterState = await this.loadFilterGroup(filterState);
     } else {
       filterState.children = [
         {
@@ -689,23 +640,19 @@ class DataQueryApp extends Component {
       alertSaved: false,
       loading: false,
     });
-    for (let i = 0; i < fieldsList.length; i++) {
-      $.ajax({
-        url: loris.BaseURL + '/dqt/ajax/datadictionary.php',
-        success: (data) => {
-          if (data[0] && data[0].value.IsFile) {
-            let key = data[0].key[0] + ',' + data[0].key[1];
+    dqt.getDataDictionaryByKeys(fieldsList)
+      .then((data) => {
+        for (let i = 0; i < fieldsList.length; i++) {
+          if (data[i] && data[i].value.IsFile) {
+            let key = data[i].key[0] + ',' + data[i].key[1];
             let downloadable = this.state.downloadableFields;
             downloadable[key] = true;
             this.setState({
               downloadableFields: downloadable,
             });
           }
-        },
-        data: {key: fieldsList[i]},
-        dataType: 'json',
+        }
       });
-    }
   }
 
   /**
@@ -853,15 +800,15 @@ class DataQueryApp extends Component {
     let semaphore = 0;
     let sectionedSessions;
     let ajaxComplete = () => {
-        // Wait until all ajax calls have completed before computing the rowdata
-        if (semaphore == 0) {
-          let rowdata = this.getRowData(this.state.grouplevel);
-          this.setState({
-            rowData: rowdata,
-            loading: false,
-          });
-        }
-      };
+      // Wait until all ajax calls have completed before computing the rowdata
+      if (semaphore == 0) {
+        let rowdata = this.getRowData(this.state.grouplevel);
+        this.setState({
+          rowData: rowdata,
+          loading: false,
+        });
+      }
+    };
 
     // Reset the rowData and sessiondata
     this.setState({
@@ -884,14 +831,14 @@ class DataQueryApp extends Component {
           if (Array.isArray(this.state.filter.session[j])) {
             if (this.state.selectedFields[category].allVisits[
               this.state.filter.session[j][1]
-              ]) {
+            ]) {
               sessionInfo.push(this.state.filter.session[j]);
             }
           } else {
             for (let key in this.state.selectedFields[category].allVisits) {
               if (this.state.selectedFields[
                 category
-                ].allVisits.hasOwnProperty(key)) {
+              ].allVisits.hasOwnProperty(key)) {
                 let temp = [];
 
                 temp.push(this.state.filter.session[j]);
@@ -907,17 +854,29 @@ class DataQueryApp extends Component {
         // keep track of the number of requests waiting for a response
         semaphore++;
         sectionedSessions = JSON.stringify(sessionInfo);
-        $.ajax({
-          type: 'POST',
-          url: loris.BaseURL
+        lorisFetch(
+          loris.BaseURL
             + '/AjaxHelper.php?Module=dqt&script='
             + 'retrieveCategoryDocs.php',
-          data: {
-            DocType: category,
-            Sessions: sectionedSessions,
-          },
-          dataType: 'text',
-          success: (data) => {
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type':
+                'application/x-www-form-urlencoded; charset=UTF-8',
+            },
+            body: new URLSearchParams({
+              DocType: category,
+              Sessions: sectionedSessions,
+            }),
+          }
+        )
+          .then((response) => {
+            if (!response.ok) {
+              throw new Error('request_failed');
+            }
+            return response.text();
+          })
+          .then((data) => {
             if (data) {
               let i;
               let row;
@@ -947,10 +906,11 @@ class DataQueryApp extends Component {
               }
               this.setState({'sessiondata': sessiondata});
             }
+          })
+          .finally(() => {
             semaphore--;
             ajaxComplete();
-          },
-        });
+          });
       }
     }
   }
@@ -971,7 +931,6 @@ class DataQueryApp extends Component {
     let Identifiers = [];
     let RowHeaders = [];
     let fileData = [];
-    let href;
 
     if (displayID === 0) {
       // Displaying the data in the cross-sectional way
@@ -989,26 +948,30 @@ class DataQueryApp extends Component {
             let fieldSplit = fields[i].split(',');
             currow[i] = '.';
             let sd = sessiondata[session];
-            if (sd[fieldSplit[0]]
-              && sd[fieldSplit[0]].data[fieldSplit[1]]
-              && downloadableFields[fields[i]]) {
-              // If the current field has data and is downloadable, create a download link
-              href = loris.BaseURL
-                + '/mri/jiv/get_file.php?file='
-                + sd[fieldSplit[0]].data[fieldSplit[1]];
-              currow[i] = (
-                <a href={href}>
-                  {sd[fieldSplit[0]].data[fieldSplit[1]]}
-                </a>
-              );
-              fileData.push('file/'
-                + sd[fieldSplit[0]]._id
-                + '/'
-                + encodeURIComponent(sd[fieldSplit[0]].data[fieldSplit[1]])
-              );
-            } else if (sd[fieldSplit[0]]) {
-              // else if field is not null add data and string
-              currow[i] = sd[fieldSplit[0]].data[fieldSplit[1]];
+
+            if (sd[fieldSplit[0]]) {
+              let celldata = sd[fieldSplit[0]].data[fieldSplit[1]];
+              if (downloadableFields[fields[i]]) {
+                // Convert to array to loop on the data
+                if (!Array.isArray(celldata)) {
+                  celldata = [celldata];
+                }
+                // If the current field has data and is downloadable, create a download link
+                // and push file to the data array
+                currow[i] = celldata
+                  .filter((line) => line)
+                  .map((line) => {
+                    fileData.push('file/'
+                      + sd[fieldSplit[0]]._id
+                      + '/'
+                      + encodeURIComponent(line)
+                    );
+                    return loris.BaseURL + '/mri/jiv/get_file.php?file=' + line;
+                  });
+              } else {
+                // else if field is not null add data and string
+                currow[i] = celldata;
+              }
             }
           }
           rowdata.push(currow);
@@ -1083,30 +1046,37 @@ class DataQueryApp extends Component {
                   RowHeaders[colHeader].lastIndexOf(' ') + 1
                 ).split(',');
                 if (temp) {
-                  if (temp.data[RowHeaders[colHeader].split(',')[1]]
-                    && downloadableFields[fieldSplit[0]
-                    + ',' + fieldSplit[1]]) {
-                    // Add a downloadable link if the field is set and downloadable
-                    href = loris.BaseURL
-                      + '/mri/jiv/get_file.php?file='
-                      + temp.data[RowHeaders[colHeader].split(',')[1]];
-                    fileData.push('file/'
-                      + temp._id
-                      + '/'
-                      + encodeURIComponent(temp.data[fieldSplit[1]])
-                    );
-                    temp = (
-                      <a href={href}>
-                        {temp.data[RowHeaders[colHeader].split(',')[1]]}
-                      </a>
-                    );
+                  let celldata = temp.data[fieldSplit[1]];
+                  if (celldata && downloadableFields[
+                    fieldSplit[0] + ',' + fieldSplit[1]
+                  ]) {
+                    // Convert to array to loop on the data
+                    if (!Array.isArray(celldata)) {
+                      celldata = [celldata];
+                    }
+
+                    // If the current field has data and is downloadable, create a download link
+                    // and push file to the data array
+                    currow[i] = celldata
+                      .filter((line) => line)
+                      .map((line) => {
+                        fileData.push(
+                          'file/' +
+                          temp._id + '/' +
+                          encodeURIComponent(line)
+                        );
+                        return (
+                          loris.BaseURL +
+                          '/mri/jiv/get_file.php?file=' +
+                          line
+                        );
+                      });
                   } else {
-                    temp = temp.data[RowHeaders[colHeader].split(',')[1]];
+                    currow.push(celldata);
                   }
                 } else {
-                  temp = '.';
+                  currow.push('.');
                 }
-                currow.push(temp);
               }
             }
           }
@@ -1190,21 +1160,21 @@ class DataQueryApp extends Component {
     ];
     let index = steps.indexOf(step);
     switch (command) {
-      case 'previous':
-        index--;
-        step = steps[index];
-        this.stepperClicked(step, index);
-        break;
-      case 'next':
-        index++;
-        step = steps[index];
-        this.stepperClicked(step, index);
-        break;
-      case 'save':
-        this.setState({savePrompt: true});
-        break;
-      default:
-        break;
+    case 'previous':
+      index--;
+      step = steps[index];
+      this.stepperClicked(step, index);
+      break;
+    case 'next':
+      index++;
+      step = steps[index];
+      this.stepperClicked(step, index);
+      break;
+    case 'save':
+      this.setState({savePrompt: true});
+      break;
+    default:
+      break;
     }
   }
 
@@ -1216,10 +1186,10 @@ class DataQueryApp extends Component {
    */
   stepperClicked(step, index) {
     switch (step) {
-      case 'Info':
-        this.setState({
-          activeTab: 'Info',
-          navigation: {
+    case 'Info':
+      this.setState({
+        activeTab: 'Info',
+        navigation: {
           disable: {
             previous: true,
             save: false,
@@ -1227,31 +1197,31 @@ class DataQueryApp extends Component {
           },
           index: index,
         }});
-        break;
-      case 'ViewData':
-        this.setState({
-          activeTab: 'ViewData',
-          navigation: {
-            disable: {
-              previous: false,
-              save: false,
-              next: true,
-            },
-            index: index,
+      break;
+    case 'ViewData':
+      this.setState({
+        activeTab: 'ViewData',
+        navigation: {
+          disable: {
+            previous: false,
+            save: false,
+            next: true,
+          },
+          index: index,
         }});
-        break;
-      case 'Statistics':
-        break;
-      default:
-        this.setState({navigation: {
-            disable: {
-              previous: false,
-              save: false,
-              next: false,
-            },
-            index: index,
-          }});
-        break;
+      break;
+    case 'Statistics':
+      break;
+    default:
+      this.setState({navigation: {
+        disable: {
+          previous: false,
+          save: false,
+          next: false,
+        },
+        index: index,
+      }});
+      break;
     }
     this.setState({ActiveTab: step});
   }
@@ -1346,6 +1316,7 @@ class DataQueryApp extends Component {
                       <SavedQueriesList
                         userQueries={this.state.queryIDs.user}
                         globalQueries={this.state.queryIDs.shared}
+                        author={this.state.queryIDs.author}
                         queryDetails={this.state.savedQueries}
                         queriesLoaded={this.state.queriesLoaded}
                         onSelectQuery={this.loadSavedQuery}
@@ -1522,6 +1493,10 @@ DataQueryApp.propTypes = {
   categories: PropTypes.array,
   Visits: PropTypes.array,
   UpdatedTime: PropTypes.string,
+  AllSessions: PropTypes.array,
+  Visits: PropTypes.array,
+  UpdatedTime: PropTypes.string,
+  categories: PropTypes.array,
 };
 DataQueryApp.defaultProps = {
   title: 'Fields',
@@ -1538,10 +1513,11 @@ DataQueryApp.defaultProps = {
  * Render DataQueryApp on page load.
  */
 window.addEventListener('load', () => {
-  ReactDOM.render(
+  createRoot(
+    document.getElementById('lorisworkspace')
+  ).render(
     <DataQueryApp
       baseURL={loris.BaseURL}
-    />,
-    document.getElementById('lorisworkspace')
+    />
   );
 });

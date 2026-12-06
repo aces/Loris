@@ -1,4 +1,5 @@
 <?php declare(strict_types=1);
+
 namespace LORIS\dictionary;
 use \LORIS\Data\Dictionary\Category;
 use \LORIS\Data\Dictionary\DictionaryItem;
@@ -18,6 +19,8 @@ class DataDictRow implements \LORIS\Data\DataInstance,
     protected DictionaryItem $item;
     protected string $desc;
     protected string $status;
+    protected ?array $visits;
+    protected ?array $cohorts;
 
     /**
      * Construct a DataDictRow
@@ -28,19 +31,31 @@ class DataDictRow implements \LORIS\Data\DataInstance,
      * @param DictionaryItem $item       The DictionaryItem for this row
      * @param string         $desc       The (possibly overridden) description
      * @param string         $descstatus The status of the description override
+     * @param ?string[]      $visits     List of visits for the item.
+     * @param ?string[]      $cohorts    List of cohorts for the item.
      */
     public function __construct(
         \Module $itemmodule,
         Category $cat,
         DictionaryItem $item,
         string $desc,
-        string $descstatus
+        string $descstatus,
+        ?array $visits,
+        ?array $cohorts
     ) {
         $this->itemmodule   = $itemmodule;
         $this->itemcategory = $cat;
         $this->item         = $item;
         $this->desc         = $desc;
         $this->status       = $descstatus;
+        $this->visits       = $visits != null ? array_map(
+            fn($visit) => dgettext("visit", $visit),
+            $visits,
+        ) : null;
+        $this->cohorts      = $cohorts != null ? array_map(
+            fn($cohort) => dgettext("cohort", $cohort),
+            $cohorts,
+        ) : null;
     }
 
     /**
@@ -50,20 +65,25 @@ class DataDictRow implements \LORIS\Data\DataInstance,
      */
     public function jsonSerialize() : array
     {
-        $val = [
+        $scope = $this->getScope();
+        $val   = [
             'module'             => $this->itemmodule->getName(),
             'category'           => $this->itemcategory->getName(),
             'field'              => $this->getFieldName(),
             'description'        => $this->desc,
             'description_status' => $this->status,
-            'datascope'          => $this->getScope(),
+            'datascope'          => $scope,
             'type'               => $this->getDataType(),
             'cardinality'        => $this->getCardinality(),
         ];
 
         $itype = $this->item->getDataType();
         if ($itype instanceof \LORIS\Data\Types\Enumeration) {
-            $val['options'] = $itype->getOptions();
+            $val['type'] = "enum(".implode(",", $itype->getOptions()).")";
+        }
+        if ($scope->__toString() == "session") {
+            $val['visits']  = implode(",", $this->visits ?? []);
+            $val['cohorts'] = implode(",", $this->cohorts ?? []);
         }
 
         return $val;
@@ -141,5 +161,16 @@ class DataDictRow implements \LORIS\Data\DataInstance,
     public function getCardinality() : \LORIS\Data\Cardinality
     {
         return $this->item->getCardinality();
+    }
+
+    /**
+     * Return a list of visits for this item if the item
+     * is session scoped.
+     *
+     * @return ?string[]
+     */
+    public function getVisits() : ?array
+    {
+        return $this->visits;
     }
 }

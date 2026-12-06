@@ -1,21 +1,7 @@
 #!/usr/bin/env php
-<?php
-/**
- * Imports instruments to CouchDB.
- *
- * PHP Version 7
- *
- * @category Main
- * @package  Loris
- * @author   Loris Team <loris-dev@bic.mni.mcgill.ca>
- * @license  Loris license
- * @link     https://www.github.com/aces/Loris/
- */
-require_once __DIR__ . "/../vendor/autoload.php";
+<?php declare(strict_types=1);
+
 require_once 'generic_includes.php';
-require_once 'CouchDB.class.inc';
-require_once 'Database.class.inc';
-require_once 'Utility.class.inc';
 
 /**
  * Imports instruments to CouchDB.
@@ -28,8 +14,7 @@ require_once 'Utility.class.inc';
  */
 class CouchDBInstrumentImporter
 {
-    var $SQLDB; // reference to the database handler, store here instead
-                // of using Database::singleton in case it's a mock.
+    var $SQLDB; // reference to the database handler
     var $CouchDB; // reference to the CouchDB database handler
     var $loris; // reference to the LorisInstance object
 
@@ -156,16 +141,18 @@ class CouchDBInstrumentImporter
 
         $from = "FROM flag f
             JOIN session s ON(s.ID=f.SessionID)
-            JOIN candidate c ON(c.CandID=s.CandID)
-            LEFT JOIN flag ddef ON(ddef.CommentID=CONCAT('DDE_', f.CommentID))";
+            JOIN candidate c ON(c.ID=s.CandidateID)
+            LEFT JOIN flag ddef ON(ddef.CommentID=CONCAT('DDE_', f.CommentID))
+            LEFT JOIN test_names tn ON(f.TestID = tn.ID)
+            LEFT JOIN instrument_data d ON (d.ID = f.DataID) ";
 
         $where = "WHERE f.CommentID NOT LIKE 'DDE%'
-            AND f.Test_name=:inst AND s.Active='Y' AND c.Active='Y'";
+            AND tn.Test_name=:inst AND s.Active='Y' AND c.Active='Y'";
 
         if ($tablename === "") {
             // the data is in the flag table, add the data column to the query
             // and do not join the table.
-            $extraSelect = ", f.Data ";
+            $extraSelect = ", d.Data ";
 
             return $select . $extraSelect . $from . $where;
         }
@@ -227,7 +214,7 @@ class CouchDBInstrumentImporter
                 if ($JSONData) {
                     //Transform JSON object into an array and add treat it the
                     //same as SQL
-                    $instrumentData = json_decode($row['Data'], true) ?? [];
+                    $instrumentData = json_decode($row['Data'] ?? '', true) ?? [];
                     unset($row['Data']);
                     $docdata = $row + $instrumentData;
                 } else {
@@ -315,6 +302,7 @@ class CouchDBInstrumentImporter
         );
         print "Created run log with id $id\n";
     }
+
     /**
      * Runs the importer
      *

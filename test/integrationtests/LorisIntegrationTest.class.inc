@@ -1,4 +1,5 @@
-<?php
+<?php declare(strict_types=1);
+
 /**
  * This contains an abstract class for Loris tests to extend.
  * It sets up the database handler, creates a user, creates a
@@ -6,7 +7,7 @@
  * the module being tested and not the overhead of logging in
  * to Loris.
  *
- * PHP Version 7
+ * PHP Version 8
  *
  * @category Test
  * @package  Test
@@ -45,6 +46,13 @@ abstract class LorisIntegrationTest extends TestCase
     protected $DB;
     protected $url;
     protected $factory;
+
+    /**
+     * Allows subclasses that don't depend on Selenium to skip the Selenium
+     * WebDriver creation and login. (ie. API tests that use curl instead
+     * of selenium.)
+     */
+    protected $skipSelenium = false;
     /**
      * A valid password to use for login tests.
      */
@@ -134,20 +142,14 @@ abstract class LorisIntegrationTest extends TestCase
                 ['args' => ['-headless']]
             );
         }
+        if ($this->skipSelenium == false) {
+            $this->webDriver = RemoteWebDriver::create(
+                $selenium_url,
+                $desired_capabilities
+            );
 
-        $this->webDriver = RemoteWebDriver::create(
-            $selenium_url,
-            $desired_capabilities
-        );
-
-        $this->login("UnitTester", $this->validPassword);
-
-        if (extension_loaded('xdebug')
-            && function_exists("xdebug_start_code_coverage")
-        ) {
-            xdebug_start_code_coverage(XDEBUG_CC_UNUSED | XDEBUG_CC_DEAD_CODE);
+            $this->login("UnitTester", $this->validPassword);
         }
-
     }
 
     /**
@@ -162,6 +164,8 @@ abstract class LorisIntegrationTest extends TestCase
     protected function login($username, $password)
     {
         $this->safeGet($this->url);
+        // It is sometimes useful to uncomment this to debug GitHub Actions
+        // var_dump($this->webDriver->getPageSource());
         /*
         $this->webDriver->wait(120, 1000)->until(
             WebDriverExpectedCondition::presenceOfElementLocated(
@@ -248,7 +252,6 @@ abstract class LorisIntegrationTest extends TestCase
             ["ConfigID" => $configID]
         );
     }
-
 
     /**
      * Restores a config to its saved (previous) value.
@@ -651,7 +654,7 @@ abstract class LorisIntegrationTest extends TestCase
     private function _verifyPermission(
         string $needle,
         string $haystack,
-        string $jsError= "An error occured while loading the page."
+        string $jsError= "An error occurred while loading the page."
     ): void {
         $this->assertStringContainsString($needle, $haystack);
         $this->assertStringNotContainsString($jsError, $haystack);
@@ -702,9 +705,12 @@ abstract class LorisIntegrationTest extends TestCase
             );
             $el_dropdown->selectByVisibleText($test_value);
         }
+
         $bodyText = $this->safeFindElement(
-            WebDriverBy::cssSelector("$row")
+            WebDriverBy::cssSelector("$row"),
+            15
         )->getText();
+
         // 4 means there are 4 records under this site.
         $this->assertStringContainsString($expect_records, $bodyText);
         //test clear filter

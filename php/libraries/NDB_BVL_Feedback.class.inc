@@ -1,4 +1,5 @@
-<?php
+<?php declare(strict_types=1);
+
 /**
  * This is legacy code that should be rewritten, but is currently used - Dave
  *
@@ -17,7 +18,7 @@
  *
  * need error trapping to prevent screen display in case of all failures
  *
- * PHP Version 5
+ * PHP Version 8
  *
  * @category Behavioural
  * @package  Loris
@@ -64,7 +65,7 @@ class NDB_BVL_Feedback
      * page is receiving feedback.
      *
      * @param string     $username  The currently logged in user (why?)
-     * @param ?CandID    $candID    The 6 digit CandID
+     * @param ?CandID    $candID    The 6-10 digit CandID
      * @param ?SessionID $sessionID The session ID with feedback
      * @param ?string    $commentID The commentID receiving feedback.
      *
@@ -166,8 +167,7 @@ class NDB_BVL_Feedback
      */
     function _setCandidateProfileInfo(): void
     {
-        // new DB Object
-        $db = NDB_Factory::singleton()->database();
+        $db = \NDB_Factory::singleton()->database();
 
         // SELECT section
         $query = "SELECT c.CandID";
@@ -180,7 +180,7 @@ class NDB_BVL_Feedback
 
         if (!empty($this->_feedbackObjectInfo['CommentID'])) {
             $query .= " JOIN session as s
-                          ON (c.CandID=s.CandID)
+                          ON (c.ID=s.CandidateID)
                         JOIN flag as f
                           ON (f.SessionID=s.ID)
                         WHERE f.CommentID = :ComID";
@@ -188,7 +188,7 @@ class NDB_BVL_Feedback
             $qparams['ComID'] = $this->_feedbackObjectInfo['CommentID'];
         } elseif (!empty($this->_feedbackObjectInfo['SessionID'])) {
             $query .= " JOIN session as s
-                          ON (s.CandID=c.CandID)
+                          ON (s.CandidateID=c.ID)
                         WHERE s.ID = :SID";
 
             $qparams['SID'] = $this->_feedbackObjectInfo['SessionID'];
@@ -203,7 +203,7 @@ class NDB_BVL_Feedback
         }
         $query .= " LIMIT 1";
 
-        $result = $db->pselect($query, $qparams);
+        $result = iterator_to_array($db->pselect($query, $qparams));
         if (!is_array($result) || count($result) == 0) {
             throw new LorisException(
                 "Error, unable to select data for the feedback object"
@@ -216,7 +216,7 @@ class NDB_BVL_Feedback
         ) {
             $this->_feedbackCandidateProfileInfo['SessionID']
                 = isset($result[0]['SessionID']) ?
-                  new \SessionID($result[0]['SessionID']) :
+                  new \SessionID(strval($result[0]['SessionID'])) :
                   $this->_feedbackObjectInfo['SessionID'];
         }
     }
@@ -242,7 +242,7 @@ class NDB_BVL_Feedback
         $query = "SELECT Feedback_type as Type, Name, Description
             FROM feedback_bvl_type";
 
-        $result = NDB_Factory::singleton()->database()
+        $result = \NDB_Factory::singleton()->database()
             ->pselect($query, []);
 
         $list = [];
@@ -256,7 +256,6 @@ class NDB_BVL_Feedback
         return $list;
     }
 
-
     /**
      * Get feedback type id given the feedback type name
      *
@@ -266,7 +265,7 @@ class NDB_BVL_Feedback
      */
     public function getFeedbackTypeIdByName($name): ?int
     {
-        $factory = NDB_Factory::singleton();
+        $factory = \NDB_Factory::singleton();
         $db      = $factory->database();
 
         $query = "SELECT  `Feedback_type`
@@ -301,7 +300,7 @@ class NDB_BVL_Feedback
             $description = null;
         }
 
-        $db = NDB_Factory::singleton()->database();
+        $db = \NDB_Factory::singleton()->database();
 
         $values = [
             'Name'        => $name,
@@ -321,7 +320,6 @@ class NDB_BVL_Feedback
     function getThreadType($feedbackID): ?string
     {
 
-        // new DB Object
         $db = \NDB_Factory::singleton()->database();
 
         $query = "SELECT Name FROM feedback_bvl_thread
@@ -379,10 +377,10 @@ class NDB_BVL_Feedback
      */
     function getMaxThreadStatus($select_inactive_threads): ?string
     {
-        // new DB Object
-        $db =& \NDB_Factory::singleton()->database();
+        $db = \NDB_Factory::singleton()->database();
 
-        $query   = "SELECT MAX(Status) FROM feedback_bvl_thread WHERE";
+        $query   = "SELECT MAX(Status) FROM feedback_bvl_thread fbt";
+        $query  .= " JOIN candidate c ON c.ID=fbt.CandidateID WHERE";
         $qparams = [];
         if (!empty($this->_feedbackObjectInfo['CandID'])) {
             $query         .= " CandID = :CID";
@@ -397,7 +395,7 @@ class NDB_BVL_Feedback
             $qparams['ComID'] = $this->_feedbackObjectInfo['CommentID'];
         }
         if (empty($select_inactive_threads)) {
-            $query .= " AND Active = 'Y'";
+            $query .= " AND fbt.Active = 'Y'";
         }
 
         $query .= " ORDER BY Status ASC";
@@ -417,8 +415,9 @@ class NDB_BVL_Feedback
     function getThreadCount(): int
     {
         $query   = "SELECT COUNT(*)
-            FROM feedback_bvl_thread
-            WHERE Active ='Y' AND Public = 'Y' AND Status <> 'closed'";
+            FROM feedback_bvl_thread fbt
+            JOIN candidate c ON c.ID=fbt.CandidateID
+            WHERE fbt.Active ='Y' AND Public = 'Y' AND Status <> 'closed'";
         $qparams = [];
         if (!empty($this->_feedbackObjectInfo['CommentID'])) {
             $query           .= " AND CommentID = :ComID";
@@ -453,7 +452,6 @@ class NDB_BVL_Feedback
      */
     function getSummaryOfThreads()
     {
-        // new DB Object
         $db = \NDB_Factory::singleton()->database();
 
         // get User object
@@ -469,44 +467,60 @@ class NDB_BVL_Feedback
                     ft.Feedback_level as QC_Class,
                     COUNT(ft.FeedbackID) as No_Threads";
         if (empty($this->_feedbackObjectInfo['CandID'])) {
-            $query .= ", f.Test_name as Instrument, ft.CommentID";
+            $query .= ", tn.Test_name as Instrument, ft.CommentID";
         }
         $query  .= " FROM candidate as c
-                        JOIN feedback_bvl_thread as ft ON (c.CandID=ft.CandID)
+                        JOIN feedback_bvl_thread as ft ON (c.ID=ft.CandidateID)
                         LEFT JOIN session as s ON (s.ID = ft.SessionID)";
         $qparams = [];
         if (empty($this->_feedbackObjectInfo['CandID'])) {
-            $query .= " LEFT JOIN flag as f ON (ft.CommentID = f.CommentID)";
+            $query .= " LEFT JOIN flag as f ON (ft.CommentID = f.CommentID)
+                             JOIN test_names tn ON (f.TestID=tn.ID) ";
         }
         $query .= " WHERE ft.Active ='Y'";
-        if (!$hasReadPermission===true) {
+
+        $query .= " AND Public = 'Y' AND Status <> 'closed'";
+        if (!empty($this->_feedbackObjectInfo['CandID'])) {
+            $query            .= " AND c.CandID = :CaID";
+            $qparams['CaID']   = $this->_feedbackObjectInfo['CandID'];
+            $candidate         = Candidate::singleton(
+                new CandID(strval($qparams['CaID']))
+            );
+            $hasReadPermission = (
+                $hasReadPermission ||
+                $candidate->isAccessibleBy($user)
+            );
+        }
+        if (!empty($this->_feedbackObjectInfo['SessionID'])) {
+            $query            .= " AND ft.SessionID = :SID";
+            $qparams['SID']    = $this->_feedbackObjectInfo['SessionID'];
+            $timepoint         = TimePoint::singleton(
+                new SessionID(strval($qparams['SID']))
+            );
+            $hasReadPermission = (
+                $hasReadPermission ||
+                $timepoint->isAccessibleBy($user)
+            );
+        }
+        if (!empty($this->_feedbackObjectInfo['CommentID'])) {
+            $query           .= " AND ft.CommentID = :ComID";
+            $qparams['ComID'] = $this->_feedbackObjectInfo['CommentID'];
+        }
+
+        if (!$hasReadPermission) {
             $query            .= " AND FIND_IN_SET(s.CenterID, :CentID)";
             $qparams['CentID'] = implode(',', $user->getCenterIDs());
         }
 
-        $query .= " AND Public = 'Y' AND Status <> 'closed'";
-        if (!empty($this->_feedbackObjectInfo['CandID'])) {
-            $query          .= " AND ft.CandID = :CaID";
-            $qparams['CaID'] = $this->_feedbackObjectInfo['CandID'];
-        }
-
-        if (!empty($this->_feedbackObjectInfo['SessionID'])) {
-            $query         .= " AND ft.SessionID = :SID";
-            $qparams['SID'] = $this->_feedbackObjectInfo['SessionID'];
-        }
-        if (!empty($this->_feedbackObjectInfo['CommentID'])) {
-            $query          .= " AND ft.SessionID = :CSID";
-            $qparams['CSID'] = $this->_feedbackCandidateProfileInfo['SessionID'];
-        }
-        $query .= " GROUP BY ft.CandID, ft.Feedback_level, ft.SessionID";
+        $query .= " GROUP BY c.CandID, ft.Feedback_level, ft.SessionID";
         if (empty($this->_feedbackObjectInfo['CandID'])) {
             $query .= ", ft.CommentID";
         }
-        $query .= " ORDER BY ft.CandID, ft.Feedback_level";
+        $query .= " ORDER BY c.CandID, ft.Feedback_level";
 
         $result = $db->pselect($query, $qparams);
 
-        return $result;
+        return iterator_to_array($result);
     }
 
     /**
@@ -516,7 +530,6 @@ class NDB_BVL_Feedback
      */
     function getThreadList()
     {
-        // new DB Object
         $db = \NDB_Factory::singleton()->database();
 
         // create user object
@@ -543,40 +556,51 @@ class NDB_BVL_Feedback
                      ft.Date_taken as Date,
                      DATE_FORMAT(ft.Testdate, '%Y-%m-%d') as Modified";
         if (!empty($this->_feedbackObjectInfo['CommentID'])) {
-            $query .= ", f.Test_name as Instrument, f.CommentID";
+            $query .= ", tn.Test_name as Instrument, f.CommentID";
         }
 
         $query .= " FROM candidate as c
                      JOIN feedback_bvl_thread as ft
-                         ON (c.CandID=ft.CandID)
+                         ON (c.ID=ft.CandidateID)
                      LEFT JOIN session as s
                          ON (s.ID = ft.SessionID)
-                     JOIN feedback_bvl_type as ftp
+                     LEFT JOIN feedback_bvl_type as ftp
                          ON (ftp.Feedback_type=ft.Feedback_type)";
         if (!empty($this->_feedbackObjectInfo['CommentID'])) {
-            $query .= ", flag as f";
+            $query .= ", flag as f LEFT JOIN test_names tn ON (tn.ID=f.TestID)";
         }
 
-        // FIXME: This clause is kept here so that the ANDs below don't
-        // cause SQL syntax errors on any code paths.
-        // This would make more sense to put in an array and then
-        // call "join($arrayname, ", ") at the end to construct the string.
-        $query .= " WHERE ftp.Feedback_type = ft.Feedback_type";
+        $where = [];
 
         if (!empty($this->_feedbackObjectInfo['CommentID'])) {
-            $query           .= " AND ft.SessionID = :SID";
-            $query           .= " AND ft.CommentID = :ComID
-                                  AND ft.CommentID = f.CommentID";
+            $where[]          = "ft.SessionID = :SID";
+            $where[]          = "ft.CommentID = :ComID";
+            $where[]          = "ft.CommentID = f.CommentID";
             $qparams['SID']   = $this->_feedbackCandidateProfileInfo['SessionID'];
             $qparams['ComID'] = $this->_feedbackObjectInfo['CommentID'];
         } elseif (!empty($this->_feedbackObjectInfo['SessionID'])) {
-            $query         .= " AND ft.SessionID = :SID AND ft.CommentID is null";
-            $qparams['SID'] = $this->_feedbackObjectInfo['SessionID'];
+            $where[]           = "ft.SessionID = :SID";
+            $where[]           = "ft.CommentID is null";
+            $qparams['SID']    = $this->_feedbackObjectInfo['SessionID'];
+            $timepoint         = TimePoint::singleton(
+                new SessionID(strval($qparams['SID']))
+            );
+            $hasReadPermission = (
+                $hasReadPermission ||
+                $timepoint->isAccessibleBy($user)
+            );
         } elseif (!empty($this->_feedbackObjectInfo['CandID'])) {
-            $query          .= " AND ft.CandID = :CaID
-                                 AND ft.SessionID IS NULL
-                                 AND ft.CommentID IS NULL";
-            $qparams['CaID'] = $this->_feedbackObjectInfo['CandID'];
+            $where[]           = "c.CandID = :CaID";
+            $where[]           = "ft.SessionID IS NULL";
+            $where[]           = "ft.CommentID IS NULL";
+            $qparams['CaID']   = $this->_feedbackObjectInfo['CandID'];
+            $candidate         = Candidate::singleton(
+                new CandID(strval($qparams['CaID']))
+            );
+            $hasReadPermission = (
+                $hasReadPermission ||
+                $candidate->isAccessibleBy($user)
+            );
         } else {
             throw new Exception(
                 "You need to pass at least one of the following to retrieve the"
@@ -586,25 +610,25 @@ class NDB_BVL_Feedback
 
         // DCC users should be able to see THEIR OWN inactive threads,
         // other users should see only active threads
-        if ($hasReadPermission===true) {
-            $query .= " AND (ft.Active='Y' OR
-                (ft.Active='N' AND ft.UserID=:Username)
-            )";
+        if ($hasReadPermission) {
+            $where[] = "(ft.Active='Y' OR
+                (ft.Active='N' AND ft.UserID=:Username))";
             $qparams['Username'] = $this->_username;
         } else {
-            $query            .= " AND ft.Active ='Y'
-                                   AND FIND_IN_SET(s.CenterID, :CentID)";
+            $where[]           = "ft.Active ='Y'";
+            $where[]           = "FIND_IN_SET(s.CenterID, :CentID)";
             $qparams['CentID'] = implode(',', $user->getCenterIDs());
         }
 
-        $query .= " ORDER BY ft.CandID,
+        $query .= " WHERE " . implode(" AND ", $where);
+        $query .= " ORDER BY c.CandID,
                              ft.Feedback_level,
                              ft.Status,
                              ft.Testdate DESC";
 
-            $result = $db->pselect($query, $qparams);
+        $result = $db->pselect($query, $qparams);
 
-        return $result;
+        return iterator_to_array($result);
     }
 
     /**
@@ -616,7 +640,6 @@ class NDB_BVL_Feedback
      */
     static function getThreadEntries($feedbackID)
     {
-        // new DB Object
         $db = \NDB_Factory::singleton()->database();
 
         //select the entries (details) for the thread
@@ -626,18 +649,16 @@ class NDB_BVL_Feedback
                   fe.FeedbackID,
                   fe.Comment,
                   fe.UserID as UserID,
-                  DATE_FORMAT(fe.Testdate, '%Y-%m-%d') as Date
-             FROM feedback_bvl_thread as ft,
-                  feedback_bvl_entry as fe,
-                  feedback_bvl_type as ftp
+                  DATE_FORMAT(fe.Testdate, '%Y-%m-%d %H:%i:%s') as Date
+             FROM feedback_bvl_thread as ft
+                  JOIN feedback_bvl_entry as fe
+                      ON (ft.FeedbackID = fe.FeedbackID)
              WHERE ft.FeedbackID = :FID
-                   AND ft.FeedbackID = fe.FeedbackID
-                   AND ft.Feedback_type = ftp.Feedback_type
-             ORDER BY ft.FeedbackID, fe.Testdate DESC";
+             ORDER BY ft.FeedbackID, fe.Testdate ASC";
 
         $result = $db->pselect($query, ['FID' => $feedbackID]);
 
-        return $result;
+        return iterator_to_array($result);
     }
 
     /**
@@ -658,7 +679,6 @@ class NDB_BVL_Feedback
      */
     function createThread($level, $type, $comment, $public=null,$fieldname=null)
     {
-        // new DB Object
         $DB = \NDB_Factory::singleton()->database();
 
         // public threads are inactive by default
@@ -687,6 +707,13 @@ class NDB_BVL_Feedback
             'Date_taken'    => $today,
             'UserID'        => $this->_username,
         ];
+
+        $candID      = $this->_feedbackCandidateProfileInfo['CandID'];
+        $candidateID = $DB->pselectOne(
+            "SELECT ID FROM candidate WHERE CandID=:candID",
+            ['candID' => $candID]
+        );
+
         if ($level == 'instrument' || $this->_feedbackLevel=='instrument') {
             $feedbackInfo =& $this->_feedbackCandidateProfileInfo;
 
@@ -695,19 +722,18 @@ class NDB_BVL_Feedback
                 [
                     "CommentID"      => $this->_feedbackObjectInfo['CommentID'],
                     "SessionID"      => $feedbackInfo['SessionID'],
-                    "CandID"         => $feedbackInfo['CandID'],
+                    "CandidateID"    => $candidateID,
                     "Feedback_level" => "instrument",
                     "FieldName"      => $fieldname,
                 ]
             );
 
         } elseif ($level == 'visit' || $this->_feedbackLevel=='visit') {
-            $candID   = $this->_feedbackCandidateProfileInfo['CandID'];
             $setArray = array_merge(
                 $setArray,
                 [
                     "SessionID"      => $this->_feedbackObjectInfo['SessionID'],
-                    "CandID"         => $candID,
+                    "CandidateID"    => $candidateID,
                     "Feedback_level" => "visit",
                 ]
             );
@@ -715,7 +741,7 @@ class NDB_BVL_Feedback
             $setArray = array_merge(
                 $setArray,
                 [
-                    "CandID"         => $this->_feedbackObjectInfo['CandID'],
+                    "CandidateID"    => $candidateID,
                     "Feedback_level" => "profile",
                 ]
             );
@@ -762,7 +788,6 @@ class NDB_BVL_Feedback
      */
     function createEntry($feedbackID, $comment, $username): array
     {
-        // new DB Object
         $db = \NDB_Factory::singleton()->database();
 
         // create SET array for the INSERT
@@ -801,7 +826,6 @@ class NDB_BVL_Feedback
         $status='',
         $fieldname =''
     ) {
-        // new DB Object
         $db = \NDB_Factory::singleton()->database();
 
         // create the new entry - every update need to be follow up with a comment
@@ -853,7 +877,6 @@ class NDB_BVL_Feedback
      */
     function deleteThread($feedbackID)
     {
-        // new DB Object
         $db = \NDB_factory::singleton()->database();
 
         // DELETE the thread's entries
@@ -879,8 +902,7 @@ class NDB_BVL_Feedback
      */
     function deleteEntry($entryID)
     {
-        // new DB Object
-        $db =& \NDB_Factory::singleton()->database();
+        $db = \NDB_Factory::singleton()->database();
 
         // DELETE the thread entries
         $db->delete('feedback_bvl_entry', ["ID" => $entryID]);
@@ -895,7 +917,6 @@ class NDB_BVL_Feedback
      */
     function activateThread($feedbackID=null)
     {
-        // new DB Object
         $db = \NDB_Factory::singleton()->database();
 
         $setArray = [
@@ -946,7 +967,6 @@ class NDB_BVL_Feedback
      */
     function closeThread(?int $feedbackID = null): int
     {
-        // new DB Object
         $db = \NDB_Factory::singleton()->database();
 
         $whereStr = 'Public = \'Y\' AND Active = \'Y\' ';
@@ -1038,7 +1058,6 @@ class NDB_BVL_Feedback
                 . "Error, empty status ID\n"
             );
         }
-        // new DB Object
         $db = \NDB_Factory::singleton()->database();
 
         // StatusID is passed in as an integer, but the field in the database
