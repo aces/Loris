@@ -681,6 +681,11 @@
     margin-right: 0;
 }
 
+/* The footer's buttons share its smaller text. */
+.rt-footer .loris-button {
+    font-size: inherit;
+}
+
 .rt-range {
     margin: 0 var(--space-sm);
     color: var(--text);
