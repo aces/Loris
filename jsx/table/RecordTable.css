@@ -575,6 +575,17 @@
     text-align: center;
 }
 
+/* The sort arrow hangs past the header's name, so the name alone sits over
+   the middle of its column. */
+.rt-center .rt-sort {
+    position: relative;
+}
+
+.rt-center .rt-sort-icon {
+    position: absolute;
+    left: 100%;
+}
+
 .rt-center .rt-cell-link {
     justify-content: center;
     padding-left: var(--space-xs);
