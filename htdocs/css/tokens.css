@@ -141,7 +141,7 @@
     --state-active: var(--amber-2);
     --state-active-solid: var(--warning);
     --state-open: var(--sky-2);
-    --state-open-solid: var(--info-strong);
+    --state-open-solid: var(--info);
 
     /* Grey, from text down to surfaces. --text-muted and --text-faint sit
        between grey steps 4 and 5. */
