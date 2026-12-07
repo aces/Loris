@@ -1056,7 +1056,6 @@ function RecordTable<R>(props: Props<R>) {
       action.onClick?.(openRecord);
     }
   };
-  const [firstAction, ...moreActions] = panelActions;
   const recordTitle = openRecord !== null && titleCol
     && cellContent(titleCol, openRecord);
 
@@ -1069,48 +1068,36 @@ function RecordTable<R>(props: Props<R>) {
       leaving={leaving}
       onLeft={panelLeft}
       onClose={() => dismissPanel(() => setOpenKey(null))}
-      actions={firstAction && ((folded: boolean) => <>
-        {!folded && (
-          <span className="rt-record-main">
-            <Button
-              display="quiet"
-              onClick={() => runPanelAction(firstAction)}
-            >
-              {firstAction.label}{firstAction.renderForm ? '…' : ''}
-            </Button>
-          </span>
-        )}
-        {(folded ? panelActions : moreActions).length > 0 && (
-          <div
-            className="rt-menu-anchor"
-            ref={menu === 'record' ? menuRef : undefined}
+      actions={panelActions.length > 0 && (
+        <div
+          className="rt-menu-anchor"
+          ref={menu === 'record' ? menuRef : undefined}
+        >
+          <Button
+            display="quiet"
+            aria-label={t('Actions')}
+            aria-expanded={menu === 'record'}
+            onClick={() => setMenu(menu === 'record' ? null : 'record')}
           >
-            <Button
-              display="quiet"
-              aria-label={t('More actions')}
-              aria-expanded={menu === 'record'}
-              onClick={() => setMenu(menu === 'record' ? null : 'record')}
-            >
-              <Icon name="actions" />
-            </Button>
-            {menu === 'record' && (
-              <div className="rt-menu rt-record-menu" role="menu">
-                {(folded ? panelActions : moreActions).map((action) => (
-                  <button
-                    key={action.name}
-                    type="button"
-                    role="menuitem"
-                    className="rt-menu-item"
-                    onClick={() => runPanelAction(action)}
-                  >
-                    {action.label}{action.renderForm ? '…' : ''}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-      </>)}
+            <Icon name="actions" />
+          </Button>
+          {menu === 'record' && (
+            <div className="rt-menu rt-record-menu" role="menu">
+              {panelActions.map((action) => (
+                <button
+                  key={action.name}
+                  type="button"
+                  role="menuitem"
+                  className="rt-menu-item"
+                  onClick={() => runPanelAction(action)}
+                >
+                  {action.label}{action.renderForm ? '…' : ''}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       tools={<>
         <Tooltip content={t('Previous record')} placement="bottom">
           <Button
@@ -1170,6 +1157,7 @@ function RecordTable<R>(props: Props<R>) {
   }
   const formPanel = form !== null && (
     <SidePanel
+      key="form"
       label={formTitle}
       title={formTitle}
       size="wide"
@@ -1183,12 +1171,11 @@ function RecordTable<R>(props: Props<R>) {
   const filterPanel = filtersShown && (
     <SidePanel
       label={t('Filters')}
-      title={<>
+      title={<span className="rt-record-heading">
         <Icon name="filter" />
         {t('Filters')}
         {activeFilters > 0 && <span className="rt-badge">{activeFilters}</span>}
-      </>}
-      size="narrow"
+      </span>}
       hide={t('Hide filters')}
       tools={activeFilters > 0 && (
         <Button display="quiet" onClick={() => state.setFilters({})}>

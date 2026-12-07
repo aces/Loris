@@ -476,18 +476,17 @@ page with one table shows its name alone, with no rule.
 Clicking a row in a RecordTable opens its record in a panel on the right. The
 panel's head holds the record's name, its actions and the controls that move
 between records and close the panel. The name is set at body size, in the monospace
-when its column is an identifier. The first action is a quiet button beside the name
-and any others are in the ⋯ menu next to it, as Ant Design's Descriptions puts its
-actions at the top right of its title and Salesforce and Jira put a record's actions
-on its name's line. The name comes first: when the panel is too narrow for both, the
-first action moves to the top of the ⋯ menu and the name shows in full.
+when its column is an identifier. The record's actions are in the ⋯ menu after the
+name, as Ant Design's Descriptions puts its actions at the top right of its title and
+Salesforce and Jira put a record's actions on its name's line.
 
-The table's filters open in the same place, in a narrower panel with one control to a
-row, under a heading that counts the filters set. The panel shows one thing at a time:
-opening a record or a form puts the filters away, and the Filters button brings them
-back. A record closes with a cross. The filters hide with a chevron toward the edge,
-since they stay set while hidden and a cross beside them would read as clearing them.
-Each kind of panel keeps the width it was last dragged to in this browser.
+The table's filters open in the same panel, one control to a row, under a heading
+that counts the filters set. The panel shows one thing at a time: opening a record or
+a form puts the filters away, and the Filters button brings them back. A record
+closes with a cross. The filters hide with a chevron toward the edge, since they stay
+set while hidden and a cross beside them would read as clearing them. Records and
+filters share one width, kept in this browser, so the panel holds its size as its
+content changes; a form opens wider and keeps a width of its own.
 
 A table says how its records read with `recordLayout`, naming its columns:
 

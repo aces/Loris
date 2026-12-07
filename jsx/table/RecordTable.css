@@ -969,16 +969,16 @@ body:has(.rt-fill) #footer {
     line-height: 24px;
 }
 
-/* A narrow panel holds a column of controls, such as filters, under a
-   plain heading: an icon, a name and a count. */
-.rt-record-narrow .rt-record-title {
+/* A panel of controls, such as the filters, has a plain heading: an icon,
+   a name and a count. */
+.rt-record-heading {
     display: inline-flex;
     align-items: center;
     gap: var(--space-sm);
     font-weight: 500;
 }
 
-.rt-record-narrow .rt-record-title .loris-icon {
+.rt-record-heading .loris-icon {
     color: var(--text-muted);
 }
 
@@ -990,10 +990,6 @@ body:has(.rt-fill) #footer {
     align-items: center;
     gap: var(--space-xs);
     margin-right: var(--space-md);
-}
-
-.rt-record-main {
-    display: flex;
 }
 
 .rt-record-menu {
