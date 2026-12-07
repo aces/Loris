@@ -5,6 +5,7 @@ namespace LORIS\login;
 use \Psr\Http\Message\ServerRequestInterface;
 use \Psr\Http\Message\ResponseInterface;
 use \LORIS\Middleware\ETagCalculator;
+use \LORIS\Security\OTP\TOTP;
 
 /**
  * POST request for authentication.
@@ -19,6 +20,9 @@ use \LORIS\Middleware\ETagCalculator;
  */
 class Reset extends \NDB_Page implements ETagCalculator
 {
+    private const RESET_REQUEST_LIMIT      = 3;
+    private const TOKEN_EXPIRATION_MINUTES = 20;
+
     /**
      * This function will return a json object for login module.
      *
@@ -72,6 +76,8 @@ class Reset extends \NDB_Page implements ETagCalculator
      */
     function resetPassword(ServerRequestInterface $request) : ResponseInterface
     {
+        $factory = \NDB_Factory::singleton();
+        $db      = $factory->database();
         // Parse POST request body.
         $values = json_decode((string) $request->getBody(), true);
 
@@ -96,38 +102,91 @@ class Reset extends \NDB_Page implements ETagCalculator
                 // Check if valid email.
                 if ($user->isEmailValid()) {
                     $config = \NDB_Factory::singleton()->config();
-                    // Generate a new password.
-                    $password = \Utility::randomString();
-                    // Reset the password in the database and
-                    // expire password so user must change it upon login.
-                    $user->updatePassword(
-                        new \Password($password),
-                        true
+
+                    $stmt = $db->prepare(
+                        "UPDATE users
+                         SET PasswordResetRequestCount = CASE
+                            WHEN PasswordResetWindowStart IS NULL
+                                OR PasswordResetWindowStart <= NOW() - INTERVAL "
+                                . self::TOKEN_EXPIRATION_MINUTES . " MINUTE
+                            THEN 1
+                            ELSE PasswordResetRequestCount + 1
+                            END,
+                            PasswordResetWindowStart = CASE
+                            WHEN PasswordResetWindowStart IS NULL
+                                OR PasswordResetWindowStart <= NOW() - INTERVAL "
+                                . self::TOKEN_EXPIRATION_MINUTES . " MINUTE
+                            THEN NOW()
+                            ELSE PasswordResetWindowStart
+                            END
+                         WHERE ID = :userID
+                            AND (
+                                PasswordResetWindowStart IS NULL
+                                OR PasswordResetWindowStart <= NOW() - INTERVAL "
+                                . self::TOKEN_EXPIRATION_MINUTES . " MINUTE
+                                OR PasswordResetRequestCount < :requestLimit
+                            )"
                     );
 
-                    // send the user an email
-                    $factory = \NDB_Factory::singleton();
+                    $db->execute(
+                        $stmt,
+                        [
+                            'userID'       => $user->userID,
+                            'requestLimit' => self::RESET_REQUEST_LIMIT,
+                        ],
+                        ['nofetch' => 'true']
+                    );
 
-                    $msg_data = [];
-                    $tmp      = $config->getSetting('title');
-                    $title    = is_array($tmp) ? implode('', $tmp):$tmp;
-                    $msg_data['study']    = $title;
-                    $msg_data['url']      = $factory->settings()->getBaseURL();
-                    $msg_data['realname'] = $user->getFullname();
-                    $msg_data['password'] = $password;
+                    if ($stmt->rowCount() > 0) {
+                        $passwordHash = $db->pselectOne(
+                            "SELECT Password_hash FROM users WHERE ID = :id",
+                            ['id' => $user->userID]
+                        );
 
-                    $locale   = $request->getAttribute('locale');
-                    $language = strtolower(substr($locale, 0, 2));
+                        $key = $config->getSetting('JWTKey');
 
-                    $template = match ($language) {
-                        'fr'    => 'lost_password_fr.tpl',
-                        'es'    => 'lost_password_es.tpl',
-                        'zh'    => 'lost_password_zh.tpl',
-                        'ja'    => 'lost_password_ja.tpl',
-                        'hi'    => 'lost_password_hi.tpl',
-                        default => 'lost_password.tpl',
-                    };
-                    \Email::send($email, $template, $msg_data);
+                        if (!is_string($key) || $key === '') {
+                            throw new \LorisException(
+                                'Missing password reset secret.'
+                            );
+                        }
+
+                        $secret = hash_hmac(
+                            'sha256',
+                            'password-reset:' . $user->userID
+                            . ':' . $passwordHash,
+                            $key
+                        );
+
+                        $auth    = new TOTP($secret, 'sha256', 1);
+                        $counter = $auth->getTimeCounter();
+
+                        $resetToken = $user->userID . '.' . $counter
+                            . '.' . $auth->getHash($counter);
+
+                        // send the user an email
+                        $msg_data = [];
+                        $tmp      = $config->getSetting('title');
+                        $title    = is_array($tmp) ? implode('', $tmp):$tmp;
+                        $msg_data['study']            = $title;
+                        $msg_data['realname']         = $user->getFullname();
+                        $msg_data['resetpasswordurl']
+                            = $factory->settings()->getBaseURL()
+                            . '/login?token=' . urlencode($resetToken);
+
+                        $locale   = $request->getAttribute('locale');
+                        $language = strtolower(substr($locale, 0, 2));
+
+                        $template = match ($language) {
+                            'fr'    => 'lost_password_fr.tpl',
+                            'es'    => 'lost_password_es.tpl',
+                            'zh'    => 'lost_password_zh.tpl',
+                            'ja'    => 'lost_password_ja.tpl',
+                            'hi'    => 'lost_password_hi.tpl',
+                            default => 'lost_password.tpl',
+                        };
+                        \Email::send($email, $template, $msg_data);
+                    }
                 } else {
                     error_log(
                         $_SERVER['REMOTE_ADDR']
