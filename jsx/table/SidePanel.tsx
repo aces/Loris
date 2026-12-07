@@ -1,6 +1,7 @@
 import React, {ReactNode, useState, useRef, useLayoutEffect} from 'react';
 import {useTranslation} from 'react-i18next';
 import Button from 'jsx/Button';
+import Tooltip from 'jsx/Tooltip';
 import {Icon} from './icons';
 
 const STEP = 16;
@@ -39,8 +40,13 @@ function savedWidth(key: string, fallback: number, min: number): number {
  * @param props - React props
  * @param props.label - names the panel for assistive technology
  * @param props.title - shown in the panel's head
- * @param props.actions - the record's actions, shown beside its title
+ * @param props.actions - the record's actions, shown beside its title. As a
+ *                        function, it is told when the title needs the
+ *                        room, so its main action can fold into a menu.
  * @param props.tools - controls shown before the close button
+ * @param props.hide - names the close button when the panel only hides,
+ *                     keeping what it holds; it then shows a chevron
+ *                     toward the window's edge rather than a cross
  * @param props.size - narrow for a column of controls, such as filters,
  *                     or wide for a form
  * @param props.leaving - whether the panel is sliding out
@@ -51,8 +57,9 @@ function savedWidth(key: string, fallback: number, min: number): number {
 function SidePanel(props: {
   label: string,
   title: ReactNode,
-  actions?: ReactNode,
+  actions?: ReactNode | ((folded: boolean) => ReactNode),
   tools?: ReactNode,
+  hide?: string,
   size?: 'narrow' | 'wide',
   leaving?: boolean,
   onLeft?: () => void,
@@ -66,6 +73,45 @@ function SidePanel(props: {
     + (size === 'normal' ? '' : '-' + size);
   const [width, setWidth] = useState(() => savedWidth(key, start, min));
   const panel = useRef<HTMLElement>(null);
+  const head = useRef<HTMLDivElement>(null);
+
+  // The title comes first: when it would be cut short, the main action
+  // folds into the actions menu, and comes back once there is room for it.
+  const foldable = typeof props.actions === 'function';
+  const [folded, setFolded] = useState(false);
+  const mainWidth = useRef(0);
+  /**
+   * Folds or unfolds the main action to fit the title
+   */
+  const fit = () => {
+    const title = head.current?.querySelector<HTMLElement>('.rt-record-title');
+    const next = title?.nextElementSibling;
+    if (!foldable || !head.current || !title || !next) {
+      return;
+    }
+    const main = head.current.querySelector<HTMLElement>('.rt-record-main');
+    const cut = title.scrollWidth > title.clientWidth;
+    if (main) {
+      const gap = parseFloat(getComputedStyle(main.parentElement as Element)
+        .columnGap) || 0;
+      mainWidth.current = main.getBoundingClientRect().width + gap;
+      setFolded(cut);
+      return;
+    }
+    const gap = parseFloat(getComputedStyle(head.current).columnGap) || 0;
+    const spare = next.getBoundingClientRect().left
+      - title.getBoundingClientRect().right - gap;
+    setFolded(cut || spare < mainWidth.current);
+  };
+  useLayoutEffect(fit);
+  useLayoutEffect(() => {
+    if (!foldable || !head.current) {
+      return;
+    }
+    const observer = new ResizeObserver(fit);
+    observer.observe(head.current);
+    return () => observer.disconnect();
+  }, [foldable]);
 
   // The space beside the panel learns its width, so content can keep clear
   // of it.
@@ -152,15 +198,25 @@ function SidePanel(props: {
         }}
       />
       <div className="rt-record-body">
-        <div className="rt-record-head">
+        <div className="rt-record-head" ref={head}>
           <h3 className="rt-record-title">{props.title}</h3>
           {props.actions && (
-            <div className="rt-record-head-actions">{props.actions}</div>
+            <div className="rt-record-head-actions">
+              {typeof props.actions === 'function'
+                ? props.actions(folded)
+                : props.actions}
+            </div>
           )}
           {props.tools}
-          <Button display="quiet" title={t('Close')} onClick={props.onClose}>
-            <Icon name="close" />
-          </Button>
+          <Tooltip content={props.hide || t('Close')} placement="bottom">
+            <Button
+              display="quiet"
+              aria-label={props.hide || t('Close')}
+              onClick={props.onClose}
+            >
+              <Icon name={props.hide ? 'collapse' : 'close'} />
+            </Button>
+          </Tooltip>
         </div>
         {props.children}
       </div>

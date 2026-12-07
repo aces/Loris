@@ -169,7 +169,7 @@ function RecordTable<R>(props: Props<R>) {
 
   // The filters share the right-hand panel with the open record and forms,
   // which take it over while open; closing them brings the filters back.
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const dragged = useRef<string>('');
   const [dropTarget, setDropTarget] = useState('');
@@ -471,12 +471,12 @@ function RecordTable<R>(props: Props<R>) {
     );
   };
 
-  const filtersShown = drawerOpen && openKey === null && form === null;
+  const filtersShown = filtersOpen && openKey === null && form === null;
   // A record or form opening in the panel puts the filters away, so closing
   // it leaves the table clear.
   useEffect(() => {
     if (openKey !== null || form !== null) {
-      setDrawerOpen(false);
+      setFiltersOpen(false);
     }
   }, [openKey, form]);
   const activeFilters = Object.keys(state.filters)
@@ -487,12 +487,12 @@ function RecordTable<R>(props: Props<R>) {
    */
   const toggleFilters = () => {
     if (filtersShown) {
-      dismissPanel(() => setDrawerOpen(false));
+      dismissPanel(() => setFiltersOpen(false));
       return;
     }
     setOpenKey(null);
     setForm(null);
-    setDrawerOpen(true);
+    setFiltersOpen(true);
   };
 
   const rowActionStates = shownRowActions.map((action) => {
@@ -1057,22 +1057,30 @@ function RecordTable<R>(props: Props<R>) {
     }
   };
   const [firstAction, ...moreActions] = panelActions;
+  const recordTitle = openRecord !== null && titleCol
+    && cellContent(titleCol, openRecord);
 
   const recordDrawer = openRecord !== null && (
     <SidePanel
       label={t('Record')}
-      title={titleCol && cellContent(titleCol, openRecord)}
+      title={titleCol?.type === 'id'
+        ? <span className="rt-mono">{recordTitle}</span>
+        : recordTitle}
       leaving={leaving}
       onLeft={panelLeft}
       onClose={() => dismissPanel(() => setOpenKey(null))}
-      actions={firstAction && <>
-        <Button
-          display="secondary"
-          onClick={() => runPanelAction(firstAction)}
-        >
-          {firstAction.label}{firstAction.renderForm ? '…' : ''}
-        </Button>
-        {moreActions.length > 0 && (
+      actions={firstAction && ((folded: boolean) => <>
+        {!folded && (
+          <span className="rt-record-main">
+            <Button
+              display="quiet"
+              onClick={() => runPanelAction(firstAction)}
+            >
+              {firstAction.label}{firstAction.renderForm ? '…' : ''}
+            </Button>
+          </span>
+        )}
+        {(folded ? panelActions : moreActions).length > 0 && (
           <div
             className="rt-menu-anchor"
             ref={menu === 'record' ? menuRef : undefined}
@@ -1087,7 +1095,7 @@ function RecordTable<R>(props: Props<R>) {
             </Button>
             {menu === 'record' && (
               <div className="rt-menu rt-record-menu" role="menu">
-                {moreActions.map((action) => (
+                {(folded ? panelActions : moreActions).map((action) => (
                   <button
                     key={action.name}
                     type="button"
@@ -1102,7 +1110,7 @@ function RecordTable<R>(props: Props<R>) {
             )}
           </div>
         )}
-      </>}
+      </>)}
       tools={<>
         <Tooltip content={t('Previous record')} placement="bottom">
           <Button
@@ -1181,6 +1189,7 @@ function RecordTable<R>(props: Props<R>) {
         {activeFilters > 0 && <span className="rt-badge">{activeFilters}</span>}
       </>}
       size="narrow"
+      hide={t('Hide filters')}
       tools={activeFilters > 0 && (
         <Button display="quiet" onClick={() => state.setFilters({})}>
           {t('Clear all')}
@@ -1188,15 +1197,12 @@ function RecordTable<R>(props: Props<R>) {
       )}
       leaving={leaving}
       onLeft={panelLeft}
-      onClose={() => dismissPanel(() => setDrawerOpen(false))}
+      onClose={() => dismissPanel(() => setFiltersOpen(false))}
     >
       <FilterDrawer
         name={name}
         columns={columns}
         state={state}
-        open
-        onOpenChange={setDrawerOpen}
-        inPanel
       />
     </SidePanel>
   );

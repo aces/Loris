@@ -224,80 +224,33 @@
     border-top: 1px solid var(--border-subtle);
 }
 
-/* The filters grow from no width and push the rows aside, and shrink back
-   the same way. Their content keeps its width while the drawer changes, so
-   nothing inside reflows. */
-.rt-drawer {
-    flex: 0 0 0;
-    overflow: hidden;
-    border-right: 0 solid var(--border);
-    border-radius: 0 0 0 var(--radius);
-    background: var(--surface);
-    transition: flex-basis var(--duration-slow) var(--ease),
-        border-right-width var(--duration-slow) var(--ease);
-}
-
-.rt-drawer.rt-drawer-open {
-    flex-basis: 240px;
-    border-right-width: 1px;
-}
-
-.rt-drawer-inner {
-    box-sizing: border-box;
-    width: 240px;
-    height: 100%;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-}
-
 .rt-toolbar {
     box-sizing: border-box;
     min-height: 56px;
     border-bottom: 1px solid var(--border);
 }
 
-/* The filters panel opens with its name and its own controls, set apart
-   from the table beside it. */
-.rt-drawer-head {
-    display: flex;
-    align-items: center;
-    gap: var(--space-xs);
-    padding: var(--space-md) var(--space-md) 0 var(--space-xl);
-}
-
-.rt-drawer-title {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-sm);
-    margin: 0 auto 0 0;
-    font-size: var(--font-size);
-    font-weight: 500;
-}
-
-.rt-drawer-title .loris-icon {
-    color: var(--text-muted);
-}
-
-.rt-drawer-fields {
+/* The filters, one control to a column, fill the panel's width. */
+.rt-filter-fields {
     display: flex;
     flex-direction: column;
     gap: var(--space-xl);
     padding: var(--space-lg) var(--space-xl) var(--space-xl);
 }
 
-.rt-drawer-field {
+.rt-filter-field {
     display: flex;
 }
 
-.rt-drawer-field > * {
+.rt-filter-field > * {
     flex: 1 1 auto;
     min-width: 0;
 }
 
 /* A filter holding a value keeps a primary outline, so the set filters
    stand out from the empty ones. */
-.rt-drawer-field-set .loris-textbox-outline,
-.rt-drawer-field-set .loris-select-outline {
+.rt-filter-field-set .loris-textbox-outline,
+.rt-filter-field-set .loris-select-outline {
     border-color: var(--primary-border);
 }
 
@@ -882,21 +835,6 @@ body:has(.rt-fill) #footer {
 .rt-page.rt-fill {
     box-sizing: border-box;
     padding: 0 var(--space-md);
-    transition: padding-left var(--duration-slow) var(--ease);
-}
-
-/* Open filters take the window's left gutter, so their fields sit as far
-   from the window's edge as from the drawer's border. */
-.rt-page.rt-fill:has(.rt-body > .rt-drawer-open) {
-    padding-left: 0;
-}
-
-.rt-fill .rt-drawer.rt-drawer-open {
-    flex-basis: calc(240px + var(--space-md));
-}
-
-.rt-fill .rt-drawer-inner {
-    width: calc(240px + var(--space-md));
 }
 
 .rt-fill .rt {
@@ -907,7 +845,6 @@ body:has(.rt-fill) #footer {
     border-radius: 0;
 }
 
-.rt-fill .rt-drawer,
 .rt-fill .rt-record {
     border-radius: 0;
 }
@@ -1027,7 +964,7 @@ body:has(.rt-fill) #footer {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: var(--font-size-lg);
+    font-size: var(--font-size);
     font-weight: 600;
     line-height: 24px;
 }
@@ -1038,7 +975,6 @@ body:has(.rt-fill) #footer {
     display: inline-flex;
     align-items: center;
     gap: var(--space-sm);
-    font-size: var(--font-size);
     font-weight: 500;
 }
 
@@ -1054,6 +990,10 @@ body:has(.rt-fill) #footer {
     align-items: center;
     gap: var(--space-xs);
     margin-right: var(--space-md);
+}
+
+.rt-record-main {
+    display: flex;
 }
 
 .rt-record-menu {
@@ -1186,8 +1126,7 @@ body:has(.rt-fill) #footer {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .rt-record,
-    .rt-drawer {
+    .rt-record {
         transition: none;
         animation: none;
     }
@@ -1304,35 +1243,6 @@ body:has(.rt-fill) .navbar {
     vertical-align: middle;
 }
 
-
-/* On a narrow window the filters open over the rows rather than beside
-   them. */
-@media (max-width: 760px) {
-    .rt-body {
-        position: relative;
-    }
-
-    .rt-body > .rt-drawer {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: 0;
-        z-index: 4;
-        width: min(280px, 85%);
-        transform: translateX(-100%);
-        transition: transform var(--duration-slow) var(--ease),
-            box-shadow var(--duration-slow) var(--ease);
-    }
-
-    .rt-body > .rt-drawer.rt-drawer-open {
-        box-shadow: var(--shadow-overlay);
-        transform: none;
-    }
-
-    .rt-body > .rt-drawer .rt-drawer-inner {
-        width: 100%;
-    }
-}
 
 /* Search opens in the button's place and grows to its width. */
 .rt-toolbar .rt-search {

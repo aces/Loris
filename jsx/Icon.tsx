@@ -1,7 +1,7 @@
 import React from 'react';
 import {
   ArrowUp, ArrowUpRight, Brain, Check, ChevronDown, ChevronLeft, ChevronRight,
-  ChevronUp, ChevronsLeft, CircleHelp, Columns3, Download,
+  ChevronUp, ChevronsRight, CircleHelp, Columns3, Download,
   EllipsisVertical,
   Funnel, Layers, MapPin, Plus, Save, Search,
   UserPlus, Users, X,
@@ -17,7 +17,7 @@ const glyphs = {
   chevronRight: ChevronRight,
   chevronUp: ChevronUp,
   close: X,
-  collapse: ChevronsLeft,
+  collapse: ChevronsRight,
   columns: Columns3,
   download: Download,
   expand: ChevronDown,

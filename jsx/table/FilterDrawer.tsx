@@ -11,28 +11,22 @@ import type {Column, ColumnFilter} from './RecordTable';
 import type {TableState} from './useTableState';
 
 /**
- * The filters beside a table: a drawer with one control per filterable
- * column, folding to a rail at the window's edge.
+ * The filters for a table's side panel: one control per filterable column,
+ * each filling the panel's width.
  *
  * @param props - React props
  * @param props.name - the table's name
  * @param props.columns - the table's columns
  * @param props.state - the table's state
- * @param props.open - whether the drawer is open
- * @param props.onOpenChange - called with the drawer's new state
- * @param props.inPanel - renders the fields alone, for the side panel
  */
 function FilterDrawer<R>(props: {
   name: string,
   columns: Column<R>[],
   state: TableState<R>,
-  open: boolean,
-  onOpenChange: (open: boolean) => void,
-  inPanel?: boolean,
 }) {
   const {t} = useTranslation(['loris']);
-  const {name, columns, open} = props;
-  const {filters, setFilter, setFilters, byName, countOptions} = props.state;
+  const {name, columns} = props;
+  const {filters, setFilter, countOptions} = props.state;
 
   /**
    * Counts what each option of a column's filter would leave, for its menu
@@ -111,63 +105,21 @@ function FilterDrawer<R>(props: {
   };
 
   const filterColumns = columns.filter((c) => c.filter);
-  const activeCount = Object.keys(filters).filter((k) => byName[k]).length;
-
   if (filterColumns.length === 0) {
     return null;
   }
-  const fields = (
-    <div className="rt-drawer-fields">
+  return (
+    <div className="rt-filter-fields">
       {filterColumns.map((column) => (
         <div
           key={column.name}
-          className={'rt-drawer-field'
-            + (filters[column.name] ? ' rt-drawer-field-set' : '')}
+          className={'rt-filter-field'
+            + (filters[column.name] ? ' rt-filter-field-set' : '')}
         >
           {filterControl(column)}
         </div>
       ))}
     </div>
-  );
-  if (props.inPanel) {
-    return fields;
-  }
-  // The drawer stays in the page while folded, at no width, so it can grow
-  // and shrink rather than appear and vanish.
-  return (
-    <aside
-      className={'rt-drawer' + (open ? ' rt-drawer-open' : '')}
-      aria-label={t('Filters')}
-      aria-hidden={!open}
-      {...(open ? {} : {inert: ''})}
-    >
-      <div className="rt-drawer-inner">
-        <div className="rt-drawer-head">
-          <h3 className="rt-drawer-title">
-            <Icon name="filter" />
-            {t('Filters')}
-            {activeCount > 0 && <span className="rt-badge">{activeCount}</span>}
-          </h3>
-          {activeCount > 0 && (
-            <span className="rt-clear-all">
-              <Button display="quiet" onClick={() => setFilters({})}>
-                {t('Clear all')}
-              </Button>
-            </span>
-          )}
-          <Tooltip content={t('Hide filters')} placement="bottom">
-            <Button
-              display="quiet"
-              aria-label={t('Hide filters')}
-              onClick={() => props.onOpenChange(false)}
-            >
-              <Icon name="collapse" />
-            </Button>
-          </Tooltip>
-        </div>
-        {fields}
-      </div>
-    </aside>
   );
 }
 

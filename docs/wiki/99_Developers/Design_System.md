@@ -313,13 +313,13 @@ joins the menu that opens below it.
 |---|---|---|
 | `--duration-fast` | 120ms | A small change in place: a caret turning, a label rising, a toggle's handle |
 | `--duration-base` | 200ms | A short move or a small change of size: a column's width |
-| `--duration-slow` | 300ms | A move across much of the screen: the filters, a side panel |
+| `--duration-slow` | 300ms | A move across much of the screen: a side panel |
 | `--ease` | `cubic-bezier(.4, 0, .2, 1)` | Every animation: it eases in and out, so nothing starts or stops abruptly |
 
 Everything moves on the one curve, and the duration follows the distance: the further
 something travels, the longer it takes. A change in size or position animates, so the
-eye can follow what moved: a column eases to its new width, the filters grow from the
-edge and push the rows aside, and a side panel slides in and back out from its edge.
+eye can follow what moved: a column eases to its new width, and a side panel slides in
+and back out from its edge.
 Opening and closing move the same way. Text changes do not animate, apart from a
 field's label as it rises. A colour change on hover may fade in over the fast duration,
 so the hovered element doesn't flicker; a change of state (selected, open, active)
@@ -475,10 +475,19 @@ page with one table shows its name alone, with no rule.
 
 Clicking a row in a RecordTable opens its record in a panel on the right. The
 panel's head holds the record's name, its actions and the controls that move
-between records and close the panel. The first action is a secondary button
-beside the name and any others are in the ⋯ menu next to it, as Ant Design's
-Descriptions puts its actions at the top right of its title and Salesforce and
-Jira put a record's actions on its name's line.
+between records and close the panel. The name is set at body size, in the monospace
+when its column is an identifier. The first action is a quiet button beside the name
+and any others are in the ⋯ menu next to it, as Ant Design's Descriptions puts its
+actions at the top right of its title and Salesforce and Jira put a record's actions
+on its name's line. The name comes first: when the panel is too narrow for both, the
+first action moves to the top of the ⋯ menu and the name shows in full.
+
+The table's filters open in the same place, in a narrower panel with one control to a
+row, under a heading that counts the filters set. The panel shows one thing at a time:
+opening a record or a form puts the filters away, and the Filters button brings them
+back. A record closes with a cross. The filters hide with a chevron toward the edge,
+since they stay set while hidden and a cross beside them would read as clearing them.
+Each kind of panel keeps the width it was last dragged to in this browser.
 
 A table says how its records read with `recordLayout`, naming its columns:
 
@@ -528,7 +537,7 @@ selected and holds Select all and Deselect all as text actions.
 
 | Token | Size | Used for |
 |---|---|---|
-| `--font-size-lg` | 18px | Titles: a table's name, the record in a side panel |
+| `--font-size-lg` | 18px | Titles: a table's name |
 | `--font-size` | 14px | Body text |
 | `--font-size-sm` | 12px | Labels, counts and notes |
 | `--font-size-xs` | 11px | Raised field labels |
