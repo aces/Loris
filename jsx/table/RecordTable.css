@@ -1004,8 +1004,8 @@ body:has(.rt-fill) #footer {
     color: var(--text-muted);
 }
 
-/* The record's actions sit at the end of its title line, set apart from
-   the controls that move between records and close the panel. */
+/* The record's actions sit at the end of its title line, before the button
+   that closes the panel. */
 .rt-record-head-actions {
     display: flex;
     flex-shrink: 0;
@@ -1022,11 +1022,24 @@ body:has(.rt-fill) #footer {
     padding: 0 var(--space-xl) var(--space-xl);
 }
 
+/* The panel's foot moves between records, with the keys that do the same. */
 .rt-record-keys {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
     margin-top: auto;
     max-width: none;
-    padding: var(--space-md) var(--space-xl);
+    padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
     border-top: 1px solid var(--border-subtle);
+}
+
+.rt-record-keys .loris-button.icon-only {
+    width: 28px;
+    height: 28px;
+}
+
+.rt-record-keys > span {
+    margin-left: var(--space-xs);
 }
 
 /* Only the rows give way to the window; the bars above and below keep their

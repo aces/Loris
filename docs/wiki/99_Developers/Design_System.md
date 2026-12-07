@@ -481,10 +481,11 @@ page with one table shows its name alone, with no rule.
 ### Record panel
 
 Clicking a row in a RecordTable opens its record in a panel on the right. The
-panel's head holds the record's name, its actions and the controls that move
-between records and close the panel. The name is set at body size, in the monospace
-when its column is an identifier. The record's actions are in the ⋯ menu after the
-name.
+panel's head holds the record's name, its actions and the button that closes the
+panel. The name is set at body size, in the monospace when its column is an
+identifier. The record's actions are in the ⋯ menu after the name. The panel's foot
+holds the buttons that move to the previous and next record, beside a note of the
+arrow keys and Esc that do the same.
 
 The table's filters open in the same panel, one control to a row, under a heading
 that counts the filters set. They fall into the same cards as the record's fields,

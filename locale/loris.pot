@@ -835,7 +835,7 @@ msgstr ""
 msgid "{{first}}–{{last}} of {{total}}"
 msgstr ""
 
-msgid "↑ ↓ to move between records · Esc to close"
+msgid "or the arrow keys to move between records · Esc to close"
 msgstr ""
 
 msgid "{{selected}} of {{total}} selected"
