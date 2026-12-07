@@ -379,6 +379,7 @@ class CandidateListIndex extends Component {
 
     const recordLayout = {
       title: 'pscid',
+      icon: 'person',
       facts: ['dccid', 'age', 'sex'],
       key: ['site', 'participantStatus'],
       sections: [
@@ -396,7 +397,7 @@ class CandidateListIndex extends Component {
         },
         {
           label: t('Participant', {ns: 'candidate_list'}),
-          icon: 'person',
+          icon: 'idCard',
           withOverview: true,
           fields: ['DoB', 'entityType', 'feedback'],
         },

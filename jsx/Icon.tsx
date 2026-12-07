@@ -4,7 +4,7 @@ import {
   ChevronRight,
   ChevronUp, ChevronsRight, CircleHelp, Columns3, Download,
   EllipsisVertical, FlaskConical,
-  Funnel, Layers, MapPin, Plus, Save, Search,
+  Funnel, IdCard, Layers, MapPin, Plus, Save, Search,
   User, UserPlus, Users, X,
 } from 'lucide-react';
 import './Icon.css';
@@ -27,6 +27,7 @@ const glyphs = {
   flask: FlaskConical,
   group: Layers,
   help: CircleHelp,
+  idCard: IdCard,
   open: ArrowUpRight,
   study: Brain,
   people: Users,

@@ -482,8 +482,9 @@ page with one table shows its name alone, with no rule.
 
 Clicking a row in a RecordTable opens its record in a panel on the right. The
 panel's head holds the record's name, its actions and the button that closes the
-panel. The name is set at body size, in the monospace when its column is an
-identifier. The record's actions are in the ⋯ menu after the name. The panel's foot
+panel. The name is set at body size after the icon of the record's type, in the monospace
+when its column is an identifier. Each type of record has one icon, used wherever
+that type appears. The record's actions are in the ⋯ menu after the name. The panel's foot
 notes the arrow keys that move between records and Esc, which closes the panel.
 
 The table's filters open in the same panel, one control to a row, under a heading
@@ -501,6 +502,7 @@ A table says how its records read with `recordLayout`, naming its columns:
 ```js
 recordLayout={{
   title: 'pscid',
+  icon: 'person',
   facts: ['dccid', 'age', 'sex'],
   key: ['site', 'participantStatus'],
   sections: [
@@ -511,7 +513,7 @@ recordLayout={{
       count: 'visitCount',
       fields: ['scanDone', 'Date_registered'],
     },
-    {label: t('Participant'), icon: 'person', fields: ['DoB', 'entityType']},
+    {label: t('Participant'), icon: 'idCard', fields: ['DoB', 'entityType']},
   ],
 }}
 ```
@@ -519,6 +521,7 @@ recordLayout={{
 | Key | Effect |
 |---|---|
 | `title` | The column whose value names the record in the panel's head; the first column otherwise |
+| `icon` | The icon of the record's type, shown before its name |
 | `facts` | Up to three short values, set large across the top of the overview card |
 | `key` | The fields that matter most, two to a row under the facts; `{name, wide: true}` gives one the card's full width |
 | `sections` | Cards of fields, in order, each under a heading with its `icon` |

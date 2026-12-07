@@ -108,6 +108,7 @@ export type RowAction<R> = {
 // marked wide takes the card's full width, for long values such as tag lists.
 export type RecordLayout = {
   title?: string,
+  icon?: IconName,
   key?: (string | {name: string, wide?: boolean})[],
   facts?: string[],
   sections?: {
@@ -1096,9 +1097,12 @@ function RecordTable<R>(props: Props<R>) {
   const recordDrawer = openRecord !== null && (
     <SidePanel
       label={t('Record')}
-      title={titleCol?.type === 'id'
-        ? <span className="rt-mono">{recordTitle}</span>
-        : recordTitle}
+      title={<span className="rt-record-heading">
+        {recordLayout?.icon && <Icon name={recordLayout.icon} />}
+        {titleCol?.type === 'id'
+          ? <span className="rt-mono">{recordTitle}</span>
+          : recordTitle}
+      </span>}
       leaving={leaving}
       onLeft={panelLeft}
       onClose={() => dismissPanel(() => setOpenKey(null))}
