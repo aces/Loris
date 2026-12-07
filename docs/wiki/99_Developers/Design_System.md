@@ -493,10 +493,17 @@ A table says how its records read with `recordLayout`, naming its columns:
 ```js
 recordLayout={{
   title: 'pscid',
-  key: ['dccid', 'participantStatus', {name: 'site', wide: true}],
+  facts: ['dccid', 'age', 'sex'],
+  key: ['site', 'participantStatus'],
   sections: [
-    {label: t('Participant'), fields: ['sex', 'DoB', 'project']},
-    {label: t('Visits'), fields: ['visitLabel', 'visitCount'], collapsed: true},
+    {
+      label: t('Visits'),
+      icon: 'calendar',
+      steps: 'visitLabel',
+      count: 'visitCount',
+      fields: ['scanDone', 'Date_registered'],
+    },
+    {label: t('Participant'), icon: 'person', fields: ['DoB', 'entityType']},
   ],
 }}
 ```
@@ -504,20 +511,26 @@ recordLayout={{
 | Key | Effect |
 |---|---|
 | `title` | The column whose value names the record in the panel's head; the first column otherwise |
-| `key` | The fields that matter most, in a band under the head; `{name, wide: true}` gives one the band's full width |
-| `sections` | Groups of fields under headings that fold, in order |
+| `facts` | Up to three short values, set large across the top of the overview card |
+| `key` | The fields that matter most, two to a row under the facts; `{name, wide: true}` gives one the card's full width |
+| `sections` | Cards of fields, in order, each under a heading with its `icon` |
+| `steps` | A section's list column shown as steps in order, such as a candidate's visits |
+| `count` | A section's column whose value shows at the end of its heading |
 
-The key fields read as the record's summary, as in Salesforce's highlights panel:
-label-above-value pairs, two to a row, on `--surface-sunken` between two faint
-rules. A field with long values, such as a site's name or a list of tags, is marked
-wide and takes a row to itself, so the band keeps the same shape from one record to
-the next. The sections below set
-one label and value a row, with labels in one column all the way down.
+The record reads as a stack of cards on `--surface-sunken`, as Jira and Linear lay
+out an issue's details. The overview card comes first, as in Salesforce's highlights
+panel: each fact and key field puts its label above its value, in cells split by
+faint rules. Each section's card sets one label and value a row, with labels in one
+column all the way down, so a narrower panel only wraps a value and the card keeps
+its shape. Each heading's icon names its group at a glance; a value keeps the icon
+its column has in the table, except in the overview, where every value stands
+under its label alone. Steps are outlined nodes joined by a rule, and a long name
+stretches its node into a pill.
 
-Every column the layout leaves out follows in a last section, More fields, in
-column order, so a new column always shows somewhere. A table without a
-`recordLayout` shows every column after the title in column order, with no
-headings. Hidden columns show in the panel too.
+Every column the layout leaves out follows in a last card, More fields, in column
+order, so a new column always shows somewhere. A table without a `recordLayout`
+shows every column after the title in column order. Hidden columns show in the
+panel too.
 
 ### Select menus
 

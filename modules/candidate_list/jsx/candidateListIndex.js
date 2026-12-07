@@ -22,6 +22,23 @@ import zhStrings from '../locale/zh/LC_MESSAGES/candidate_list.json';
 const DEFAULT_SORT = [{name: 'pscid', ascending: true}];
 
 /**
+ * A candidate's age in whole years today, from a YYYY-MM-DD date of birth
+ *
+ * @param {string} dob - the date of birth
+ * @return {number|null} the age, or null without a date of birth
+ */
+function ageOf(dob) {
+  if (!dob) {
+    return null;
+  }
+  const [year, month, day] = dob.split('-').map(Number);
+  const today = new Date();
+  const birthdayPassed = today.getMonth() + 1 > month
+    || (today.getMonth() + 1 === month && today.getDate() >= day);
+  return today.getFullYear() - year - (birthdayPassed ? 0 : 1);
+}
+
+/**
  * Candidate List
  *
  * Main module component rendering the candidate list and open profile form
@@ -253,6 +270,13 @@ class CandidateListIndex extends Component {
         filter: {type: 'date-range'},
       },
       {
+        name: 'age',
+        label: t('Age', {ns: 'loris'}),
+        type: 'number',
+        hidden: true,
+        value: (c) => ageOf(c.dob),
+      },
+      {
         name: 'Date_registered',
         label: t('Date of registration', {ns: 'loris'}),
         type: 'date',
@@ -353,22 +377,25 @@ class CandidateListIndex extends Component {
 
     const recordLayout = {
       title: 'pscid',
-      key: [
-        'dccid',
-        'participantStatus',
-        {name: 'site', wide: true},
-        {name: 'cohort', wide: true},
-      ],
+      facts: ['dccid', 'age', 'sex'],
+      key: ['site', 'participantStatus'],
       sections: [
         {
-          label: t('Participant', {ns: 'candidate_list'}),
-          fields: ['sex', 'DoB', 'entityType', 'project', 'feedback'],
+          label: t('Visits', {ns: 'candidate_list'}),
+          icon: 'calendar',
+          steps: 'visitLabel',
+          count: 'visitCount',
+          fields: ['scanDone', 'Date_registered', 'edc'],
         },
         {
-          label: t('Visits', {ns: 'candidate_list'}),
-          fields: [
-            'visitLabel', 'visitCount', 'scanDone', 'Date_registered', 'edc',
-          ],
+          label: t('Study', {ns: 'candidate_list'}),
+          icon: 'flask',
+          fields: ['project', 'cohort'],
+        },
+        {
+          label: t('Participant', {ns: 'candidate_list'}),
+          icon: 'person',
+          fields: ['DoB', 'entityType', 'feedback'],
         },
       ],
     };

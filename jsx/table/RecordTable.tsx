@@ -96,14 +96,24 @@ export type RowAction<R> = {
   show?: boolean,
 };
 
-// How the record panel presents a record: the column in its title, the key
-// fields shown first, then sections of fields under headings. Columns left
-// out follow in a last section, in column order. A key field marked wide
-// takes the band's full width, for long values such as names and tag lists.
+// How the record panel presents a record: the column in its title, then an
+// overview card with up to three short facts large across its top and the
+// key fields under them, then a card for each section, under a heading with
+// its icon. A section can show one list column as steps in order, such as a
+// candidate's visits, and one column's value as a count in its heading.
+// Columns left out follow in a last card, in column order. A key field
+// marked wide takes the card's full width, for long values such as tag lists.
 export type RecordLayout = {
   title?: string,
   key?: (string | {name: string, wide?: boolean})[],
-  sections?: {label: string, fields: string[], collapsed?: boolean}[],
+  facts?: string[],
+  sections?: {
+    label: string,
+    fields: string[],
+    icon?: IconName,
+    steps?: string,
+    count?: string,
+  }[],
 };
 
 export type SortKey = {name: string, ascending: boolean};
@@ -1127,6 +1137,9 @@ function RecordTable<R>(props: Props<R>) {
         title={titleCol?.name}
         layout={recordLayout}
         cell={(column, record) => cellContent(column, record, true)}
+        text={(column, record) => displayOf(
+          column, column.value(record), record
+        )}
       />
       {detail && <div className="rt-record-detail">{detail(openRecord)}</div>}
       <p className="rt-hint rt-record-keys">

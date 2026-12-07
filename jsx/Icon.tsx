@@ -1,16 +1,18 @@
 import React from 'react';
 import {
-  ArrowUp, ArrowUpRight, Brain, Check, ChevronDown, ChevronLeft, ChevronRight,
+  ArrowUp, ArrowUpRight, Brain, CalendarDays, Check, ChevronDown, ChevronLeft,
+  ChevronRight,
   ChevronUp, ChevronsRight, CircleHelp, Columns3, Download,
-  EllipsisVertical,
+  EllipsisVertical, FlaskConical,
   Funnel, Layers, MapPin, Plus, Save, Search,
-  UserPlus, Users, X,
+  User, UserPlus, Users, X,
 } from 'lucide-react';
 import './Icon.css';
 
 const glyphs = {
   add: Plus,
   addPerson: UserPlus,
+  calendar: CalendarDays,
   check: Check,
   chevronDown: ChevronDown,
   chevronLeft: ChevronLeft,
@@ -22,11 +24,13 @@ const glyphs = {
   download: Download,
   expand: ChevronDown,
   filter: Funnel,
+  flask: FlaskConical,
   group: Layers,
   help: CircleHelp,
   open: ArrowUpRight,
   study: Brain,
   people: Users,
+  person: User,
   place: MapPin,
   actions: EllipsisVertical,
   save: Save,
