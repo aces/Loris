@@ -983,7 +983,7 @@ body:has(.rt-fill) #footer {
     text-overflow: ellipsis;
     white-space: nowrap;
     font-size: var(--font-size);
-    font-weight: 600;
+    font-weight: 500;
     line-height: 24px;
 }
 
