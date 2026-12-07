@@ -167,11 +167,9 @@ function RecordTable<R>(props: Props<R>) {
     emptyMessage,
   } = props;
 
-  // On a narrow window the filters start folded away, since they cover the
-  // rows there.
-  const [drawerOpen, setDrawerOpen] = useState(
-    () => !window.matchMedia?.('(max-width: 760px)').matches
-  );
+  // The filters share the right-hand panel with the open record and forms,
+  // which take it over while open; closing them brings the filters back.
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const dragged = useRef<string>('');
   const [dropTarget, setDropTarget] = useState('');
@@ -473,15 +471,22 @@ function RecordTable<R>(props: Props<R>) {
     );
   };
 
-  const drawer = (
-    <FilterDrawer
-      name={name}
-      columns={columns}
-      state={state}
-      open={drawerOpen}
-      onOpenChange={setDrawerOpen}
-    />
-  );
+  const filtersShown = drawerOpen && openKey === null && form === null;
+  const activeFilters = Object.keys(state.filters)
+    .filter((key) => state.byName[key]).length;
+  /**
+   * Shows the filters in the side panel, closing a record or form there, or
+   * folds them away when they are showing
+   */
+  const toggleFilters = () => {
+    if (filtersShown) {
+      dismissPanel(() => setDrawerOpen(false));
+      return;
+    }
+    setOpenKey(null);
+    setForm(null);
+    setDrawerOpen(true);
+  };
 
   const rowActionStates = shownRowActions.map((action) => {
     let reason: string | null = null;
@@ -544,8 +549,8 @@ function RecordTable<R>(props: Props<R>) {
       filters={columns.some((c) => c.filter) && (
         <FiltersButton
           state={state}
-          open={drawerOpen}
-          onToggle={() => setDrawerOpen(!drawerOpen)}
+          open={filtersShown}
+          onToggle={toggleFilters}
         />
       )}
       actions={actions.filter((a) => a.show !== false)}
@@ -1160,7 +1165,33 @@ function RecordTable<R>(props: Props<R>) {
       <div className="rt-record-form">{formContent}</div>
     </SidePanel>
   );
-  const panel = formPanel || recordDrawer;
+  const filterPanel = filtersShown && (
+    <SidePanel
+      label={t('Filters')}
+      title={<>
+        {t('Filters')}
+        {activeFilters > 0 && <span className="rt-badge">{activeFilters}</span>}
+      </>}
+      tools={activeFilters > 0 && (
+        <Button display="quiet" onClick={() => state.setFilters({})}>
+          {t('Clear all')}
+        </Button>
+      )}
+      leaving={leaving}
+      onLeft={panelLeft}
+      onClose={() => dismissPanel(() => setDrawerOpen(false))}
+    >
+      <FilterDrawer
+        name={name}
+        columns={columns}
+        state={state}
+        open
+        onOpenChange={setDrawerOpen}
+        inPanel
+      />
+    </SidePanel>
+  );
+  const panel = formPanel || recordDrawer || filterPanel;
 
   const progressBar = (props.progress !== undefined
     && props.progress < 100) && (
@@ -1199,7 +1230,6 @@ function RecordTable<R>(props: Props<R>) {
       <section className="rt" aria-label={title}>
         {toolbar}
         <div className="rt-body">
-          {drawer}
           <div className="rt-main">
             {progressBar}
             <div className="rt-content">

@@ -1021,6 +1021,12 @@ body:has(.rt-fill) #footer {
     background: var(--surface);
 }
 
+/* A count beside the panel's title, such as the filters set. */
+.rt-record-title .rt-badge {
+    margin-left: var(--space-sm);
+    vertical-align: middle;
+}
+
 .rt-record-title {
     min-width: 6ch;
     margin: 0 auto 0 0;

@@ -20,6 +20,7 @@ import type {TableState} from './useTableState';
  * @param props.state - the table's state
  * @param props.open - whether the drawer is open
  * @param props.onOpenChange - called with the drawer's new state
+ * @param props.inPanel - renders the fields alone, for the side panel
  */
 function FilterDrawer<R>(props: {
   name: string,
@@ -27,6 +28,7 @@ function FilterDrawer<R>(props: {
   state: TableState<R>,
   open: boolean,
   onOpenChange: (open: boolean) => void,
+  inPanel?: boolean,
 }) {
   const {t} = useTranslation(['loris']);
   const {name, columns, open} = props;
@@ -114,6 +116,22 @@ function FilterDrawer<R>(props: {
   if (filterColumns.length === 0) {
     return null;
   }
+  const fields = (
+    <div className="rt-drawer-fields">
+      {filterColumns.map((column) => (
+        <div
+          key={column.name}
+          className={'rt-drawer-field'
+            + (filters[column.name] ? ' rt-drawer-field-set' : '')}
+        >
+          {filterControl(column)}
+        </div>
+      ))}
+    </div>
+  );
+  if (props.inPanel) {
+    return fields;
+  }
   // The drawer stays in the page while folded, at no width, so it can grow
   // and shrink rather than appear and vanish.
   return (
@@ -147,17 +165,7 @@ function FilterDrawer<R>(props: {
             </Button>
           </Tooltip>
         </div>
-        <div className="rt-drawer-fields">
-          {filterColumns.map((column) => (
-            <div
-              key={column.name}
-              className={'rt-drawer-field'
-                + (filters[column.name] ? ' rt-drawer-field-set' : '')}
-            >
-              {filterControl(column)}
-            </div>
-          ))}
-        </div>
+        {fields}
       </div>
     </aside>
   );
