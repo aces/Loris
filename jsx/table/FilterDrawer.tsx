@@ -5,7 +5,6 @@ import Select from 'jsx/Select';
 import Textbox from 'jsx/Textbox';
 import DateRange from 'jsx/DateRange';
 import Toggle from 'jsx/Toggle';
-import Tooltip from 'jsx/Tooltip';
 import {Icon, IconName} from './icons';
 import type {Column, ColumnFilter, RecordLayout} from './RecordTable';
 import type {TableState} from './useTableState';
@@ -194,18 +193,16 @@ export function FiltersButton<R>(props: {
   const activeCount = Object.keys(filters).filter((k) => byName[k]).length;
   const label = props.open ? t('Hide filters') : t('Show filters');
   return (
-    <Tooltip content={label} placement="bottom">
-      <Button
-        display="quiet"
-        aria-label={label}
-        aria-expanded={props.open}
-        onClick={props.onToggle}
-      >
-        <Icon name="filter" />
-        <span className="rt-label" aria-hidden="true">{t('Filters')}</span>
-        {activeCount > 0 && <span className="rt-badge">{activeCount}</span>}
-      </Button>
-    </Tooltip>
+    <Button
+      display="quiet"
+      aria-label={label}
+      aria-expanded={props.open}
+      onClick={props.onToggle}
+    >
+      <Icon name="filter" />
+      <span className="rt-label" aria-hidden="true">{t('Filters')}</span>
+      {activeCount > 0 && <span className="rt-badge">{activeCount}</span>}
+    </Button>
   );
 }
 

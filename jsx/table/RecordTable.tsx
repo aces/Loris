@@ -1049,6 +1049,27 @@ function RecordTable<R>(props: Props<R>) {
     return () => document.removeEventListener('keydown', onKey);
   });
 
+  useEffect(() => {
+    if (!filtersShown) {
+      return;
+    }
+    /**
+     * Hides the filters with Escape, once no filter's menu is open
+     *
+     * @param e - the key pressed
+     */
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape'
+        || (e.target as HTMLElement).closest?.('[role=dialog]')
+        || document.querySelector('.rt-filter-groups [aria-expanded=true]')) {
+        return;
+      }
+      dismissPanel(() => setFiltersOpen(false));
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  });
+
   const recordLayout = props.recordLayout;
   const titleCol = (recordLayout?.title
     && orderedColumns.find((c) => c.name === recordLayout.title))

@@ -5,7 +5,6 @@ import Select from 'jsx/Select';
 import Textbox from 'jsx/Textbox';
 import {Icon} from './icons';
 import ViewTabs from './ViewTabs';
-import Tooltip from 'jsx/Tooltip';
 import type {Column, TableAction} from './RecordTable';
 import type {TableState} from './useTableState';
 
@@ -228,18 +227,16 @@ function TableToolbar<R>(props: {
             </div>
           ) : (
             <span className="rt-search-closed">
-              <Tooltip content={t('Search')} placement="bottom">
-                <Button
-                  display="quiet"
-                  aria-label={t('Search')}
-                  onClick={() => setSearchOpen(true)}
-                >
-                  <Icon name="search" />
-                  <span className="rt-label" aria-hidden="true">
-                    {t('Search')}
-                  </span>
-                </Button>
-              </Tooltip>
+              <Button
+                display="quiet"
+                aria-label={t('Search')}
+                onClick={() => setSearchOpen(true)}
+              >
+                <Icon name="search" />
+                <span className="rt-label" aria-hidden="true">
+                  {t('Search')}
+                </span>
+              </Button>
             </span>
           )}
           <div

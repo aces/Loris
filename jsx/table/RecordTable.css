@@ -1443,8 +1443,8 @@ body:has(.rt-fill) .navbar {
     white-space: nowrap;
 }
 
-/* A narrower table shows the toolbar's controls as icons, each named by its
-   tooltip; only the table's own actions keep their words. */
+/* A narrower table shows the toolbar's controls as icons; only the table's
+   own actions keep their words. */
 @container (max-width: 980px) {
     .rt-toolbar .rt-label,
     .rt-toolbar .loris-select-button-label,
