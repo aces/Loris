@@ -5,6 +5,7 @@ namespace LORIS\login;
 use \Psr\Http\Message\ServerRequestInterface;
 use \Psr\Http\Message\ResponseInterface;
 use \LORIS\Middleware\ETagCalculator;
+use \LORIS\Security\OTP\TOTP;
 
 /**
  * POST request for authentication.
@@ -96,21 +97,67 @@ class Expired extends \NDB_Page implements ETagCalculator
             );
         }
 
-        // Check if the token is valid and not expired.
-        $row = $db->pSelectRow(
-            "SELECT r.UserID AS UserID, r.CreationDate, u.UserID AS Username
-             FROM user_password_reset r
-             INNER JOIN users u
-             ON r.UserID = u.ID
-             WHERE r.ResetToken = :token
-                AND r.Status IS NULL
-                AND r.CreationDate >= NOW() - INTERVAL "
-                . self::TOKEN_EXPIRATION_MINUTES
-                . " MINUTE",
-            ['token' => $token]
+        // Extract the user ID, timestamp and hash from the token.
+        $parts = explode('.', $token);
+
+        if (count($parts) !== 3
+            || !ctype_digit($parts[0])
+            || !ctype_digit($parts[1])
+        ) {
+            return new \LORIS\Http\Response\JSON\Conflict(
+                'Invalid or expired reset password link.'
+            );
+        }
+
+        $userID  = (int) $parts[0];
+        $counter = (int) $parts[1];
+        $now     = time();
+
+        if ($counter > $now
+            || $now - $counter >= self::TOKEN_EXPIRATION_MINUTES * 60
+        ) {
+            return new \LORIS\Http\Response\JSON\Conflict(
+                'Invalid or expired reset password link.'
+            );
+        }
+
+        $query = "SELECT ID AS UserID, UserID AS Username, Password_hash
+                  FROM users
+                  WHERE ID = :userID";
+
+        if ($request->getMethod() === 'POST') {
+            $query .= " FOR UPDATE";
+        }
+
+        $result = $db->pselect(
+            $query,
+            ['userID' => $userID]
         );
 
+        $row = count($result) === 1 ? $result->getFirstRow() : null;
+
         if (empty($row)) {
+            return new \LORIS\Http\Response\JSON\Conflict(
+                'Invalid or expired reset password link.'
+            );
+        }
+
+        $key = $factory->config()->getSetting('JWTKey');
+
+        if (!is_string($key) || $key === '') {
+            return new \LORIS\Http\Response\JSON\InternalServerError();
+        }
+
+        $secret = hash_hmac(
+            'sha256',
+            'password-reset:' . $row['UserID']
+            . ':' . $row['Password_hash'],
+            $key
+        );
+
+        $auth = new TOTP($secret, 'sha256', 1);
+
+        if (!hash_equals($auth->getHash($counter), $parts[2])) {
             return new \LORIS\Http\Response\JSON\Conflict(
                 'Invalid or expired reset password link.'
             );
@@ -174,28 +221,29 @@ class Expired extends \NDB_Page implements ETagCalculator
         }
         // Update the user password.
         if (isset($_SESSION['PasswordExpiredForUser'])) {
-            $user      = \User::factory($_SESSION['PasswordExpiredForUser']);
             $plaintext = htmlspecialchars_decode($values['password']);
-            // Check if new password is same as old password.
-            if (!$user->isPasswordDifferent($plaintext)) {
-                return new \LORIS\Http\Response\JSON\Conflict(
-                    dgettext('login', 'You cannot keep the same password.')
-                );
-            }
-            // Update password
+            // Validate the token and update the password
             try {
+                $db->beginTransaction();
+
                 $response = $this->_validateResetToken($request);
                 if ($response->getStatusCode() !== 200) {
+                    $db->rollBack();
                     return $response;
                 }
 
-                $this->_updatePasswordAndTokens(
-                    $user,
-                    new \Password($plaintext),
-                    $db,
-                    $_SESSION['PasswordResetToken'],
-                    (int) $_SESSION['PasswordResetUserID']
-                );
+                $user = \User::factory($_SESSION['PasswordExpiredForUser']);
+
+                // Check if new password is same as old password.
+                if (!$user->isPasswordDifferent($plaintext)) {
+                    return new \LORIS\Http\Response\JSON\Conflict(
+                        dgettext('login', 'You cannot keep the same password.')
+                    );
+                }
+
+                $user->updatePassword(new \Password($plaintext));
+
+                $db->commit();
 
                 unset($_SESSION['PasswordExpiredForUser']);
                 unset($_SESSION['PasswordResetToken']);
@@ -206,6 +254,10 @@ class Expired extends \NDB_Page implements ETagCalculator
                 );
             } catch (\DatabaseException $e) {
                 return new \LORIS\Http\Response\JSON\InternalServerError();
+            } finally {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
             }
         } else {
             return new \LORIS\Http\Response\JSON\Conflict(
@@ -215,64 +267,6 @@ class Expired extends \NDB_Page implements ETagCalculator
         return new \LORIS\Http\Response\JsonResponse(
             $values
         );
-    }
-
-    /**
-     * Updates the user's password and invalidates their password reset tokens.
-     *
-     * @param \User     $user     User whose password is being reset
-     * @param \Password $password New password
-     * @param \Database $db       Database connection
-     * @param string    $token    Password reset token being used
-     * @param int       $userID   User ID associated with the reset token
-     *
-     * @return void
-     */
-    private function _updatePasswordAndTokens(
-        \User $user,
-        \Password $password,
-        \Database $db,
-        string $token,
-        int $userID
-    ): void {
-        $db->beginTransaction();
-
-        try {
-            $user->updatePassword($password);
-
-            // Mark the token that successfully reset the password as 'Used'.
-            $db->update(
-                'user_password_reset',
-                ['Status' => 'Used'],
-                ['ResetToken' => $token]
-            );
-
-            // Invalidate all other active tokens for this user.
-            $stmt = $db->prepare(
-                "UPDATE user_password_reset
-                    SET Status = 'Superseded'
-                WHERE UserID = :userID
-                    AND ResetToken <> :token
-                    AND Status IS NULL
-                    AND CreationDate >= NOW() - INTERVAL "
-                    . self::TOKEN_EXPIRATION_MINUTES
-                    . " MINUTE"
-            );
-            $stmt->execute(
-                [
-                    ':userID' => $userID,
-                    ':token'  => $token,
-                ]
-            );
-
-            $db->commit();
-        } catch (\Throwable $e) {
-            if ($db->inTransaction()) {
-                $db->rollBack();
-            }
-
-            throw $e;
-        }
     }
 
     /**

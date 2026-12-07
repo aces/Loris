@@ -5,6 +5,7 @@ namespace LORIS\login;
 use \Psr\Http\Message\ServerRequestInterface;
 use \Psr\Http\Message\ResponseInterface;
 use \LORIS\Middleware\ETagCalculator;
+use \LORIS\Security\OTP\TOTP;
 
 /**
  * POST request for authentication.
@@ -19,7 +20,7 @@ use \LORIS\Middleware\ETagCalculator;
  */
 class Reset extends \NDB_Page implements ETagCalculator
 {
-    private const ACTIVE_TOKEN_LIMIT       = 3;
+    private const RESET_REQUEST_LIMIT      = 3;
     private const TOKEN_EXPIRATION_MINUTES = 20;
 
     /**
@@ -102,29 +103,66 @@ class Reset extends \NDB_Page implements ETagCalculator
                 if ($user->isEmailValid()) {
                     $config = \NDB_Factory::singleton()->config();
 
-                    $activeTokenCount = (int) $db->pSelectOne(
-                        "SELECT COUNT(*)
-                         FROM user_password_reset
-                         WHERE UserID = :userID
-                            AND Status IS NULL
-                            AND CreationDate >= NOW() - INTERVAL "
-                            . self::TOKEN_EXPIRATION_MINUTES
-                            . " MINUTE
-                         ",
-                        ['userID' => $user->userID]
+                    $stmt = $db->prepare(
+                        "UPDATE users
+                         SET PasswordResetRequestCount = CASE
+                            WHEN PasswordResetWindowStart IS NULL
+                                OR PasswordResetWindowStart <= NOW() - INTERVAL "
+                                . self::TOKEN_EXPIRATION_MINUTES . " MINUTE
+                            THEN 1
+                            ELSE PasswordResetRequestCount + 1
+                            END,
+                            PasswordResetWindowStart = CASE
+                            WHEN PasswordResetWindowStart IS NULL
+                                OR PasswordResetWindowStart <= NOW() - INTERVAL "
+                                . self::TOKEN_EXPIRATION_MINUTES . " MINUTE
+                            THEN NOW()
+                            ELSE PasswordResetWindowStart
+                            END
+                         WHERE ID = :userID
+                            AND (
+                                PasswordResetWindowStart IS NULL
+                                OR PasswordResetWindowStart <= NOW() - INTERVAL "
+                                . self::TOKEN_EXPIRATION_MINUTES . " MINUTE
+                                OR PasswordResetRequestCount < :requestLimit
+                            )"
                     );
 
-                    if ($activeTokenCount < self::ACTIVE_TOKEN_LIMIT) {
-                        // Generate a new password reset token.
-                        $resetToken = \Utility::randomString(64);
+                    $db->execute(
+                        $stmt,
+                        [
+                            'userID'       => $user->userID,
+                            'requestLimit' => self::RESET_REQUEST_LIMIT,
+                        ],
+                        ['nofetch' => 'true']
+                    );
 
-                        $db->insert(
-                            'user_password_reset',
-                            [
-                                'UserID'     => $user->userID,
-                                'ResetToken' => $resetToken,
-                            ]
+                    if ($stmt->rowCount() > 0) {
+                        $passwordHash = $db->pselectOne(
+                            "SELECT Password_hash FROM users WHERE ID = :id",
+                            ['id' => $user->userID]
                         );
+
+                        $key = $config->getSetting('JWTKey');
+
+                        if (!is_string($key) || $key === '') {
+                            throw new \LorisException(
+                                'Missing password reset secret.'
+                            );
+                        }
+
+                        $secret = hash_hmac(
+                            'sha256',
+                            'password-reset:' . $user->userID
+                            . ':' . $passwordHash,
+                            $key
+                        );
+
+                        $auth    = new TOTP($secret, 'sha256', 1);
+                        $counter = $auth->getTimeCounter();
+
+                        $resetToken = $user->userID . '.' . $counter
+                            . '.' . $auth->getHash($counter);
 
                         // send the user an email
                         $msg_data = [];

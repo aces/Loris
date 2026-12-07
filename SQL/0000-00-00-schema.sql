@@ -105,6 +105,8 @@ CREATE TABLE `users` (
   `DBAccess` varchar(10) NOT NULL default '',
   `Active` enum('Y','N') NOT NULL default 'Y',
   `Password_hash` varchar(255) default NULL,
+  `PasswordResetRequestCount` int unsigned NOT NULL default 0,
+  `PasswordResetWindowStart` datetime default NULL,
   `TOTPSecret` binary(64) DEFAULT NULL,
   `Pending_approval` enum('Y','N') default 'Y',
   `Doc_Repo_Notifications` enum('Y','N') default 'N',
@@ -120,16 +122,6 @@ CREATE TABLE `users` (
 
 INSERT INTO `users` (ID,UserID,Real_name,First_name,Last_name,Email,Privilege,PSCPI,DBAccess,Active,Pending_approval)
 VALUES (1,'admin','Admin account','Admin','account','admin@example.com',0,'N','','Y','N');
-
-CREATE TABLE `user_password_reset` (
-  `UserID` int(10) unsigned NOT NULL,
-  `ResetToken` char(64) NOT NULL,
-  `Status` enum('Used','Superseded') DEFAULT NULL,  
-  `CreationDate` datetime NOT NULL default CURRENT_TIMESTAMP,
-  PRIMARY KEY (`UserID`,`ResetToken`),
-  UNIQUE KEY `ResetToken` (`ResetToken`),
-  CONSTRAINT `FK_user_password_reset_1` FOREIGN KEY (`UserID`) REFERENCES `users` (`ID`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE `user_psc_rel` (
   `UserID` int(10) unsigned NOT NULL,
