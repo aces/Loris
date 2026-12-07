@@ -191,7 +191,8 @@ class DiagnosisEvolution extends Component {
                 label={t('Project', {ns: 'loris', count: 1})}
                 options={this.state.formData.projects}
                 onUserInput={this.setFormData}
-                value={JSON.stringify(trajectoryData.ProjectID)}
+                value={trajectoryData.ProjectID === null ?
+                  null : JSON.stringify(trajectoryData.ProjectID)}
                 required={true}
                 errorMessage={errorMessage.ProjectID}
               />
@@ -431,7 +432,7 @@ class DiagnosisEvolution extends Component {
       } else {
         resp.json().then((msg) => {
           let status = resp.status == 409 ?
-            'Conflict!' : 'Error!';
+            t('Conflict!', {ns: 'configuration'}) : t('Error!', {ns: 'loris'});
           swal.fire({
             title: status,
             text: msg.error,
@@ -531,7 +532,7 @@ class DiagnosisEvolution extends Component {
       } else {
         resp.json().then((msg) => {
           let status = resp.status == 409 ?
-            'Conflict!' : 'Error!';
+            t('Conflict!', {ns: 'configuration'}) : t('Error!', {ns: 'loris'});
           swal.fire({
             title: status,
             text: msg.error,
