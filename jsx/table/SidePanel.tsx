@@ -3,19 +3,29 @@ import {useTranslation} from 'react-i18next';
 import Button from 'jsx/Button';
 import {Icon} from './icons';
 
-const MIN_WIDTH = 320;
 const STEP = 16;
+
+/**
+ * The width a panel starts at and the least it can be dragged to, by its
+ * size
+ */
+const WIDTHS = {
+  narrow: {start: 280, min: 240},
+  normal: {start: 380, min: 320},
+  wide: {start: 520, min: 320},
+};
 
 /**
  * Reads a width saved in this browser, if there is one
  *
  * @param key - the saved width's key
  * @param fallback - the width when none is saved
+ * @param min - the least width the panel can have
  */
-function savedWidth(key: string, fallback: number): number {
+function savedWidth(key: string, fallback: number, min: number): number {
   try {
     const saved = Number(window.localStorage.getItem(key));
-    return saved >= MIN_WIDTH ? saved : fallback;
+    return saved >= min ? saved : fallback;
   } catch (e) {
     return fallback;
   }
@@ -31,7 +41,8 @@ function savedWidth(key: string, fallback: number): number {
  * @param props.title - shown in the panel's head
  * @param props.actions - the record's actions, shown beside its title
  * @param props.tools - controls shown before the close button
- * @param props.wide - whether the panel is wide, for a form
+ * @param props.size - narrow for a column of controls, such as filters,
+ *                     or wide for a form
  * @param props.leaving - whether the panel is sliding out
  * @param props.onLeft - called once it has slid out
  * @param props.onClose - closes the panel
@@ -42,17 +53,18 @@ function SidePanel(props: {
   title: ReactNode,
   actions?: ReactNode,
   tools?: ReactNode,
-  wide?: boolean,
+  size?: 'narrow' | 'wide',
   leaving?: boolean,
   onLeft?: () => void,
   onClose: () => void,
   children: ReactNode,
 }) {
   const {t} = useTranslation(['loris']);
-  const key = 'loris-side-panel-width' + (props.wide ? '-wide' : '');
-  const [width, setWidth] = useState(
-    () => savedWidth(key, props.wide ? 520 : 380)
-  );
+  const size = props.size || 'normal';
+  const {start, min} = WIDTHS[size];
+  const key = 'loris-side-panel-width'
+    + (size === 'normal' ? '' : '-' + size);
+  const [width, setWidth] = useState(() => savedWidth(key, start, min));
   const panel = useRef<HTMLElement>(null);
 
   // The space beside the panel learns its width, so content can keep clear
@@ -73,7 +85,7 @@ function SidePanel(props: {
   const resize = (next: number) => {
     const room = panel.current?.parentElement?.clientWidth || next;
     const bounded = Math.round(
-      Math.max(MIN_WIDTH, Math.min(next, room * 0.8))
+      Math.max(min, Math.min(next, room * 0.8))
     );
     setWidth(bounded);
     try {
@@ -113,7 +125,7 @@ function SidePanel(props: {
   return (
     <aside
       ref={panel}
-      className={'rt-record' + (props.wide ? ' rt-record-wide' : '')
+      className={'rt-record' + (size === 'normal' ? '' : ' rt-record-' + size)
         + (props.leaving ? ' rt-record-leaving' : '')}
       style={{width}}
       aria-label={props.label}
@@ -129,7 +141,7 @@ function SidePanel(props: {
         aria-orientation="vertical"
         aria-label={t('Resize panel')}
         aria-valuenow={width}
-        aria-valuemin={MIN_WIDTH}
+        aria-valuemin={min}
         tabIndex={0}
         onPointerDown={drag}
         onKeyDown={(e) => {

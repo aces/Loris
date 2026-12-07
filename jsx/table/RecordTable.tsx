@@ -472,6 +472,13 @@ function RecordTable<R>(props: Props<R>) {
   };
 
   const filtersShown = drawerOpen && openKey === null && form === null;
+  // A record or form opening in the panel puts the filters away, so closing
+  // it leaves the table clear.
+  useEffect(() => {
+    if (openKey !== null || form !== null) {
+      setDrawerOpen(false);
+    }
+  }, [openKey, form]);
   const activeFilters = Object.keys(state.filters)
     .filter((key) => state.byName[key]).length;
   /**
@@ -1157,7 +1164,7 @@ function RecordTable<R>(props: Props<R>) {
     <SidePanel
       label={formTitle}
       title={formTitle}
-      wide
+      size="wide"
       leaving={leaving}
       onLeft={panelLeft}
       onClose={() => dismissPanel(() => setForm(null))}
@@ -1169,9 +1176,11 @@ function RecordTable<R>(props: Props<R>) {
     <SidePanel
       label={t('Filters')}
       title={<>
+        <Icon name="filter" />
         {t('Filters')}
         {activeFilters > 0 && <span className="rt-badge">{activeFilters}</span>}
       </>}
+      size="narrow"
       tools={activeFilters > 0 && (
         <Button display="quiet" onClick={() => state.setFilters({})}>
           {t('Clear all')}

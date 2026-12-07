@@ -1021,12 +1021,6 @@ body:has(.rt-fill) #footer {
     background: var(--surface);
 }
 
-/* A count beside the panel's title, such as the filters set. */
-.rt-record-title .rt-badge {
-    margin-left: var(--space-sm);
-    vertical-align: middle;
-}
-
 .rt-record-title {
     min-width: 6ch;
     margin: 0 auto 0 0;
@@ -1036,6 +1030,20 @@ body:has(.rt-fill) #footer {
     font-size: var(--font-size-lg);
     font-weight: 600;
     line-height: 24px;
+}
+
+/* A narrow panel holds a column of controls, such as filters, under a
+   plain heading: an icon, a name and a count. */
+.rt-record-narrow .rt-record-title {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-sm);
+    font-size: var(--font-size);
+    font-weight: 500;
+}
+
+.rt-record-narrow .rt-record-title .loris-icon {
+    color: var(--text-muted);
 }
 
 /* The record's actions sit at the end of its title line, set apart from
