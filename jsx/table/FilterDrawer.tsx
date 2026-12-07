@@ -112,17 +112,27 @@ function FilterDrawer<R>(props: {
     return null;
   }
 
-  // The record's overview comes first, then each of its sections; filters
-  // the layout leaves out follow in a last card.
+  // The record's overview comes first, under the heading of the section that
+  // joins it, then each other section; filters the layout leaves out follow
+  // in a last card.
   const layout = props.layout;
   const groups: {label?: string, icon?: IconName, names: string[]}[] = [];
   if (layout) {
-    groups.push({names: [
-      layout.title || '',
-      ...(layout.facts || []),
-      ...(layout.key || []).map((k) => typeof k === 'string' ? k : k.name),
-    ]});
+    const joined = (layout.sections || []).find((s) => s.withOverview);
+    groups.push({
+      label: joined?.label,
+      icon: joined?.icon,
+      names: [
+        layout.title || '',
+        ...(layout.facts || []),
+        ...(layout.key || []).map((k) => typeof k === 'string' ? k : k.name),
+        ...(joined?.fields || []),
+      ],
+    });
     for (const section of layout.sections || []) {
+      if (section === joined) {
+        continue;
+      }
       groups.push({
         label: section.label,
         icon: section.icon,

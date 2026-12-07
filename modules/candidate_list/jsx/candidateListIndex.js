@@ -397,6 +397,7 @@ class CandidateListIndex extends Component {
         {
           label: t('Participant', {ns: 'candidate_list'}),
           icon: 'person',
+          withOverview: true,
           fields: ['DoB', 'entityType', 'feedback'],
         },
       ],

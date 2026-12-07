@@ -745,16 +745,10 @@ msgstr ""
 msgid "Loading…"
 msgstr ""
 
-msgid "Next record"
-msgstr ""
-
 msgid "No date"
 msgstr ""
 
 msgid "No records match."
-msgstr ""
-
-msgid "Previous record"
 msgstr ""
 
 msgid "More actions"
@@ -835,7 +829,7 @@ msgstr ""
 msgid "{{first}}–{{last}} of {{total}}"
 msgstr ""
 
-msgid "or the arrow keys to move between records · Esc to close"
+msgid "↑ ↓ to move between records · Esc to close"
 msgstr ""
 
 msgid "{{selected}} of {{total}} selected"

@@ -116,6 +116,7 @@ export type RecordLayout = {
     icon?: IconName,
     steps?: string,
     count?: string,
+    withOverview?: boolean,
   }[],
 };
 
@@ -1143,31 +1144,9 @@ function RecordTable<R>(props: Props<R>) {
         )}
       />
       {detail && <div className="rt-record-detail">{detail(openRecord)}</div>}
-      <div className="rt-hint rt-record-keys">
-        <Tooltip content={t('Previous record')} placement="top">
-          <Button
-            display="quiet"
-            aria-label={t('Previous record')}
-            aria-disabled={openIndex <= 0 || undefined}
-            onClick={() => openIndex > 0 && stepRecord(-1)}
-          >
-            <Icon name="chevronUp" />
-          </Button>
-        </Tooltip>
-        <Tooltip content={t('Next record')} placement="top">
-          <Button
-            display="quiet"
-            aria-label={t('Next record')}
-            aria-disabled={openIndex >= shown.length - 1 || undefined}
-            onClick={() => openIndex < shown.length - 1 && stepRecord(1)}
-          >
-            <Icon name="chevronDown" />
-          </Button>
-        </Tooltip>
-        <span>
-          {t('or the arrow keys to move between records · Esc to close')}
-        </span>
-      </div>
+      <p className="rt-hint rt-record-keys">
+        {t('↑ ↓ to move between records · Esc to close')}
+      </p>
     </SidePanel>
   );
 

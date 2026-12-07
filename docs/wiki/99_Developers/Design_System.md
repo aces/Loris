@@ -484,8 +484,7 @@ Clicking a row in a RecordTable opens its record in a panel on the right. The
 panel's head holds the record's name, its actions and the button that closes the
 panel. The name is set at body size, in the monospace when its column is an
 identifier. The record's actions are in the ⋯ menu after the name. The panel's foot
-holds the buttons that move to the previous and next record, beside a note of the
-arrow keys and Esc that do the same.
+notes the arrow keys that move between records and Esc, which closes the panel.
 
 The table's filters open in the same panel, one control to a row, under a heading
 that counts the filters set. They fall into the same cards as the record's fields,
@@ -525,6 +524,7 @@ recordLayout={{
 | `sections` | Cards of fields, in order, each under a heading with its `icon` |
 | `steps` | A section's list column shown as steps in order, such as a candidate's visits |
 | `count` | A section's column whose value shows at the end of its heading |
+| `withOverview` | Among the filters, the section's fields join the overview's, in the first card under the section's heading |
 
 The record reads as a stack of cards on `--surface-sunken`. The overview card comes
 first: each fact and key field puts its label above its value, in cells split by
