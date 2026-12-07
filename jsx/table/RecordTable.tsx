@@ -1056,15 +1056,17 @@ function RecordTable<R>(props: Props<R>) {
       return;
     }
     /**
-     * Hides the filters with Escape, once no filter's menu is open, unless
-     * the key is for a dialog or the toolbar
+     * Hides the filters with Escape, once no filter's or toolbar's menu is
+     * open, unless the key is for a dialog or the search field
      *
      * @param e - the key pressed
      */
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape'
-        || (e.target as HTMLElement).closest?.('[role=dialog], .rt-toolbar')
-        || document.querySelector('.rt-filter-groups [aria-expanded=true]')) {
+        || (e.target as HTMLElement)
+          .closest?.('[role=dialog], .rt-toolbar input')
+        || document.querySelector('.rt-filter-groups [aria-expanded=true], '
+          + '.rt-toolbar [aria-haspopup][aria-expanded=true]')) {
         return;
       }
       dismissPanel(() => setFiltersOpen(false));
