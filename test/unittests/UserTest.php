@@ -353,6 +353,8 @@ class UserTest extends TestCase
         $this->_userInfoComplete['language_code'] = 'fr_CA';
         $this->_userInfo['Password_hash']         = $passwordHash;
         $this->_userInfoComplete['Password_hash'] = $passwordHash;
+        $this->_userInfoComplete['PasswordResetRequestCount'] = 0;
+        $this->_userInfoComplete['PasswordResetWindowStart']  = null;
 
         $this->_setUpTestDoublesForFactoryUser();
         $this->_user = \User::factory(self::USERNAME);
