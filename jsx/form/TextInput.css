@@ -1,0 +1,86 @@
+/**
+ * Text input styles. Values come from htdocs/css/tokens.css.
+ */
+
+.loris-text-input {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.loris-text-input-field {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    height: var(--control-height);
+    padding: var(--field-padding);
+    font-family: var(--font-family);
+    font-size: var(--font-size);
+    line-height: var(--line-height);
+    color: var(--text);
+    background: var(--field-bg);
+    border: 1px solid var(--field-border);
+    border-radius: var(--radius);
+    box-shadow: var(--field-shadow);
+}
+
+.loris-text-input-field:focus {
+    outline: 0;
+    border-color: var(--field-border-focus);
+    box-shadow: var(--field-shadow-focus);
+}
+
+.loris-text-input.filled .loris-text-input-field {
+    border-color: var(--field-border-filled);
+}
+
+.loris-text-input .loris-text-input-field[aria-invalid="true"] {
+    border-color: var(--danger-border);
+}
+
+.loris-text-input-field:disabled {
+    background: var(--surface-sunken);
+    cursor: not-allowed;
+}
+
+/* With a label, the outline draws the field's border. */
+.loris-text-input:has(.loris-field-outline) .loris-text-input-field,
+.loris-text-input:has(.loris-field-outline) .loris-text-input-field:focus {
+    border-color: transparent;
+    box-shadow: none;
+}
+
+/* Room for whichever affordance sits inside the field. */
+.loris-text-input.with-affordance .loris-text-input-field {
+    padding-right: calc(var(--control-height) - var(--space-xs));
+}
+
+.loris-text-input-icon,
+.loris-text-input-clear {
+    position: absolute;
+    top: 0;
+    right: 0;
+    height: 100%;
+    width: var(--control-height);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-faint);
+}
+
+.loris-text-input-icon {
+    pointer-events: none;
+}
+
+.loris-text-input-clear {
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+.loris-text-input-clear:hover,
+.loris-text-input-clear:focus-visible {
+    color: var(--primary-strong);
+}

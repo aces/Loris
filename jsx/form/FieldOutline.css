@@ -1,0 +1,91 @@
+/**
+ * The border and label of a field whose label sits inside it. Values come from
+ * htdocs/css/tokens.css.
+ */
+
+/* The border comes from a fieldset behind the control. Its legend reserves the
+   width of the label, leaving a real gap in the border. */
+.loris-field-outline {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0 var(--space-sm);
+    border: 1px solid var(--field-border);
+    border-radius: var(--radius);
+    pointer-events: none;
+    min-width: 0;
+}
+
+.loris-field-outline legend {
+    width: auto;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+
+    /* The cut straddles the border. A legend's box starts inside the fieldset, so
+       without this the top sliver shows as a hairline through the label. */
+    height: 4px;
+    margin: -2px 0 0;
+    visibility: hidden;
+    font-size: var(--font-size-xs);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    white-space: nowrap;
+}
+
+/* Nothing is raised, so the border closes up. */
+.loris-field-outline legend.closed {
+    max-width: 0;
+}
+
+.loris-field-outline legend span {
+    display: inline-block;
+    padding: 0 var(--space-xs);
+}
+
+.loris-field-outline.focused {
+    border-color: var(--field-border-focus);
+}
+
+.loris-field-outline.filled {
+    border-color: var(--field-border-filled);
+}
+
+.loris-field-outline.invalid {
+    border-color: var(--danger-border);
+}
+
+/* The label sits where the value would be while the field is empty, and rises
+   onto the top edge once it holds a value or has focus. */
+.loris-field-label {
+    position: absolute;
+    left: var(--space-lg);
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 1;
+    color: var(--text-muted);
+    pointer-events: none;
+    transition: top var(--duration-fast) var(--ease),
+        font-size var(--duration-fast) var(--ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .loris-field-label {
+        transition: none;
+    }
+}
+
+/* Raised, it sits in the gap the legend leaves in the border, so it needs no
+   backdrop. */
+.loris-field-label.raised {
+    top: 0;
+    left: var(--space-sm);
+    padding: 0 var(--space-xs);
+    font-size: var(--font-size-xs);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+}
+
+.loris-field-label.raised.focused {
+    color: var(--primary);
+}
