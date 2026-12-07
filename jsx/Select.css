@@ -236,6 +236,20 @@
     background: var(--state-hover);
 }
 
+/* How many results the option would leave, at the row's end. */
+.loris-select-option-count {
+    margin-left: auto;
+    padding-left: var(--space-md);
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
+}
+
+/* An option that would leave no results stays choosable, set back. */
+.loris-select-option.empty {
+    color: var(--text-muted);
+}
+
 /* Outranks bootstrap's 4px top margin on radios and checkboxes, qualified by
    type to beat it on specificity. */
 .loris-select-option input[type="checkbox"] {

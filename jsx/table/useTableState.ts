@@ -256,6 +256,30 @@ export function useTableState<R>(
     storeViews(name, next);
   };
 
+  /**
+   * Checks a record against the search and the filters on some columns
+   *
+   * @param record - the record
+   * @param active - the names of the columns whose filters apply
+   * @param search - the search, lower case, or empty
+   */
+  const matches = (record: R, active: string[], search: string) => {
+    for (const key of active) {
+      const column = byName[key];
+      if (!matchesFilter(
+        filters[key], column.value(record), column.filter?.type
+      )) {
+        return false;
+      }
+    }
+    if (search === '') {
+      return true;
+    }
+    return visibleColumns.some((column) => displayOf(
+      column, column.value(record), record
+    ).toLowerCase().includes(search));
+  };
+
   // Only the columns with an active filter are read.
   const filtered = useMemo(() => {
     const active = Object.keys(filters).filter((key) => byName[key]);
@@ -263,23 +287,41 @@ export function useTableState<R>(
     if (active.length === 0 && search === '') {
       return records;
     }
-    return records.filter((record) => {
-      for (const key of active) {
-        const column = byName[key];
-        if (!matchesFilter(
-          filters[key], column.value(record), column.filter?.type
-        )) {
-          return false;
-        }
-      }
-      if (search === '') {
-        return true;
-      }
-      return visibleColumns.some((column) => displayOf(
-        column, column.value(record), record
-      ).toLowerCase().includes(search));
-    });
+    return records.filter((record) => matches(record, active, search));
   }, [records, filters, query, byName, hidden]);
+
+  /**
+   * Counts the records each value of a column would leave if it were
+   * chosen in that column's filter. Every other filter and the search still
+   * apply, so the counts answer what choosing a value would show.
+   *
+   * @param column - the column whose filter menu is open
+   * @return the count for each value, keyed by the value in lower case
+   */
+  const countOptions = (column: Column<R>): Map<string, number> => {
+    const others = Object.keys(filters)
+      .filter((key) => byName[key] && key !== column.name);
+    const search = query.trim().toLowerCase();
+    const counts = new Map<string, number>();
+    for (const record of records) {
+      if (!matches(record, others, search)) {
+        continue;
+      }
+      const value = column.value(record);
+      if (value === null || value === undefined) {
+        continue;
+      }
+      const values = Array.isArray(value)
+        ? value
+        : column.filter?.type === 'multiselect'
+          ? String(value).split(',')
+          : [value];
+      for (const key of new Set(values.map((v) => String(v).toLowerCase()))) {
+        counts.set(key, (counts.get(key) || 0) + 1);
+      }
+    }
+    return counts;
+  };
 
   const groupOf = useCallback((record: R): {key: string, label: string} => {
     const [columnName, granularity] = groupBy.split(':');
@@ -537,6 +579,7 @@ export function useTableState<R>(
     deleteView,
     renameView,
     filtered,
+    countOptions,
     sorted,
     groups,
     groupOf,

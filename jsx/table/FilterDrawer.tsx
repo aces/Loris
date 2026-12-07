@@ -30,7 +30,18 @@ function FilterDrawer<R>(props: {
 }) {
   const {t} = useTranslation(['loris']);
   const {name, columns, open} = props;
-  const {filters, setFilter, setFilters, byName} = props.state;
+  const {filters, setFilter, setFilters, byName, countOptions} = props.state;
+
+  /**
+   * Counts what each option of a column's filter would leave, for its menu
+   *
+   * @param column - the filtered column
+   */
+  const optionCounts = (column: Column<R>) => () => {
+    const counts = countOptions(column);
+    return Object.fromEntries(Object.keys(column.filter?.options || {})
+      .map((option) => [option, counts.get(option.toLowerCase()) || 0]));
+  };
 
   /**
    * Renders the control that edits a column's filter
@@ -51,6 +62,7 @@ function FilterDrawer<R>(props: {
         value={Array.isArray(value) ? value : []}
         display={column.tag ? 'tags' : 'names'}
         maxVisible={1}
+        counts={optionCounts(column)}
         onChange={(values) => setFilter(column, values)}
       />;
     case 'select':
@@ -62,6 +74,7 @@ function FilterDrawer<R>(props: {
         clearLabel={t('Clear {{label}}', {label: column.label})}
         options={filter.options || {}}
         value={value ? [value] : []}
+        counts={optionCounts(column)}
         onChange={(values) => setFilter(column, values[0] || '')}
       />;
     case 'date-range':

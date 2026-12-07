@@ -1,4 +1,4 @@
-import React, {useState, useRef, useEffect} from 'react';
+import React, {useState, useRef, useEffect, useMemo} from 'react';
 import {useTranslation} from 'react-i18next';
 import useFloatingPanel from './useFloatingPanel';
 import Icon from './Icon';
@@ -70,6 +70,10 @@ const SEARCH_MIN = 8;
  *                          selection
  * @param props.clearLabel - Accessible name for the clear
  *                           control
+ * @param props.counts - Gives, when the panel opens, how
+ *                       many results each option would
+ *                       leave. Each row shows its count,
+ *                       and a row with none is muted.
  * @returns - The dropdown
  */
 function Select(props: {
@@ -97,9 +101,15 @@ function Select(props: {
     appearance?: 'field' | 'button',
     icon?: React.ReactNode,
     iconOnly?: boolean,
+    counts?: () => {[value: string]: number},
 }): React.ReactElement {
   const {t} = useTranslation();
   const [open, setOpen] = useState<boolean>(false);
+  // Counted once each time the panel opens, or the counts change.
+  const counts = useMemo(
+    () => open && props.counts ? props.counts() : null,
+    [open, props.counts]
+  );
   const [filter, setFilter] = useState<string>('');
   const [marked, setMarked] = useState<string[]>([]);
   const anchor = useRef<string|null>(null);
@@ -460,7 +470,11 @@ function Select(props: {
    * @returns - The row
    */
   const optionRow = (option: string) => {
+    const count = counts ? counts[option] ?? 0 : null;
     let className = 'loris-select-option';
+    if (count === 0 && !selected.has(option)) {
+      className += ' empty';
+    }
     if (locked.has(option)) {
       className += ' disabled';
     }
@@ -483,6 +497,10 @@ function Select(props: {
           checked={selected.has(option)}
           onChange={() => toggle(option)} />
         {props.options[option]}
+        {count === null ? null :
+          <span className="loris-select-option-count">
+            {count.toLocaleString()}
+          </span>}
       </label>
     );
   };
