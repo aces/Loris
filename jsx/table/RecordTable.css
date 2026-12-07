@@ -575,6 +575,10 @@
     font-size: var(--font-size-sm);
 }
 
+.rt-record-title .rt-mono {
+    font-size: inherit;
+}
+
 .rt-table .rt-check-cell {
     width: 40px;
     padding: 0;
