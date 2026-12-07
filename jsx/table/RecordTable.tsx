@@ -485,8 +485,7 @@ function RecordTable<R>(props: Props<R>) {
   };
 
   const filtersShown = filtersOpen && openKey === null && form === null;
-  // A record or form opening in the panel puts the filters away, so closing
-  // it leaves the table clear.
+  // A record or form opening in the panel puts the filters away.
   useEffect(() => {
     if (openKey !== null || form !== null) {
       setFiltersOpen(false);

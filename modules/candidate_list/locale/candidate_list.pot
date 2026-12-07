@@ -69,5 +69,8 @@ msgstr ""
 msgid "Participant"
 msgstr ""
 
+msgid "Study"
+msgstr ""
+
 msgid "Visits"
 msgstr ""

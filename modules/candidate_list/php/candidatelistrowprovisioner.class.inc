@@ -56,7 +56,8 @@ class CandidateListRowProvisioner extends \LORIS\Data\Provisioners\DBRowProvisio
             "SELECT
                 c.PSCID,
                 c.CandID AS DCCID,
-                GROUP_CONCAT(DISTINCT s.Visit_label) AS VisitLabel,
+                GROUP_CONCAT(DISTINCT s.Visit_label ORDER BY s.VisitNo)
+                    AS VisitLabel,
                 psc.Name AS RegistrationSite,
                 CONCAT_WS(
                     ',',

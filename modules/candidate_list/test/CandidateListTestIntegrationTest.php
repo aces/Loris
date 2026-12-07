@@ -106,7 +106,7 @@ class CandidateListTestIntegrationTest extends LorisIntegrationTestWithCandidate
         $this->assertStringContainsString("Access Profile", $bodyText);
         $this->_showFilters();
         $drawerText = $this->safeFindElement(
-            WebDriverBy::cssSelector(".rt-drawer")
+            WebDriverBy::cssSelector("aside[aria-label='Filters']")
         )->getText();
         $this->assertStringContainsString("Filters", $drawerText);
     }
@@ -161,7 +161,7 @@ class CandidateListTestIntegrationTest extends LorisIntegrationTestWithCandidate
             $this->assertCount(
                 1,
                 $this->webDriver->findElements(
-                    WebDriverBy::cssSelector(".rt-drawer $filter")
+                    WebDriverBy::cssSelector(".rt-filter-groups $filter")
                 ),
                 "Missing filter $filter"
             );
@@ -300,20 +300,16 @@ class CandidateListTestIntegrationTest extends LorisIntegrationTestWithCandidate
     }
 
     /**
-     * Opens the filters when they start folded away, as they do in a narrow
-     * window, and waits for them
+     * Opens the filters panel from the toolbar and waits for its fields
      *
      * @return void
      */
     private function _showFilters(): void
     {
-        $shown = $this->safeFindElement(
-            WebDriverBy::cssSelector(".rt-drawer, .rt-filters-toggle")
-        );
-        if (str_contains($shown->getAttribute('class'), 'rt-filters-toggle')) {
-            $shown->click();
-        }
-        $this->safeFindElement(WebDriverBy::cssSelector(".rt-drawer"));
+        $this->safeFindElement(
+            WebDriverBy::cssSelector("button[aria-label='Show filters']")
+        )->click();
+        $this->safeFindElement(WebDriverBy::cssSelector(".rt-filter-groups"));
     }
 
     /**

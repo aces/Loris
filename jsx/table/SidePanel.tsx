@@ -43,7 +43,7 @@ function savedWidth(key: string, fallback: number, min: number): number {
  * @param props.tools - controls shown before the close button
  * @param props.hide - names the close button when the panel only hides,
  *                     keeping what it holds; it then shows a chevron
- *                     toward the window's edge rather than a cross
+ *                     toward the window's edge
  * @param props.size - wide for a form, which keeps its own width
  * @param props.leaving - whether the panel is sliding out
  * @param props.onLeft - called once it has slid out

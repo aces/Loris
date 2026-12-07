@@ -22,7 +22,8 @@ import zhStrings from '../locale/zh/LC_MESSAGES/candidate_list.json';
 const DEFAULT_SORT = [{name: 'pscid', ascending: true}];
 
 /**
- * A candidate's age in whole years today, from a YYYY-MM-DD date of birth
+ * A candidate's age in whole years today, from a YYYY-MM-DD or YYYY-MM
+ * date of birth
  *
  * @param {string} dob - the date of birth
  * @return {number|null} the age, or null without a date of birth
@@ -31,7 +32,7 @@ function ageOf(dob) {
   if (!dob) {
     return null;
   }
-  const [year, month, day] = dob.split('-').map(Number);
+  const [year, month, day = 1] = dob.split('-').map(Number);
   const today = new Date();
   const birthdayPassed = today.getMonth() + 1 > month
     || (today.getMonth() + 1 === month && today.getDate() >= day);

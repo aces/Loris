@@ -477,16 +477,15 @@ Clicking a row in a RecordTable opens its record in a panel on the right. The
 panel's head holds the record's name, its actions and the controls that move
 between records and close the panel. The name is set at body size, in the monospace
 when its column is an identifier. The record's actions are in the ⋯ menu after the
-name, as Ant Design's Descriptions puts its actions at the top right of its title and
-Salesforce and Jira put a record's actions on its name's line.
+name.
 
 The table's filters open in the same panel, one control to a row, under a heading
 that counts the filters set. They fall into the same cards as the record's fields,
 under the same headings and icons, so a filter sits where its field shows on the
 record; filters the layout leaves out follow in a last card. The panel shows one thing at a time: opening a record or
 a form puts the filters away, and the Filters button brings them back. A record
-closes with a cross. The filters hide with a chevron toward the edge, since they stay
-set while hidden and a cross beside them would read as clearing them. Records and
+closes with a cross. The filters hide with a chevron toward the edge and stay set
+while hidden. Records and
 filters share one width, kept in this browser, so the panel holds its size as its
 content changes; a form opens wider and keeps a width of its own.
 
@@ -519,9 +518,8 @@ recordLayout={{
 | `steps` | A section's list column shown as steps in order, such as a candidate's visits |
 | `count` | A section's column whose value shows at the end of its heading |
 
-The record reads as a stack of cards on `--surface-sunken`, as Jira and Linear lay
-out an issue's details. The overview card comes first, as in Salesforce's highlights
-panel: each fact and key field puts its label above its value, in cells split by
+The record reads as a stack of cards on `--surface-sunken`. The overview card comes
+first: each fact and key field puts its label above its value, in cells split by
 faint rules. Each section's card sets one label and value a row, with labels in one
 column all the way down, so a narrower panel only wraps a value and the card keeps
 its shape. Each heading's icon names its group at a glance; a value keeps the icon
