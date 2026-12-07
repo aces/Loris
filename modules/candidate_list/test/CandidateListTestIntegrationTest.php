@@ -34,7 +34,7 @@ class CandidateListTestIntegrationTest extends LorisIntegrationTestWithCandidate
     static $sex            = 'select[name="sex"]';
     static $project        = 'select[name="project"]';
     static $cohort         = 'select[name="cohort"]';
-    static $advancedFilter = ".panel-body .btn-primary:nth-child(1)";
+    static $advancedFilter = ".panel-body .loris-button:nth-child(1)";
     // advanced filter
     static $scanDone    = 'select[name="scanDone"]';
     static $Participant = 'select[name="participantStatus"]';
@@ -48,7 +48,7 @@ class CandidateListTestIntegrationTest extends LorisIntegrationTestWithCandidate
 
 
 
-    static $openProfile = "div:nth-child(2) > .btn:nth-child(2)";
+    static $openProfile = "div:nth-child(2) > .loris-button:nth-child(2)";
     static $clearFilter = ".nav-tabs a";
     static $display     = ".table-header > div > div > div:nth-child(1)";
     static $pscidLink   = "tr:nth-child(1) a";
@@ -344,7 +344,7 @@ class CandidateListTestIntegrationTest extends LorisIntegrationTestWithCandidate
             WebDriverBy::cssSelector($pscid),
             1
         )->sendKeys('MTL001');
-        $btn = ".col-sm-12 > .row .btn";
+        $btn = ".col-sm-12 > .row .loris-button";
         //to do check the url
         $this->safeClick(WebDriverBy::cssSelector($btn), 1);
         sleep(2);

@@ -86,6 +86,16 @@ change colour.
 A disabled control uses `--text-disabled` and `aria-disabled`, and its tooltip says
 why it is disabled.
 
+## Controls
+
+Controls are React components that draw themselves from the tokens. A `Form.js`
+element renders its control inside the form layout; outside a form the control is
+used directly.
+
+| Component | `Form.js` elements | Use |
+|---|---|---|
+| `jsx/Button.tsx` | `ButtonElement`, `CTA` | An action. Its `display` sets how much weight it carries beside the others on the page |
+
 ## Fonts
 
 The font family tokens separate ordinary text from values that are read

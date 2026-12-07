@@ -405,14 +405,14 @@ renderScheduleFormButton() {
       name="edit"
       label={t('Edit Appointment', {ns: 'schedule_module'})}
       type="submit"
-      buttonClass="btn btn-sm btn-success"
+      display="primary"
     />);
   } else {
     return (<ButtonElement
       name="create"
       label={t('Create Appointment', {ns: 'schedule_module'})}
       type="submit"
-      buttonClass="btn btn-sm btn-success"
+      display="primary"
     />);
   }
 }
