@@ -26,27 +26,19 @@
 }
 
 /* The overview: facts large across the top, then the key fields, each label
-   over its value, in cells split by faint rules. */
-/* Facts share the card's width on one line, each as wide as its value, and
-   move to a line of their own when the card is too narrow to show them all
-   in full. The rules between them are drawn on each fact's left and top, and
-   the list clips the ones at its edges. */
-.rt-record-facts {
+   over its value. Cells share the card's width on a line, each as wide as its
+   value, and move to the next line when the card is too narrow to show them
+   all in full, so the card wraps and unwraps with the panel's width. A fact
+   too long for a line of its own ends in an ellipsis and a key field wraps;
+   a wide key field takes a line of its own. The faint rules between cells
+   are drawn on each cell's left and top, and the list clips the ones at its
+   edges. */
+.rt-record-facts,
+.rt-record-key {
     display: flex;
     flex-wrap: wrap;
     margin: 0;
     overflow: hidden;
-}
-
-.rt-record-facts > div {
-    flex: 1 0 auto;
-    box-shadow: -1px 0 0 var(--border-subtle), 0 -1px 0 var(--border-subtle);
-}
-
-.rt-record-key {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin: 0;
 }
 
 .rt-record-facts + .rt-record-key {
@@ -56,19 +48,17 @@
 .rt-record-facts > div,
 .rt-record-key > div {
     display: flex;
+    flex: 1 0 auto;
     min-width: 0;
+    max-width: 100%;
     flex-direction: column;
     gap: 2px;
     padding: var(--space-lg) var(--space-lg) var(--space-lg) var(--space-xl);
-}
-
-.rt-record-key > div:nth-child(2n) {
-    border-left: 1px solid var(--border-subtle);
+    box-shadow: -1px 0 0 var(--border-subtle), 0 -1px 0 var(--border-subtle);
 }
 
 .rt-record-key > .rt-record-key-wide {
-    grid-column: 1 / -1;
-    border-left: 0;
+    flex-basis: 100%;
 }
 
 .rt-record-overview dt {

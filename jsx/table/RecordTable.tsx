@@ -1056,13 +1056,14 @@ function RecordTable<R>(props: Props<R>) {
       return;
     }
     /**
-     * Hides the filters with Escape, once no filter's menu is open
+     * Hides the filters with Escape, once no filter's menu is open, unless
+     * the key is for a dialog or the toolbar
      *
      * @param e - the key pressed
      */
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape'
-        || (e.target as HTMLElement).closest?.('[role=dialog]')
+        || (e.target as HTMLElement).closest?.('[role=dialog], .rt-toolbar')
         || document.querySelector('.rt-filter-groups [aria-expanded=true]')) {
         return;
       }
@@ -1099,9 +1100,10 @@ function RecordTable<R>(props: Props<R>) {
       label={t('Record')}
       title={<span className="rt-record-heading">
         {recordLayout?.icon && <Icon name={recordLayout.icon} />}
-        {titleCol?.type === 'id'
-          ? <span className="rt-mono">{recordTitle}</span>
-          : recordTitle}
+        <span className={'rt-record-name'
+          + (titleCol?.type === 'id' ? ' rt-mono' : '')}>
+          {recordTitle}
+        </span>
       </span>}
       leaving={leaving}
       onLeft={panelLeft}

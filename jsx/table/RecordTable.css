@@ -1006,7 +1006,20 @@ body:has(.rt-fill) #footer {
 }
 
 .rt-record-heading .loris-icon {
+    flex-shrink: 0;
     color: var(--text-muted);
+}
+
+/* A record's name too long for the head ends in an ellipsis. */
+.rt-record-title .rt-record-heading {
+    display: flex;
+    min-width: 0;
+}
+
+.rt-record-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 /* The record's actions sit at the end of its title line, before the button

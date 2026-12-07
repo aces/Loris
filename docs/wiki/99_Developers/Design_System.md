@@ -523,7 +523,7 @@ recordLayout={{
 | `title` | The column whose value names the record in the panel's head; the first column otherwise |
 | `icon` | The icon of the record's type, shown before its name |
 | `facts` | Up to three short values, set large across the top of the overview card |
-| `key` | The fields that matter most, two to a row under the facts; `{name, wide: true}` gives one the card's full width |
+| `key` | The fields that matter most, under the facts; `{name, wide: true}` gives one a line of its own |
 | `sections` | Cards of fields, in order, each under a heading with its `icon` |
 | `steps` | A section's list column shown as steps in order, such as a candidate's visits |
 | `count` | A section's column whose value shows at the end of its heading |
@@ -531,7 +531,8 @@ recordLayout={{
 
 The record reads as a stack of cards on `--surface-sunken`. The overview card comes
 first: each fact and key field puts its label above its value, in cells split by
-faint rules. Each section's card sets one label and value a row, with labels in one
+faint rules. The cells sit side by side as the panel's width allows and move to the
+next line when they no longer fit in full. Each section's card sets one label and value a row, with labels in one
 column all the way down, so a narrower panel only wraps a value and the card keeps
 its shape. Each heading's icon names its group at a glance; a value keeps the icon
 its column has in the table, except in the overview, where every value stands
