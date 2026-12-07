@@ -570,6 +570,21 @@
     text-align: right;
 }
 
+/* A yes-no column is a column of marks, centred under its header. */
+.rt-center {
+    text-align: center;
+}
+
+.rt-center .rt-cell-link {
+    justify-content: center;
+    padding-left: var(--space-xs);
+}
+
+.rt-center .rt-cell-link > .loris-icon {
+    position: absolute;
+    right: var(--space-xs);
+}
+
 /* Identifiers are set in the monospace, so their characters line up down a
    column. */
 .rt-mono,
@@ -856,6 +871,21 @@ body:has(.rt-fill) #footer {
 .rt-page.rt-fill {
     box-sizing: border-box;
     padding: 0 var(--space-md);
+    transition: padding-left var(--duration-slow) var(--ease);
+}
+
+/* Open filters take the window's left gutter, so their fields sit as far
+   from the window's edge as from the drawer's border. */
+.rt-page.rt-fill:has(.rt-body > .rt-drawer-open) {
+    padding-left: 0;
+}
+
+.rt-fill .rt-drawer.rt-drawer-open {
+    flex-basis: calc(240px + var(--space-md));
+}
+
+.rt-fill .rt-drawer-inner {
+    width: calc(240px + var(--space-md));
 }
 
 .rt-fill .rt {

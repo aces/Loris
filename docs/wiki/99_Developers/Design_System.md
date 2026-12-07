@@ -369,6 +369,11 @@ from assistive technology, so the control it sits in needs its own label: visibl
 text, or an `aria-label` with a Tooltip. New icons are added to its list of names.
 Font Awesome remains for the page templates.
 
+Icons that sit together in one control, such as a field's clear and open icons, match in
+visual weight rather than in size. An icon whose drawing fills its box, such as a cross or
+a plus, is drawn a size smaller than one that fills only part of it, such as a chevron.
+The clear control in `jsx/Select.css` shows this.
+
 ### Tag
 
 `jsx/Tag.tsx` labels a value from a fixed set, such as a status or a category:

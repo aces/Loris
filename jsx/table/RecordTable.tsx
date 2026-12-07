@@ -802,6 +802,7 @@ function RecordTable<R>(props: Props<R>) {
           <td
             key={column.name}
             className={(column.type === 'number' ? 'rt-number' : '')
+              + (column.type === 'yes-no' ? ' rt-center' : '')
               + (column.type === 'id' ? ' rt-mono' : '')
               + (column.name === state.lead ? ' rt-sticky' : '')
               + (column.name === state.lead ? ' rt-lead-cell' : '')}
@@ -882,6 +883,7 @@ function RecordTable<R>(props: Props<R>) {
                 <th
                   key={column.name}
                   className={(column.type === 'number' ? 'rt-number' : '')
+                    + (column.type === 'yes-no' ? ' rt-center' : '')
                     + (column.name === state.lead ? ' rt-sticky' : '')
                     + (dropTarget === column.name ? ' rt-drop' : '')}
                   aria-sort={key

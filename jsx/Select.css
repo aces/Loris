@@ -32,6 +32,8 @@
     gap: var(--space-sm);
     text-align: left;
     cursor: pointer;
+    /* The caret sits as far from the right edge as from the top and bottom. */
+    padding-right: calc((var(--control-height) - 14px) / 2 - 1px);
 }
 
 /* Indicators sit hard right, so a badge keeps its place whatever the selection
@@ -236,11 +238,9 @@
 
 /* Outranks bootstrap's 4px top margin on radios and checkboxes, qualified by
    type to beat it on specificity. */
-/* The box centres on the label's capitals, which sit above the middle of
-   its line. */
 .loris-select-option input[type="checkbox"] {
-    position: relative;
-    top: -1px;
+    width: 14px;
+    height: 14px;
     margin: 0;
     accent-color: var(--primary);
 }
@@ -462,8 +462,8 @@
 .loris-field-clear {
     position: absolute;
     top: 50%;
-    /* Clear of the caret: the field's right padding, the caret and a gap. */
-    right: 30px;
+    /* Centred where the caret sits, which it replaces. */
+    right: calc((var(--control-height) - 20px) / 2);
     z-index: 1;
     display: inline-flex;
     align-items: center;
@@ -481,15 +481,22 @@
     cursor: pointer;
 }
 
+/* A cross fills its box where the caret fills half of it, so it is drawn a
+   size smaller to match the caret's weight. */
+.loris-field-clear .loris-icon {
+    width: 12px;
+    height: 12px;
+}
+
 .loris-field-clear:hover {
     background: var(--state-hover);
     color: var(--text);
 }
 
-/* Room left of the caret for the clear control, so the selection never runs
-   under it. */
-.loris-select.has-clear .loris-select-indicators {
-    padding-left: 24px;
+/* A field holding a value shows the clear control in the caret's place; the
+   caret keeps its room, so the selection never runs under the control. */
+.loris-select.has-clear .loris-select-caret {
+    visibility: hidden;
 }
 
 /* The button appearance: a quiet button for a toolbar, naming the label and

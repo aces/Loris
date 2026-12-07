@@ -143,8 +143,19 @@ function DateRange(props: {
   }, [open]);
 
   const dateFormat = new Intl.DateTimeFormat(undefined, {
-    year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC',
-  }) as Intl.DateTimeFormat & {formatRange(a: Date, b: Date): string};
+    year: '2-digit', month: 'short', day: 'numeric', timeZone: 'UTC',
+  }) as Intl.DateTimeFormat & {
+    formatRangeToParts(a: Date, b: Date): Intl.DateTimeFormatPart[],
+  };
+
+  /**
+   * Joins formatted date parts, writing the year short: "Jan 1, ’04".
+   *
+   * @param parts - the parts of a formatted date or range
+   */
+  const joinParts = (parts: Intl.DateTimeFormatPart[]) => parts
+    .map((part) => part.type === 'year' ? '’' + part.value : part.value)
+    .join('');
 
   /**
    * Turns a YYYY-MM-DD date into a Date
@@ -235,11 +246,12 @@ function DateRange(props: {
   let summary: React.ReactNode = props.label && !raised ? null :
     <span className="loris-select-placeholder">{props.placeholder}</span>;
   if (start || end) {
-    // A range names its shared month and year once: "Nov 9 – 19, 2026".
+    // A range names its shared month and year once: "Nov 9 – 19, ’26".
     const text = start && end
-      ? dateFormat.formatRange(asDate(start), asDate(end))
-      : (start ? dateFormat.format(asDate(start)) : '…') + ' – '
-        + (end ? dateFormat.format(asDate(end)) : '…');
+      ? joinParts(dateFormat.formatRangeToParts(asDate(start), asDate(end)))
+      : (start ? joinParts(dateFormat.formatToParts(asDate(start))) : '…')
+        + ' – '
+        + (end ? joinParts(dateFormat.formatToParts(asDate(end))) : '…');
     summary = <span className="loris-select-names">{text}</span>;
   }
 
