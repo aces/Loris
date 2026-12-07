@@ -460,7 +460,7 @@
 .rt-table thead th {
     position: sticky;
     top: 0;
-    z-index: 1;
+    z-index: 4;
     height: 36px;
     /* With the sort button's own padding, a label starts where the values
        under it do. */
@@ -740,7 +740,7 @@
 }
 
 .rt-table thead .rt-sticky {
-    z-index: 2;
+    z-index: 5;
 }
 
 .rt-table thead .rt-sticky,
@@ -961,7 +961,18 @@ body:has(.rt-fill) #footer {
 /* One bar marks the open row, on its first cell only. */
 
 .rt-table tbody tr.rt-open > td:first-child {
-    box-shadow: inset 3px 0 0 var(--state-open-solid);
+    position: relative;
+}
+
+.rt-table tbody tr.rt-open > td:first-child::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 3;
+    width: 2px;
+    background: var(--state-open-solid);
 }
 
 .rt-record {
