@@ -361,6 +361,13 @@ If a token's value does not meet these rules, the value should be changed in
 New React components take their colours, spacing and states from the tokens and
 live at the top of `jsx/`, so any module can use them.
 
+### Button
+
+`jsx/Button.tsx` draws a button in one of four displays: primary, secondary, quiet
+and danger. A button with a text label has rounded corners. A button labelled by a
+single icon is a circle, and so is every other control that is one icon alone, such
+as a field's clear control and a row's menu.
+
 ### Icon
 
 `jsx/Icon.tsx` draws an icon from [Lucide](https://lucide.dev) by name, as tall as

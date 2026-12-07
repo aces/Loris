@@ -78,7 +78,6 @@
     color: var(--primary-strong);
     text-decoration: none;
     background: var(--state-hover);
-    border-radius: var(--radius);
 }
 
 .loris-button.danger {
@@ -89,4 +88,15 @@
 .loris-button.danger:focus-visible {
     color: var(--danger-strong);
     text-decoration: underline;
+}
+
+/* A button labelled by one icon alone is a circle; a button with text keeps
+   its rounded corners. */
+.loris-button.icon-only {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--control-height);
+    padding: 0;
+    border-radius: 50%;
 }
