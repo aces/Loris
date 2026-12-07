@@ -106,12 +106,7 @@ function RecordFields<R>(props: {
       {(facts.length > 0 || key.length > 0) && (
         <div className="rt-record-card rt-record-overview">
           {facts.length > 0 && (
-            <dl
-              className="rt-record-facts"
-              style={{
-                gridTemplateColumns: `repeat(${facts.length}, minmax(0, 1fr))`,
-              }}
-            >
+            <dl className="rt-record-facts">
               {facts.map((column) => (
                 <div key={column.name}>
                   <dt>{column.label}</dt>

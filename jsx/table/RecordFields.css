@@ -27,14 +27,26 @@
 
 /* The overview: facts large across the top, then the key fields, each label
    over its value, in cells split by faint rules. */
-.rt-record-facts,
-.rt-record-key {
-    display: grid;
+/* Facts share the card's width on one line, each as wide as its value, and
+   move to a line of their own when the card is too narrow to show them all
+   in full. The rules between them are drawn on each fact's left and top, and
+   the list clips the ones at its edges. */
+.rt-record-facts {
+    display: flex;
+    flex-wrap: wrap;
     margin: 0;
+    overflow: hidden;
+}
+
+.rt-record-facts > div {
+    flex: 1 0 auto;
+    box-shadow: -1px 0 0 var(--border-subtle), 0 -1px 0 var(--border-subtle);
 }
 
 .rt-record-key {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0;
 }
 
 .rt-record-facts + .rt-record-key {
@@ -50,7 +62,6 @@
     padding: var(--space-lg) var(--space-lg) var(--space-lg) var(--space-xl);
 }
 
-.rt-record-facts > div + div,
 .rt-record-key > div:nth-child(2n) {
     border-left: 1px solid var(--border-subtle);
 }
