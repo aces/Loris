@@ -124,14 +124,14 @@ class CandidateListIndex extends Component {
     const [
       pscid, dccid, visitLabel, site, cohort, entityType, scanDone,
       participantStatus, dob, dateRegistered, sex, visitCount, feedback,
-      project, edc,
+      project, siteAlias, edc,
     ] = row;
     return {
       pscid, dccid, site, entityType, scanDone,
       visitLabel: visitLabel ? visitLabel.split(',') : [],
       cohort: cohort ? cohort.split(',') : [],
       participantStatus, dob, dateRegistered, sex, visitCount, feedback,
-      project, edc,
+      project, siteAlias, edc,
     };
   }
 
@@ -214,6 +214,7 @@ class CandidateListIndex extends Component {
         name: 'site',
         label: t('Site', {ns: 'loris', count: 1}),
         value: (c) => c.site,
+        short: (c) => c.siteAlias,
         relation: 'place',
         groupable: true,
         filter: {type: 'multiselect', options: options.site},

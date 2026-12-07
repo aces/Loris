@@ -54,6 +54,9 @@ export type Column<R, V = unknown> = {
   link?(value: V, record: R): string | undefined,
   // Marks values that name other records, with the icon of their kind
   relation?: IconName,
+  // A short form of the value, such as a site's alias, for where room is
+  // tight; the full value shows on hover
+  short?(record: R): string | undefined,
 };
 
 /**

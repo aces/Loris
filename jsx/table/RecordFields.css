@@ -134,7 +134,8 @@
 }
 
 /* Steps in order, such as visits: outlined nodes on one line, joined by a
-   rule. A long name stretches its node into a pill. */
+   lighter, thinner rule, so the nodes lead. A long name stretches its node
+   into a pill. */
 .rt-steps {
     display: flex;
     margin: 0;
@@ -157,8 +158,8 @@
     content: '';
     flex: 1 1 auto;
     min-width: var(--space-sm);
-    height: 1.5px;
-    background: var(--primary);
+    height: 1px;
+    background: var(--brand-3);
 }
 
 .rt-step > span {

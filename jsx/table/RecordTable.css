@@ -230,12 +230,21 @@
     border-bottom: 1px solid var(--border);
 }
 
-/* The filters, one control to a column, fill the panel's width. */
+/* The filters, one control to a row, sit in a card on the sunken surface,
+   as a record's fields do. */
+.rt-record-body:has(> .rt-filter-fields) {
+    background: var(--surface-sunken);
+}
+
 .rt-filter-fields {
     display: flex;
     flex-direction: column;
     gap: var(--space-xl);
-    padding: var(--space-lg) var(--space-xl) var(--space-xl);
+    margin: var(--space-lg);
+    padding: var(--space-xl);
+    border: 1px solid var(--border-subtle);
+    border-radius: calc(2 * var(--radius));
+    background: var(--surface);
 }
 
 .rt-filter-field {

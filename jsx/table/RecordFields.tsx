@@ -57,6 +57,19 @@ function RecordFields<R>(props: {
     value: cell(column, record),
   }));
 
+  /**
+   * A column's short form of its value, with the full value on hover, for
+   * the overview's narrow cells
+   *
+   * @param column - the column
+   */
+  const shortOf = (column: Column<R>): ReactNode => {
+    const short = column.short?.(record);
+    return short
+      ? <span title={props.text(column, record)}>{short}</span>
+      : null;
+  };
+
   const facts = take(layout?.facts || []);
   const keyNames = (layout?.key || []).map(
     (k) => typeof k === 'string' ? {name: k, wide: false} : k
@@ -103,7 +116,7 @@ function RecordFields<R>(props: {
                 <div key={column.name}>
                   <dt>{column.label}</dt>
                   <dd className={column.type === 'id' ? 'rt-mono' : ''}>
-                    {props.text(column, record) || '—'}
+                    {shortOf(column) || props.text(column, record) || '—'}
                   </dd>
                 </div>
               ))}
@@ -117,7 +130,7 @@ function RecordFields<R>(props: {
                   className={wide.has(column.name) ? 'rt-record-key-wide' : ''}
                 >
                   <dt>{column.label}</dt>
-                  <dd>{cell(column, record)}</dd>
+                  <dd>{shortOf(column) || cell(column, record)}</dd>
                 </div>
               ))}
             </dl>

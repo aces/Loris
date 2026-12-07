@@ -85,6 +85,7 @@ class CandidateListRowProvisioner extends \LORIS\Data\Provisioners\DBRowProvisio
                 COUNT(DISTINCT s.Visit_label) AS VisitCount,
                 IFNULL(MIN(feedback_bvl_thread.Status+0),0) AS Feedback,
                 p.Name AS RegistrationProject,
+                psc.Alias AS RegistrationSiteAlias,
                 c.RegistrationCenterID,
                 c.RegistrationProjectID
                 $maybeEDC
@@ -105,7 +106,8 @@ class CandidateListRowProvisioner extends \LORIS\Data\Provisioners\DBRowProvisio
                     LEFT JOIN tarchive t ON t.SessionID=s.ID
                 WHERE c.Active = 'Y'
                 AND c.RegistrationProjectID IS NOT NULL
-                GROUP BY c.CandID, psc.Name, c.PSCID, c.Sex, c.Entity_type,
+                GROUP BY c.CandID, psc.Name, psc.Alias, c.PSCID, c.Sex,
+                    c.Entity_type,
                     pso.Description, c.DOB, c.Date_registered, p.Name,
                     c.RegistrationCenterID, c.RegistrationProjectID, rc.title
                 ORDER BY c.PSCID ASC
