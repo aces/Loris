@@ -1206,6 +1206,7 @@ function RecordTable<R>(props: Props<R>) {
         name={name}
         columns={columns}
         state={state}
+        layout={recordLayout}
       />
     </SidePanel>
   );

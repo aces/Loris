@@ -481,7 +481,9 @@ name, as Ant Design's Descriptions puts its actions at the top right of its titl
 Salesforce and Jira put a record's actions on its name's line.
 
 The table's filters open in the same panel, one control to a row, under a heading
-that counts the filters set. The panel shows one thing at a time: opening a record or
+that counts the filters set. They fall into the same cards as the record's fields,
+under the same headings and icons, so a filter sits where its field shows on the
+record; filters the layout leaves out follow in a last card. The panel shows one thing at a time: opening a record or
 a form puts the filters away, and the Filters button brings them back. A record
 closes with a cross. The filters hide with a chevron toward the edge, since they stay
 set while hidden and a cross beside them would read as clearing them. Records and

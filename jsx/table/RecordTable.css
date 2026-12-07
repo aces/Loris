@@ -230,21 +230,30 @@
     border-bottom: 1px solid var(--border);
 }
 
-/* The filters, one control to a row, sit in a card on the sunken surface,
-   as a record's fields do. */
-.rt-record-body:has(> .rt-filter-fields) {
+/* The filters, one control to a row, sit in cards on the sunken surface,
+   grouped as a record's fields are. */
+.rt-record-body:has(> .rt-filter-groups) {
     background: var(--surface-sunken);
+}
+
+.rt-filter-groups {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-lg);
+    padding: var(--space-lg);
+}
+
+.rt-filter-card {
+    border: 1px solid var(--border-subtle);
+    border-radius: calc(2 * var(--radius));
+    background: var(--surface);
 }
 
 .rt-filter-fields {
     display: flex;
     flex-direction: column;
     gap: var(--space-xl);
-    margin: var(--space-lg);
     padding: var(--space-xl);
-    border: 1px solid var(--border-subtle);
-    border-radius: calc(2 * var(--radius));
-    background: var(--surface);
 }
 
 .rt-filter-field {

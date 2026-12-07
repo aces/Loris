@@ -6,23 +6,27 @@ import Textbox from 'jsx/Textbox';
 import DateRange from 'jsx/DateRange';
 import Toggle from 'jsx/Toggle';
 import Tooltip from 'jsx/Tooltip';
-import {Icon} from './icons';
-import type {Column, ColumnFilter} from './RecordTable';
+import {Icon, IconName} from './icons';
+import type {Column, ColumnFilter, RecordLayout} from './RecordTable';
 import type {TableState} from './useTableState';
 
 /**
  * The filters for a table's side panel: one control per filterable column,
- * each filling the panel's width.
+ * each filling the panel's width. With a record layout, the filters fall into
+ * the same cards as the record's fields, under the same headings, so a
+ * filter sits where its field shows on the record.
  *
  * @param props - React props
  * @param props.name - the table's name
  * @param props.columns - the table's columns
  * @param props.state - the table's state
+ * @param props.layout - the table's record layout
  */
 function FilterDrawer<R>(props: {
   name: string,
   columns: Column<R>[],
   state: TableState<R>,
+  layout?: RecordLayout,
 }) {
   const {t} = useTranslation(['loris']);
   const {name, columns} = props;
@@ -108,17 +112,65 @@ function FilterDrawer<R>(props: {
   if (filterColumns.length === 0) {
     return null;
   }
+
+  // The record's overview comes first, then each of its sections; filters
+  // the layout leaves out follow in a last card.
+  const layout = props.layout;
+  const groups: {label?: string, icon?: IconName, names: string[]}[] = [];
+  if (layout) {
+    groups.push({names: [
+      layout.title || '',
+      ...(layout.facts || []),
+      ...(layout.key || []).map((k) => typeof k === 'string' ? k : k.name),
+    ]});
+    for (const section of layout.sections || []) {
+      groups.push({
+        label: section.label,
+        icon: section.icon,
+        names: [
+          section.steps || '', section.count || '', ...section.fields,
+        ],
+      });
+    }
+  }
+  const grouped = new Set(groups.flatMap((g) => g.names));
+  groups.push({
+    label: groups.length > 0 ? t('More filters') : undefined,
+    names: filterColumns.map((c) => c.name).filter((n) => !grouped.has(n)),
+  });
+
   return (
-    <div className="rt-filter-fields">
-      {filterColumns.map((column) => (
-        <div
-          key={column.name}
-          className={'rt-filter-field'
-            + (filters[column.name] ? ' rt-filter-field-set' : '')}
-        >
-          {filterControl(column)}
-        </div>
-      ))}
+    <div className="rt-filter-groups">
+      {groups.map((group, i) => {
+        // In the layout's order, as the record shows them.
+        const shown = group.names
+          .map((n) => filterColumns.find((column) => column.name === n))
+          .filter((column): column is Column<R> => !!column);
+        if (shown.length === 0) {
+          return null;
+        }
+        return (
+          <section key={i} className="rt-filter-card">
+            {group.label && (
+              <h4 className="rt-record-card-head">
+                {group.icon && <Icon name={group.icon} />}
+                {group.label}
+              </h4>
+            )}
+            <div className="rt-filter-fields">
+              {shown.map((column) => (
+                <div
+                  key={column.name}
+                  className={'rt-filter-field'
+                    + (filters[column.name] ? ' rt-filter-field-set' : '')}
+                >
+                  {filterControl(column)}
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 }
