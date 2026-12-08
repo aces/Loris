@@ -84,6 +84,19 @@ A selected, active or open row also has a bar along its edge, in the state's
 A disabled control uses `--text-disabled` and `aria-disabled`, and its tooltip says
 why it is disabled.
 
+## Elevation
+
+Elevation is how far an element seems to sit above the page, shown by its
+shadow. The data sits on the page itself. Headers, footers and toolbars that
+stay in place above it are flat and set apart by a border, and only what lies
+over the data, such as a menu or a side panel, casts a shadow onto it.
+
+| Token | Used for |
+|---|---|
+| `--shadow-raised` | A small control lifted off its surface, such as a row's menu button |
+| `--shadow-overlay` | A floating panel, such as a dropdown or a dialog |
+| `--shadow-side` | A panel that slides over the rows from the side |
+
 ## Fonts
 
 The font family tokens separate ordinary text from values that are read

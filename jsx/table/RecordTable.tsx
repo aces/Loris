@@ -99,24 +99,28 @@ export type RowAction<R> = {
   show?: boolean,
 };
 
-// How the record panel presents a record: the column in its title, then an
-// overview card with up to three short facts large across its top and the
-// key fields under them, then a card for each section, under a heading with
-// its icon. A section can show one list column as steps in order, such as a
-// candidate's visits, and one column's value as a count in its heading.
-// Columns left out follow in a last card, in column order. A key field
-// marked wide takes the card's full width, for long values such as tag lists.
+// How the record panel shows a record, by column name. Columns left out
+// follow in a last card, in column order.
 export type RecordLayout = {
+  // The column that names the record, the first column by default
   title?: string,
+  // The icon of the record's type, shown before its name
   icon?: IconName,
+  // Fields under the facts in the overview card; a wide one takes a full line
   key?: (string | {name: string, wide?: boolean})[],
+  // Up to three short values, shown large at the top of the overview card
   facts?: string[],
+  // Cards of fields, in order, each under a heading
   sections?: {
     label: string,
     fields: string[],
+    // The icon shown before the heading
     icon?: IconName,
+    // A list column shown as steps in order, such as a candidate's visits
     steps?: string,
+    // A column whose value is shown at the end of the heading
     count?: string,
+    // Whether the filters for the overview's fields go first in this card
     withOverview?: boolean,
   }[],
 };
@@ -168,8 +172,13 @@ type Props<R> = {
 };
 
 /**
- * A table of records with a header, saved views, a filter bar, sorting on
+ * A table of records with a header, saved views, filters, sorting on
  * several columns, grouping and actions on selected rows.
+ *
+ * Clicking a row opens its record in a panel on the right, laid out by
+ * recordLayout. The filters open in the same panel, in the record's cards,
+ * and opening a record or a form puts them away. The arrow keys move between
+ * records, and Esc closes the panel.
  *
  * @param props - React props
  */
@@ -183,7 +192,7 @@ function RecordTable<R>(props: Props<R>) {
   } = props;
 
   // The filters share the right-hand panel with the open record and forms,
-  // which take it over while open; closing them brings the filters back.
+  // and opening either puts the filters away.
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const dragged = useRef<string>('');

@@ -45,6 +45,10 @@ export type IconName = keyof typeof glyphs;
  * An icon from the Lucide set, sized to the text around it and hidden from
  * assistive technology, since the control it sits in carries the label.
  *
+ * Icons side by side in one control match in visual weight rather than in
+ * size, so an icon that fills its box, such as a cross, is a size smaller
+ * than one that fills part of it, such as a chevron.
+ *
  * @param props - React props
  * @param props.name - which icon
  * @param props.className - more classes for the icon
