@@ -2,11 +2,11 @@ import React from 'react';
 import './FieldOutline.css';
 
 type FieldOutlineProps = {
-  // The label, used to size the gap in the top edge
+  // The control's label
   label: string;
   // Whether the label is on the top edge
   raised: boolean;
-  // Whether the control has focus or is open
+  // Whether the control has focus
   focused?: boolean;
   // Whether the control has a value
   filled?: boolean;
