@@ -245,6 +245,9 @@ msgstr "Supprimer tous les filtres?"
 msgid "Could not load query"
 msgstr "Impossible de charger la requête"
 
+msgid "Could not run query"
+msgstr "Impossible d'exécuter la requête"
+
 msgid "Delete Item"
 msgstr "Supprimer l'élément"
 

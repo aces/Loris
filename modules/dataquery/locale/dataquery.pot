@@ -202,6 +202,9 @@ msgstr ""
 msgid "Could not load query"
 msgstr ""
 
+msgid "Could not run query"
+msgstr ""
+
 msgid "Delete Item"
 msgstr ""
 

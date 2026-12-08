@@ -185,6 +185,7 @@ function useRunQuery(
   filters: QueryGroup,
   onRun: () => void
 ): RunQueryType {
+  const {t} = useTranslation('dataquery');
   const [expectedResults, setExpectedResults] = useState<number>(0);
   const [resultData, setResultData] = useState<string[][]>([]);
   const [loading, setLoading] = useState<boolean>(false);
@@ -239,8 +240,8 @@ function useRunQuery(
         onRun(); // forces query list to be reloaded
       }
     ).catch(
-      (msg) => {
-        toast.error(String(msg));
+      () => {
+        toast.error(t('Could not run query', {ns: 'dataquery'}));
       }
     );
   }, [fields, filters]);

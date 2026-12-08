@@ -211,6 +211,9 @@ msgstr "すべてのフィルターを削除しますか?"
 msgid "Could not load query"
 msgstr "クエリを読み込めませんでした"
 
+msgid "Could not run query"
+msgstr "クエリを実行できませんでした"
+
 msgid "Delete Item"
 msgstr "アイテムを削除"
 

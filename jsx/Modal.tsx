@@ -58,7 +58,7 @@ function Modal({
   );
 }
 
-export type FormModalProps<T> = Omit<ModalProps, 'footer'> & {
+export type FormModalProps<T> = Omit<ModalProps, 'footer' | 'dismissable'> & {
   onSubmit: () => Promise<T>;
   onSuccess?: (data: T) => void;
   submitDisabled?: boolean;
@@ -87,6 +87,12 @@ export function FormModal<T>({
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string|null>(null);
   const {t} = useTranslation('loris');
+
+  useEffect(() => {
+    if (!show) {
+      setError(null);
+    }
+  }, [show]);
 
   /**
    * Manages form submission with loading and success states, calling

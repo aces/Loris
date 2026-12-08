@@ -211,6 +211,9 @@ msgstr "删除所有筛选条件?"
 msgid "Could not load query"
 msgstr "无法加载查询"
 
+msgid "Could not run query"
+msgstr "无法运行查询"
+
 msgid "Delete Item"
 msgstr "删除项目"
 

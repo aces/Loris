@@ -203,6 +203,9 @@ msgstr "क्या सभी फ़िल्टर हटाएँ?"
 msgid "Could not load query"
 msgstr "क्वेरी लोड नहीं हो सकी"
 
+msgid "Could not run query"
+msgstr "क्वेरी चलाई नहीं जा सकी"
+
 msgid "Delete Item"
 msgstr "आइटम हटाएँ"
 

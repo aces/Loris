@@ -33,13 +33,18 @@ function update(next: ToastData[]) {
 }
 
 /**
- * Adds a toast, mounting the region on the first one.
+ * Adds a toast, mounting the region on the first one. A message that is
+ * already showing is not added again.
  *
  * @param tone - success or error
  * @param message - The text of the toast
  * @param title - An optional heading above the text
  */
 function add(tone: Tone, message: string, title?: string) {
+  if (toasts.some((item) => !item.leaving && item.tone === tone
+    && item.message === message && item.title === title)) {
+    return;
+  }
   if (!mounted) {
     mounted = true;
     const container = document.createElement('div');
