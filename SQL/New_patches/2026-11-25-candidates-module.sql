@@ -25,8 +25,12 @@ WHERE ModuleID IN (
 );
 
 UPDATE dataquery_queries
-SET Query = REPLACE(Query, '"module":"candidate_parameters"', '"module":"candidates"')
-WHERE Query LIKE '%"module":"candidate_parameters"%';
+SET Query = REPLACE(
+    REPLACE(Query, '"module": "candidate_parameters"', '"module": "candidates"'),
+    '"module":"candidate_parameters"',
+    '"module":"candidates"'
+)
+WHERE Query LIKE '%candidate_parameters%';
 
 DELETE FROM modules
 WHERE Name IN ('candidate_list', 'new_profile', 'candidate_profile', 'candidate_parameters');
