@@ -2,129 +2,159 @@
 
 ## Purpose
 
-The candidates module is where users find, register, review and edit
-candidates. It has four pages:
+The candidates module has four pages:
 
-- The candidate list, at `/candidates/`, referred to as "Access Profile" in
-  the LORIS menus. Users access specific candidates from it while browsing
-  LORIS data.
-- The New Profile page, at `/candidates/new-profile/`, which creates a new
-  candidate.
-- The candidate profile, at `/candidates/$CandID`, a dashboard in which a
-  user sees an overview of all data related to a specific candidate across
-  all installed and active modules.
-- The candidate parameters, at `/candidates/parameters/?candID=$CandID`,
-  where users enter candidate data that is not timepoint specific.
+- The candidate list, at `/candidates/`, is intended to provide a menu from
+  which users can access specific candidates while browsing LORIS data. It is
+  referred to as "Access Profile" in the LORIS menus.
+- The New Profile page, at `/candidates/new-profile/`, allows users to create
+  new candidates in a LORIS database.
+- The candidate profile, at `/candidates/$CandID`, is intended to provide a
+  dashboard in which a user can see an overview of all data related to a
+  specific candidate in LORIS across all installed and active modules.
+- The candidate parameters page, at `/candidates/parameters/?candID=$CandID`,
+  allows users to input candidate data that is not timepoint specific.
 
 ## Intended Users
 
-The candidate list is primarily used by data entry staff to reach a
-candidate's timepoint list (the `timepoint_list` module, which further
-navigates to `instrument_list`) and perform data entry. Other user groups
-use it to filter candidates and review their data status.
+The candidate list is primarily used by data entry staff in order to access
+a candidate's timepoint list (the `timepoint_list` module, which further
+navigates to `instrument_list`) and perform data entry. Other user groups may
+use it for filtering candidate profiles for reviewing candidate data status.
 
-The New Profile form is used by data entry staff to create candidates for
-data entry, and by users uploading imaging data to ensure that a candidate
-exists before uploading the image.
+The New Profile page is primarily used by data entry staff to create
+candidates for data entry. It may also be used by users uploading imaging
+data to ensure that a candidate exists before uploading the image.
 
-The candidate profile is for any user interacting with candidate data.
+The candidate profile is used by any user interacting with candidate data.
 
-The candidate parameters are used by data entry personnel, and by site
+The candidate parameters page is used by data entry personnel and by site
 coordinators who are validating the data.
 
 ## Scope
 
-The module lists candidates and links to other relevant LORIS modules
-where applicable. It creates candidates, but not their timepoints,
-batteries, or anything else related to them.
+The candidate list provides a list of candidates and links to other relevant
+LORIS modules where applicable.
 
-The candidate profile is only concerned with candidate level data. It is
-not used for data entry, only for a candidate overview. Modules which
-provide widgets link to the appropriate pages in their module for data
+The New Profile page only creates candidates. It does not create timepoints,
+batteries, or anything else related to candidates, only the candidate itself.
+
+The candidate profile is only concerned with candidate level data. It is not
+intended to be used for data entry, only for a candidate overview. Modules
+which provide widgets should link to appropriate pages in the module for data
 entry.
 
-The candidate parameters store all information for a candidate that is not
-timepoint dependent. All data collected during a visit is entered as an
-instrument at the visit level.
+The candidate parameters page stores all information for a candidate that is
+not timepoint dependent. All data collected during a visit should be entered
+as an instrument at the visit level.
 
 ## Permissions
 
-The module opens for any logged-in user, and each page checks its own
-permissions:
+Any logged in user can access the module, and each page checks its own
+permissions.
 
-- The candidate list requires either the `data_entry` permission
-  (_"Access Profile: View/Create Candidates and Timepoints - Own Sites"_) and
-  at least one study site, or the `access_all_profiles` permission
-  (_"Access Profile: View Candidates and Timepoints - All Sites"_). Users with
-  `access_all_profiles` see every candidate in LORIS, while users with only
-  `data_entry` see the candidates at the study sites they are affiliated
-  with.
-- The New Profile page requires the `data_entry` permission and at least
-  one site.
-- The candidate profile requires access to the candidate, by its
-  registration project and site or one of its timepoints. Modules which
-  register widgets check their own permissions.
-- The candidate parameters require `candidate_parameter_view` (view every
-  tab) or `candidate_parameter_edit` (edit every tab), and the candidate's
-  site. The Participant Status, Caveat and Candidate Parameters terms and the
-  Consent Summary card on the candidate profile require the same
-  permissions.
+Accessing the candidate list requires either the `data_entry` permission
+(_"Access Profile: Create/View Candidates and Timepoints - Own Sites"_) and at
+least one study site, or the `access_all_profiles` permission
+(_"Access Profile: View Candidates and Timepoints - All Sites"_). Users with
+the `access_all_profiles` permission can see every candidate in LORIS, while
+users with only the `data_entry` permission can exclusively see candidates at
+study sites with which they are affiliated.
+
+The New Profile page requires the `data_entry` permission and at least one
+site for the user creating a candidate.
+
+The candidate profile requires access to the candidate. Modules which
+register widgets on it may implement their own permissions.
+
+The candidate parameters page uses the following permissions. Either one is
+sufficient to access the page, along with access to the candidate's site.
+
+ - `candidate_parameter_view` (_"Access Profile: View Candidate Information"_)
+    - This permission gives the user access to view the page and all of its tabs.
+
+ - `candidate_parameter_edit` (_"Access Profile: Edit Candidate Information"_)
+    - This permission gives the user access to edit the page and all of its tabs,
+    except the date of birth and date of death.
+
+Editing the date of birth and the date of death requires the
+`candidate_dob_edit` and `candidate_dod_edit` permissions.
+
+The same permissions are required for the candidate parameters terms and the
+Consent Summary card on the candidate profile, and for the candidate fields
+in the `dataquery` and `dictionary` modules.
 
 ## Configurations
 
-- `useEDC`: shows the "EDC" column in the candidate list, and prompts for
-  the EDC of the candidate being created.
-- `useRegistrationCohort`: requires a registration cohort from the selected
-  project when creating a candidate.
-- `StartYear`, `EndYear`, `AgeMin`, `AgeMax`: determine whether a new
-  candidate's date of birth is within the range of the study protocol.
-- `PSCID`: determines whether the PSCID for a new candidate is
-  autogenerated or prompted for, and the format of a valid PSCID.
-- `useProband`: shows the _Proband_ tab of the candidate parameters.
-- `useFamilyID`: shows the _Family_ tab of the candidate parameters.
-- `useConsent`: shows the _Consent Status_ tab of the candidate parameters.
+- `useEDC`: This config setting determines whether the "EDC" column is
+  displayed in the candidate list, and whether to prompt for the EDC of the
+  candidate being created.
+- `useRegistrationCohort`: This config setting determines whether to require
+  a registration cohort from the selected project.
+- `startYear`, `endYear`, `ageMin`, `ageMax`: These are used to determine
+  whether the candidate's date of birth is within the range of the study
+  protocol.
+- `PSCID`: This is used to determine whether the PSCID for the new candidate
+  is autogenerated, prompted for, and what the format of the PSCID that is
+  valid for the study is.
+- `useProband`: This setting displays/hides the _Proband_ tab of the
+  candidate parameters page.
+- `useFamilyID`: This setting displays/hides the _Family_ tab of the
+  candidate parameters page.
+- `useConsent`: This setting displays/hides the _Consent Status_ tab of the
+  candidate parameters page.
 
-The _Candidate Information_ tab of the candidate parameters displays
-customized fields configured in the database. The following SQL tables
-affect the behaviour of these fields:
+The _Candidate Information_ tab of the candidate parameters page dynamically
+displays customized fields configured in the database. The following SQL
+tables affect the behaviour of these fields:
 
-- `parameter_type_category`: identifies the categories for
-  `parameter_type` entries. This table requires an entry for the
-  _Candidate Parameters_ category for customizations to take effect.
-- `parameter_type`: lists fields, and all of their attributes, that are
-  displayed on the _Candidate Information_ tab.
-- `parameter_type_category_rel`: associates the Candidate Parameters from
-  the `parameter_type` table with the entry in `parameter_type_category`.
-- `parameter_candidate`: stores the values saved for each custom field.
+ - `parameter_type_category`
+    - Identifies the categories for `parameter_type` entries. This table requires an
+    entry for the _Candidate Parameters_ category for customizations to take effect.
+ - `parameter_type`
+    - Lists fields, and all of their attributes, that are to be displayed on the
+    _Candidate Information_ tab.
+ - `parameter_type_category_rel`
+    - Associates the Candidate Parameters from the `parameter_type`
+    table with the entry in the `parameter_type_category`.
+ - `parameter_candidate`
+    - Stores values saved for each custom field added in the 3 tables above.
 
 ## Interactions with LORIS
 
-The "Scan Done" column of the candidate list indicates whether a scan was
-performed for that candidate. If one was, the column links to the
-`imaging_browser` module prefiltered for that candidate.
+The "Scan Done" column of the candidate list indicates whether or not a scan
+was performed for that candidate. If a scan was performed, the value "Y" in
+the column will contain a link to the `imaging_browser` module prefiltered
+for that candidate.
 
-The PSCID column links to the `timepoint_list` page for that candidate.
-Users who do *not* have the `access_all_profiles` permission only see, and
-navigate to the `timepoint_list` page of, candidates from the sites they
-are affiliated with. For these users, the _Open Profile_ button opens a
-form that takes a candidate's CandID and PSCID, so that they can access a
-candidate whose identifiers they already know.
+Clicking on the link in the PSCID column takes the user to the
+`timepoint_list` page for that candidate. Users who do *not* have the
+`access_all_profiles` permission will only be able to see, and navigate to
+the `timepoint_list` page of, candidates from sites with which the user is
+affiliated. For these users, a separate form appears (by clicking the
+_Open Profile_ button) for the user to fill out in order to access candidates
+not displayed. This is done by entering in the form a candidate's
+CandID/PSCID combination. This is intended to allow users to only see
+candidates whose CandID and PSCID they already have access to.
 
-Upon candidate creation, the New Profile page links to the
-`timepoint_list` page of the new candidate.
+Upon candidate creation, the New Profile page includes a link to the
+`timepoint_list` module for the newly created candidate.
 
-The candidate profile retrieves basic candidate and visit level data from
-the LORIS API to pass to widgets. It calls `getWidgets` on each module with
-the widget type `candidate`. The options include a `candidate` key, the
-`\Candidate` object for the candidate whose dashboard is displayed, and it
-expects an array of `\LORIS\candidates\CandidateWidget` as a result. The
-Candidate Info card calls `getWidgets` with the type `candidateinfo` and
-expects an array of `\LORIS\candidates\CandidateInfo` terms.
+- The candidate profile depends on the LORIS API to retrieve basic candidate
+  and visit level data to pass to widgets.
+- The candidate profile will call `getWidgets` on each module to get a list
+  of widgets. It uses the widget type of `candidate`. The options provided
+  include a 'candidate' key which is the `\Candidate` object for the
+  candidate whose dashboard is being displayed. It expects an array of
+  `\LORIS\candidates\CandidateWidget` widget types as a result.
+- The "Candidate Info" card calls `getWidgets` with the widget type of
+  `candidateinfo`, and expects an array of `\LORIS\candidates\CandidateInfo`
+  terms. The candidates module adds the participant status, the caveat and
+  the candidate parameters terms this way.
 
-The module's query engine provides the candidate fields of the `dataquery`
-module. They require `candidate_parameter_view` or
-`candidate_parameter_edit`, through the module's `hasQueryAccess`.
-
-The candidate information is exported to the old Data Query Tool (DQT) by
-the `CouchDB_Import_Demographics.php` tool script, which needs the same
-changes as any field added to the candidate parameters.
+Information collected in the candidate parameters page is exported to the
+Data Query Tool (DQT) using the `CouchDB_Import_Demographics.php` tool
+script. Any modifications or additions to the candidate parameters should be
+manually added to the script in order to be included in the DQT Demographics
+table. Alternatively, these modifications or additions can be added to a
+separate script that is then exported to the DQT.
