@@ -1,7 +1,3 @@
-/**
- * Checkbox styles. Values come from htdocs/css/tokens.css.
- */
-
 .loris-checkbox {
     display: inline-flex;
     align-items: center;
@@ -16,8 +12,8 @@
     cursor: not-allowed;
 }
 
-/* Lays the box out beside its label, in place of the position bootstrap's
-   .checkbox-inline gives it. */
+/* bootstrap positions the box absolutely inside .checkbox and
+   .checkbox-inline, and pads .checkbox-inline to make room for it */
 label.loris-checkbox input[type="checkbox"] {
     position: static;
     margin: 0;

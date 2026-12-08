@@ -6,21 +6,21 @@ type CheckboxProps = Omit<
   React.ComponentPropsWithoutRef<'input'>,
   'checked' | 'onChange' | 'type'
 > & {
-  // Whether the box is ticked
+  // Whether the box is checked
   checked: boolean;
-  // Called with the new state
+  // Callback to call with the new checked state
   onChange: (checked: boolean) => void;
-  // Text shown beside the box
+  // The label to be displayed beside the box
   label?: React.ReactNode;
-  // Whether the box holds an invalid value
+  // Whether the box has an invalid value
   invalid?: boolean;
 };
 
 /**
  * Checkbox React component
- * A yes or no, shown as a box beside its label. Takes any checkbox
- * attribute. Inside a Field, it takes its id, required, disabled and invalid
- * state from the Field.
+ *
+ * Inside a Field, it takes its id, required, disabled and invalid state from
+ * the Field. A className is added to the label around the box.
  */
 const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
   function Checkbox(

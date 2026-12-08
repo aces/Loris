@@ -84,16 +84,6 @@ A selected, active or open row also has a bar along its edge, in the state's
 A disabled control uses `--text-disabled` and `aria-disabled`, and its tooltip says
 why it is disabled.
 
-## Controls
-
-Controls are React components that draw themselves from the tokens. A `Form.js`
-element renders its control inside the form layout; outside a form the control is
-used directly.
-
-| Component | `Form.js` elements | Use |
-|---|---|---|
-| `jsx/form/Checkbox.tsx` | `CheckboxElement` | A yes or no, shown as a box beside its label |
-
 ## Fonts
 
 The font family tokens separate ordinary text from values that are read
