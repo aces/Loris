@@ -1,10 +1,4 @@
-/**
- * The border and label of a field whose label sits inside it. Values come from
- * htdocs/css/tokens.css.
- */
-
-/* The border comes from a fieldset behind the control. Its legend reserves the
-   width of the label, leaving a real gap in the border. */
+/* Border, with a gap in the top edge for a raised label */
 .loris-field-outline {
     position: absolute;
     inset: 0;
@@ -22,18 +16,21 @@
     padding: 0;
     border: 0;
 
-    /* The cut straddles the border. A legend's box starts inside the fieldset, so
-       without this the top sliver shows as a hairline through the label. */
+    /* Thin and centred on the border, otherwise a line of the border shows
+       through the raised label */
     height: 4px;
     margin: -2px 0 0;
     visibility: hidden;
+    white-space: nowrap;
+
+    /* Same text style as .loris-field-label.raised, so the gap fits the
+       label */
     font-size: var(--font-size-xs);
     text-transform: uppercase;
     letter-spacing: .08em;
-    white-space: nowrap;
 }
 
-/* Nothing is raised, so the border closes up. */
+/* No gap while the label is inside the field */
 .loris-field-outline legend.closed {
     max-width: 0;
 }
@@ -55,8 +52,7 @@
     border-color: var(--danger-border);
 }
 
-/* The label sits where the value would be while the field is empty, and rises
-   onto the top edge once it holds a value or has focus. */
+/* The control's label, inside the field until it is raised */
 .loris-field-label {
     position: absolute;
     left: var(--space-lg);
@@ -75,8 +71,6 @@
     }
 }
 
-/* Raised, it sits in the gap the legend leaves in the border, so it needs no
-   backdrop. */
 .loris-field-label.raised {
     top: 0;
     left: var(--space-sm);

@@ -2,23 +2,25 @@ import React from 'react';
 import './FieldOutline.css';
 
 type FieldOutlineProps = {
-  // The label the border leaves a gap for
+  // The label, used to size the gap in the top edge
   label: string;
-  // Whether the label has risen onto the top edge
+  // Whether the label is on the top edge
   raised: boolean;
   // Whether the control has focus or is open
   focused?: boolean;
-  // Whether the control holds a value
+  // Whether the control has a value
   filled?: boolean;
-  // Whether the control holds an invalid value
+  // Whether the control has an invalid value
   invalid?: boolean;
 };
 
 /**
  * Field outline React component
- * The border of a field whose label sits inside it. Once the label rises onto
- * the top edge, the border leaves a gap for it. The control draws the label
- * itself, with the loris-field-label class, and gives up its own border.
+ *
+ * Renders the border of a control whose label is displayed inside it, with a
+ * gap in the top edge for the label once it is raised. The control renders
+ * the label itself, with the loris-field-label class, and hides its own
+ * border. For an example, see TextInput.
  *
  * @param props The props of the component
  * @returns The corresponding React element

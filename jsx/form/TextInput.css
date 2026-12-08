@@ -1,7 +1,3 @@
-/**
- * Text input styles. Values come from htdocs/css/tokens.css.
- */
-
 .loris-text-input {
     position: relative;
     display: flex;
@@ -44,14 +40,14 @@
     cursor: not-allowed;
 }
 
-/* With a label, the outline draws the field's border. */
+/* With a label, FieldOutline renders the border instead */
 .loris-text-input:has(.loris-field-outline) .loris-text-input-field,
 .loris-text-input:has(.loris-field-outline) .loris-text-input-field:focus {
     border-color: transparent;
     box-shadow: none;
 }
 
-/* Room for whichever affordance sits inside the field. */
+/* Space for the search icon or clear button */
 .loris-text-input.with-affordance .loris-text-input-field {
     padding-right: calc(var(--control-height) - var(--space-xs));
 }

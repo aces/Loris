@@ -12,27 +12,27 @@ type TextInputProps = Omit<
 > & {
   // The current text
   value: string;
-  // Called with the new text
+  // Callback to call with the new text
   onChange: (value: string) => void;
-  // Called with the text when the input loses focus
+  // Callback to call with the text when the input loses focus
   onBlur?: (value: string) => void;
-  // Whether the input holds an invalid value
+  // Whether the input has an invalid value
   invalid?: boolean;
-  // Names the input inside its border, and rises onto the top edge once it
-  // holds text or has focus
+  // The label to be displayed inside the border
   label?: string;
-  // Shows a magnifier while empty and a clear control once it holds text
+  // Whether to show a search icon, or a clear button once the input has text
   search?: boolean;
-  // Shows the clear control once it holds text, without the magnifier
+  // Whether to show a clear button once the input has text
   clearable?: boolean;
 };
 
 /**
  * Single line text input React component
- * Takes any input attribute. Inside a Field, it takes its id, required,
- * disabled and invalid state from the Field. Once it holds text, its border
- * stays in the primary colour. A className goes on the wrapper around the
- * input and its affordances.
+ *
+ * Inside a Field, it takes its id, required, disabled and invalid state from
+ * the Field. A label is displayed inside the border and moves to its top edge
+ * once the input has text or focus. A className is added to the element
+ * around the input.
  */
 const TextInput = forwardRef<HTMLInputElement, TextInputProps>(
   function TextInput(
@@ -49,6 +49,7 @@ const TextInput = forwardRef<HTMLInputElement, TextInputProps>(
     const [focused, setFocused] = useState(false);
     const filled = value !== '';
     const raised = filled || focused;
+    // A disabled input keeps the default border, even with text
     const marked = filled && !control.disabled;
 
     let affordance = null;
@@ -114,6 +115,7 @@ const TextInput = forwardRef<HTMLInputElement, TextInputProps>(
           className="loris-text-input-field"
           value={value}
           aria-label={props['aria-label'] ?? label}
+          // While the label is inside the field, don't display the placeholder
           placeholder={label && !raised ? '' : placeholder}
           onChange={(e) => onChange(e.target.value)}
           onFocus={(e) => {

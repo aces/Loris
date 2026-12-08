@@ -84,26 +84,6 @@ A selected, active or open row also has a bar along its edge, in the state's
 A disabled control uses `--text-disabled` and `aria-disabled`, and its tooltip says
 why it is disabled.
 
-## Controls
-
-Controls are React components that draw themselves from the tokens. A `Form.js`
-element renders its control inside the form layout; outside a form the control is
-used directly.
-
-| Component | `Form.js` elements | Use |
-|---|---|---|
-| `jsx/form/TextInput.tsx` | `TextboxElement` | A single line of text. `search` adds a magnifier while it is empty and a clear control once it is not |
-
-A field holding a value keeps its border in `--field-border-filled`. A field's label can sit inside
-its border and rise onto the top edge once it holds a value; `jsx/form/FieldOutline.tsx`
-draws that border for any control.
-
-## Motion
-
-`--duration-fast` and `--ease` time a small change in place, such as a field's label
-rising. Under `prefers-reduced-motion: reduce`, the transition is turned off and the
-change happens at once.
-
 ## Fonts
 
 The font family tokens separate ordinary text from values that are read
