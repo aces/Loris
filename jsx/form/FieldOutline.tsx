@@ -2,16 +2,11 @@ import React from 'react';
 import './FieldOutline.css';
 
 type FieldOutlineProps = {
-  // The control's label
-  label: string;
-  // Whether the label is on the top edge
-  raised: boolean;
-  // Whether the control has focus
-  focused?: boolean;
-  // Whether the control has a value
-  filled?: boolean;
-  // Whether the control has an invalid value
-  invalid?: boolean;
+  label: string; // The control's label
+  raised: boolean; // Whether the label is on the top edge
+  focused?: boolean; // Whether the control has focus
+  filled?: boolean; // Whether the control has a value
+  invalid?: boolean; // Whether the control has an invalid value
 };
 
 /**

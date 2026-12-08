@@ -10,20 +10,13 @@ type TextInputProps = Omit<
   React.ComponentPropsWithoutRef<'input'>,
   'value' | 'onChange' | 'onBlur' | 'type'
 > & {
-  // The current text
-  value: string;
-  // Callback to call with the new text
-  onChange: (value: string) => void;
-  // Callback to call with the text when the input loses focus
-  onBlur?: (value: string) => void;
-  // Whether the input has an invalid value
-  invalid?: boolean;
-  // The label to be displayed inside the border
-  label?: string;
-  // Whether to show a search icon, or a clear button once the input has text
-  search?: boolean;
-  // Whether to show a clear button once the input has text
-  clearable?: boolean;
+  value: string; // The current text
+  onChange: (value: string) => void; // Callback to call with the new text
+  onBlur?: (value: string) => void; // Callback to call with the text when the input loses focus
+  invalid?: boolean; // Whether the input has an invalid value
+  label?: string; // The label to be displayed inside the border
+  search?: boolean; // Whether to show a search icon, or a clear button once the input has text
+  clearable?: boolean; // Whether to show a clear button once the input has text
 };
 
 /**
