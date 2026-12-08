@@ -639,7 +639,7 @@ const AnnotationForm = ({
         showCancelButton: true,
         confirmButtonColor: '#3085d6',
         cancelButtonColor: '#d33',
-        confirmButtonText: 'Yes, delete it!',
+        confirmButtonText: t('Yes, delete it!', {ns: 'electrophysiology_browser'}),
       }).then((result) => {
         // if isConfirmed
         if (result.value) {
@@ -1575,8 +1575,8 @@ const AnnotationForm = ({
                     ),
                     type: 'warning',
                     showCancelButton: true,
-                    confirmButtonText: 'Proceed',
-                    cancelButtonText: 'Cancel',
+                    confirmButtonText: t('Proceed', {ns: 'loris'}),
+                    cancelButtonText: t('Cancel', {ns: 'loris'}),
                   }).then((result) => {
                     if (result.value) {
                       closePanel();
