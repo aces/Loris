@@ -24,7 +24,7 @@ Colours come in two layers.
 The scales are the palette: the brand navy, amber, sky, grey and the hues (red,
 orange, brown, yellow, green, teal, blue, purple and pink). A scale is one colour
 in five shades, called steps, from `--<scale>-1`, the lightest, to `--<scale>-5`,
-the darkest. The scales were derived in OKLCH.
+the darkest.
 
 ![The scales in tokens.css](../../images/palette.svg)
 
@@ -34,7 +34,7 @@ for anything with a meaning: an action, an error, a selected row. Colours that o
 tell categories apart, such as one tag per project, use the hues directly. Brand,
 amber and sky are used only through their roles.
 
-A colour the palette lacks is proposed as a change to `tokens.css`.
+New colours are added to `tokens.css`.
 
 ### Steps
 
@@ -51,8 +51,7 @@ scale: step 1 of red and step 1 of blue are both pale backgrounds.
 
 ### Roles
 
-A component asks for a role such as `--danger` instead of a particular red, and
-the role decides which red that is.
+A component uses a role such as `--danger` instead of a particular red.
 
 | Role | Scale |
 |---|---|
@@ -80,8 +79,7 @@ state takes.
 | Open | `--state-open` | The row's panel is showing |
 
 A selected, active or open row also has a bar along its edge, in the state's
-`-solid` token. Buttons have no selected state: on hover, the border and label
-change colour.
+`-solid` token.
 
 A disabled control uses `--text-disabled` and `aria-disabled`, and its tooltip says
 why it is disabled.
