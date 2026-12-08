@@ -30,6 +30,10 @@ export function displayOf<R>(
   return value === null || value === undefined ? '' : String(value);
 }
 
+// localeCompare with options creates a new collator on every call, which is
+// slow when sorting thousands of rows.
+const collator = new Intl.Collator(undefined, {numeric: true});
+
 /**
  * Compares two values of a column for sorting, empty values last in either
  * direction
@@ -52,7 +56,7 @@ export function compareValues(
   }
   const order = type === 'number'
     ? Number(a) - Number(b)
-    : String(a).localeCompare(String(b), undefined, {numeric: true});
+    : collator.compare(String(a), String(b));
   return ascending ? order : -order;
 }
 
