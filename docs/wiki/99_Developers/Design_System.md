@@ -101,6 +101,35 @@ as a panel opening or closing or a component growing or shrinking, so that the
 page doesn't jump. Motion is turned off when the operating system is set to
 reduce motion.
 
+## Dialogs and notices
+
+A message to the user is displayed in one of three places, depending on what it
+needs from them. A question that must be answered before an action happens is
+asked in a confirmation dialog, with `ConfirmDialog` or `openConfirm()` from
+[`jsx/Modal.tsx`](../../../jsx/Modal.tsx). An error in a form is displayed in
+the form, next to its field, or above the Save button of a `FormModal` when its
+`onSubmit` rejects with an `Error`. A success, or an error outside a form, is
+displayed in a toast at the bottom of the page, with `toast` from
+[`jsx/Toast.tsx`](../../../jsx/Toast.tsx).
+
+The title of a confirmation dialog is the question, and its confirm button is
+labelled with the action. For example, the `dataquery` module asks before
+removing every filter:
+
+```tsx
+openConfirm({
+  title: t('Remove all filters?', {ns: 'dataquery'}),
+  children: t('This will remove all currently selected filters',
+    {ns: 'dataquery'}),
+  confirmLabel: t('Remove all filters', {ns: 'dataquery'}),
+  danger: true,
+}).then((confirmed) => {
+  if (confirmed) {
+    props.setQuery(new QueryGroup('and'));
+  }
+});
+```
+
 ## Where styles go
 
 A style lives next to the code it styles, and `tokens.css` holds only what
