@@ -2,8 +2,7 @@ import React, {forwardRef} from 'react';
 import './Button.css';
 
 type ButtonProps = React.ComponentPropsWithoutRef<'button'> & {
-  // How the button is displayed, `primary` by default
-  display?: 'primary' | 'secondary' | 'quiet' | 'danger';
+  display?: 'primary' | 'secondary' | 'quiet' | 'danger'; // How the button is displayed, `primary` by default
 };
 
 /**
