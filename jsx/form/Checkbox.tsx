@@ -6,14 +6,10 @@ type CheckboxProps = Omit<
   React.ComponentPropsWithoutRef<'input'>,
   'checked' | 'onChange' | 'type'
 > & {
-  // Whether the box is checked
-  checked: boolean;
-  // Callback to call with the new checked state
-  onChange: (checked: boolean) => void;
-  // The label to be displayed beside the box
-  label?: React.ReactNode;
-  // Whether the box has an invalid value
-  invalid?: boolean;
+  checked: boolean; // Whether the box is checked
+  onChange: (checked: boolean) => void; // Callback to call with the new checked state
+  label?: React.ReactNode; // The label to be displayed beside the box
+  invalid?: boolean; // Whether the box has an invalid value
 };
 
 /**
