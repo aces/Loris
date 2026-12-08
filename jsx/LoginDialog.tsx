@@ -20,9 +20,8 @@ type LoginDialogProps = {
 };
 
 /**
- * Dialog that logs the user back in after their session has expired, so the
- * page they are on is not lost. Users with a second factor enter their code
- * in the same dialog.
+ * Dialog that logs the user back in after their session has expired. Users
+ * with a second factor enter their code in the same dialog.
  *
  * @param {LoginDialogProps} props - Properties for the dialog
  * @returns {JSX.Element} - A modal with a login form
@@ -147,8 +146,7 @@ function LoginDialog({onClose}: LoginDialogProps) {
 let isOpen = false;
 
 /**
- * Show the login dialog, unless it is already open. Nothing is added to the
- * page until this is called.
+ * Show the login dialog, unless it is already open.
  */
 function show() {
   if (isOpen) {
