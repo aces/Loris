@@ -1,5 +1,6 @@
 /**
- * Design tokens: the values components style themselves with.
+ * Design tokens: the colours, spacing, corners and fonts shared by LORIS
+ * components.
  *
  * Components use the roles, which point at the numbered scales. See
  * docs/wiki/99_Developers/Design_System.md.
@@ -96,7 +97,7 @@
     --primary-border: var(--brand-4);
     --primary-fill: var(--brand-1);
 
-    /* Help, notices, and rules that govern what the next action does */
+    /* Help and notices */
     --info: var(--sky-4);
     --info-strong: var(--sky-5);
     --info-border: var(--sky-4);
@@ -151,7 +152,7 @@
     --field-border-focus: var(--primary-border);
     --field-shadow: inset 0 1px 1px rgba(0, 0, 0, .075);
 
-    /* Focus glow for a field whose border something else draws */
+    /* Focus glow for a field whose border is a separate element */
     --field-glow-focus: 0 0 8px color-mix(in srgb, var(--primary-border) 50%, transparent);
     --field-shadow-focus: var(--field-shadow), var(--field-glow-focus);
     --field-padding: 6px 12px;
@@ -181,7 +182,7 @@
     --font-size-xs: 11px;
     --line-height: 1.42857143;
 
-    /* Height of a control sitting in a row with a form-control */
+    /* Height of a control beside a form-control */
     --control-height: 32px;
     --control-height-sm: 30px;
 }
