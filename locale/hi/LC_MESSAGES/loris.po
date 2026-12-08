@@ -623,3 +623,24 @@ msgstr "इस फ़ाइल प्रकार की अनुमति न�
 
 msgid "Could not upload file"
 msgstr "फ़ाइल अपलोड नहीं हो सकी"
+
+msgid "Login"
+msgstr "लॉग इन"
+
+msgid "Login failed."
+msgstr "लॉग इन विफल रहा।"
+
+msgid "Your session has expired"
+msgstr "आपका सत्र समाप्त हो गया है"
+
+msgid "Log in again to continue where you left off."
+msgstr "जहाँ आपने छोड़ा था वहीं से जारी रखने के लिए फिर से लॉग इन करें।"
+
+msgid "Password expired for user."
+msgstr "उपयोगकर्ता का पासवर्ड समाप्त हो गया है।"
+
+msgid "Multifactor authentication required"
+msgstr "बहु-कारक प्रमाणीकरण आवश्यक है"
+
+msgid "Enter the code from your authenticator app below to proceed."
+msgstr "आगे बढ़ने के लिए नीचे अपने प्रमाणक ऐप से कोड दर्ज करें।"

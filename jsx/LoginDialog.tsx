@@ -1,6 +1,7 @@
 import {useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {useTranslation} from 'react-i18next';
+import 'I18nSetup';
 import lorisFetch from 'jslib/lorisFetch';
 import Modal, {FormModal} from './Modal';
 import MFAPrompt from './MFAPrompt';
