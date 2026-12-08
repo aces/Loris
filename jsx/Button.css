@@ -1,7 +1,3 @@
-/**
- * Button styles. Values come from htdocs/css/tokens.css.
- */
-
 .loris-button {
     height: var(--control-height);
     padding: 0 var(--space-lg);

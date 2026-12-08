@@ -2627,7 +2627,7 @@ CheckboxElement.defaultProps = {
 
 /**
  * Button component
- * A Button in the form layout, typically used to submit forms
+ * React wrapper for a Button, typically used to submit forms
  */
 export class ButtonElement extends Component {
   /**
@@ -2689,7 +2689,8 @@ ButtonElement.defaultProps = {
 
 /**
  * Call To Action (CTA) component
- * A Button used for Call to Actions, usually outside the context of forms.
+ * React wrapper for a Button that is used for Call to Actions, usually
+ * outside the context of forms.
  */
 export class CTA extends Component {
   /**
