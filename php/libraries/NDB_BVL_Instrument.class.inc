@@ -2278,7 +2278,7 @@ abstract class NDB_BVL_Instrument extends NDB_Page
                     || $fname == 'Validity'
                     || $fname == 'Data_entry'
                 ) {
-                    $conditions[] = "flag.$fname"
+                    $conditions[] = "f.$fname"
                     . \LORIS\Data\Query\SQLQueryEngine::sqlOperator(
                         $condition->criteria
                     )
@@ -2290,7 +2290,7 @@ abstract class NDB_BVL_Instrument extends NDB_Page
                                    . ' ';
                 } else {
 
-                    $conditions[] = 'JSON_VALUE(Data, "$.'
+                    $conditions[] = 'JSON_VALUE(id.Data, "$.'
                     . substr(
                         $condition->dictionary->getName(),
                         strlen($this->testName)+1
@@ -2307,7 +2307,7 @@ abstract class NDB_BVL_Instrument extends NDB_Page
                     . ' ';
                 }
 
-                $conditions[] ="t.CommentID NOT LIKE 'DDE_%'";
+                $conditions[] ="f.CommentID NOT LIKE 'DDE_%'";
             }
             $where = 'WHERE ' . join(' AND ', $conditions);
             $query = "SELECT CandID,
@@ -2317,7 +2317,7 @@ abstract class NDB_BVL_Instrument extends NDB_Page
                            f.Administration,
                            f.Data_entry,
                            f.Validity,
-                           f.Data
+                           id.Data
                     FROM flag f
                     	    JOIN session s ON (s.ID=f.SessionID)
                     	    JOIN candidate c ON (c.ID=s.CandidateID)
