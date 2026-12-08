@@ -47,6 +47,7 @@ const Tooltip = ({
   delay = 300,
 }: TooltipProps): ReactElement => {
   const id = useId();
+  // useId returns ids like :r1:, and a colon is not valid in an anchor name
   const anchor = '--' + id.replace(/:/g, '');
   const tip = useRef<HTMLDivElement>(null);
   const timer = useRef<number>();
@@ -64,8 +65,7 @@ const Tooltip = ({
     if (e.key === 'Escape') {
       clearTimeout(timer.current);
       dismissed.current = true;
-      tip.current?.hidePopover();
-      setShown(false);
+      close();
     }
   });
 
@@ -156,7 +156,7 @@ const Tooltip = ({
           }
         },
         /**
-         * Close when the element loses focus.
+         * Close shortly after the element loses focus.
          *
          * @param e The event
          */
@@ -173,7 +173,7 @@ const Tooltip = ({
         role='tooltip'
         className='loris-tooltip'
         data-placement={placement}
-        style={{positionAnchor: anchor} as React.CSSProperties}
+        style={{positionAnchor: anchor}}
         {...{popover: 'manual'}}
         onPointerEnter={() => {
           held.current.hover = true;
