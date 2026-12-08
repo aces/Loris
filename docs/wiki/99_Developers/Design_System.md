@@ -99,7 +99,8 @@ When motion is used in LORIS, it is short, with gentle easing as things arrive
 or leave. It is used sparingly, to help a user follow a change on the page,
 such as a panel opening or closing or a component growing or shrinking, so
 that the page doesn't jump. Motion is turned off when the operating system is
-set to reduce motion.
+set to reduce motion. The `--duration-fast` and `--ease` tokens set the length
+and easing of these changes.
 
 ## Where styles go
 
