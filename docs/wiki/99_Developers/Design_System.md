@@ -93,6 +93,14 @@ character by character.
 text. `--font-family-mono` is for identifiers someone might copy or type out,
 such as PSCIDs, visit labels and file paths.
 
+## Motion
+
+When motion is used in LORIS, it is short, with gentle easing as things arrive
+or leave. It is used sparingly, to help a user follow a change on the page,
+such as a panel opening or closing or a component growing or shrinking, so
+that the page doesn't jump. Motion is turned off when the operating system is
+set to reduce motion.
+
 ## Where styles go
 
 A style lives next to the code it styles, and `tokens.css` holds only what
