@@ -727,7 +727,7 @@ const EventManager = ({
                         </div>
                       }
                       {
-                        <div><strong>{t('HED', {ns: 'electrophysiology_browser'})} </strong>
+                        <div><strong>HED</strong>
                           {
                             [
                               ...epoch.hed,

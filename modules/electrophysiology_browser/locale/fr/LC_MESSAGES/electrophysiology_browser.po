@@ -756,17 +756,5 @@ msgstr "Voir la session"
 msgid "Channel Types"
 msgstr "Types de chaînes"
 
-msgid "end time"
-msgstr "heure de fin"
-
-msgid "onset"
-msgstr "début"
-
-msgid "duration"
-msgstr "durée"
-
 msgid "Yes, delete it!"
 msgstr "Oui, supprimez-le !"
-
-msgid "HED"
-msgstr "HED"
