@@ -30,9 +30,7 @@ type TextInputProps = Omit<
  * Single line text input React component
  *
  * Inside a Field, it takes its id, required, disabled and invalid state from
- * the Field. A label is displayed inside the border and moves to its top edge
- * once the input has text or focus. A className is added to the element
- * around the input.
+ * the Field. A className is added to the element around the input.
  */
 const TextInput = forwardRef<HTMLInputElement, TextInputProps>(
   function TextInput(

@@ -17,10 +17,8 @@ type FieldOutlineProps = {
 /**
  * Field outline React component
  *
- * Renders the border of a control whose label is displayed inside it, with a
- * gap in the top edge for the label once it is raised. The control renders
- * the label itself, with the loris-field-label class, and hides its own
- * border. For an example, see TextInput.
+ * Border for a control with its label inside, as in TextInput. The control
+ * renders the label with the loris-field-label class and hides its own border.
  *
  * @param props The props of the component
  * @returns The corresponding React element
