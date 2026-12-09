@@ -80,7 +80,8 @@
     min-width: 0;
 }
 
-.configuration-mapping-fields .form-control {
+.configuration-mapping-fields .loris-text-input-field,
+.input-group.entry .loris-text-input-field {
     height: 34px;
     min-width: 0;
 }
