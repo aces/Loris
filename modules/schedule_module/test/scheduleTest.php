@@ -111,7 +111,7 @@ class ScheduleTest extends LorisIntegrationTest
         $this->safeGet($this->url . "/schedule_module/");
         // click add schedule button
         $this->safeFindElement(
-            WebDriverBy::cssSelector("#all .table-header .btn:nth-child(1)")
+            WebDriverBy::cssSelector("#all .table-header .loris-button:nth-child(1)")
         )->click();
 
         $bodyText = $this->safeFindElement(

@@ -1,4 +1,4 @@
-import swal from 'sweetalert2';
+import toast from 'jsx/Toast';
 import {useState, useEffect, ReactNode} from 'react';
 import {useTranslation} from 'react-i18next';
 
@@ -185,6 +185,7 @@ function useRunQuery(
   filters: QueryGroup,
   onRun: () => void
 ): RunQueryType {
+  const {t} = useTranslation('dataquery');
   const [expectedResults, setExpectedResults] = useState<number>(0);
   const [resultData, setResultData] = useState<string[][]>([]);
   const [loading, setLoading] = useState<boolean>(false);
@@ -239,11 +240,8 @@ function useRunQuery(
         onRun(); // forces query list to be reloaded
       }
     ).catch(
-      (msg) => {
-        swal.fire({
-          type: 'error',
-          text: msg,
-        });
+      () => {
+        toast.error(t('Could not run query', {ns: 'dataquery'}));
       }
     );
   }, [fields, filters]);

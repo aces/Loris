@@ -304,7 +304,8 @@ class Login extends Component {
               name={'login'}
               id={'login'}
               columnSize={'col-sm-12'}
-              buttonClass={'btn btn-primary btn-block'}
+              display="primary"
+              style={{width: '100%'}}
             />
           </FormElement>
           <div className={'help-links'}>
