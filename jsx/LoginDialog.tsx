@@ -23,8 +23,8 @@ type LoginDialogProps = {
  * Dialog that logs the user back in after their session has expired. Users
  * with a second factor enter their code in the same dialog.
  *
- * @param {LoginDialogProps} props - Properties for the dialog
- * @returns {JSX.Element} - A modal with a login form
+ * @param props - Properties for the dialog
+ * @returns - A modal with a login form
  */
 function LoginDialog({onClose}: LoginDialogProps) {
   const {t} = useTranslation('loris');
@@ -74,8 +74,8 @@ function LoginDialog({onClose}: LoginDialogProps) {
    * Post the code from the authenticator app. The prompt resets itself
    * when onError is called.
    *
-   * @param {string} code - The six digit code
-   * @param {function} onError - Called with the message to show
+   * @param code - The six digit code
+   * @param onError - Called with the message to show
    */
   const validate = (code: string, onError: (msg: string) => void) => {
     lorisFetch(`${loris.BaseURL}/login/mfa`, {
