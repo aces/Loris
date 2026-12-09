@@ -162,7 +162,7 @@ class UserPageDecorationMiddleware implements MiddlewareInterface
 
         // We're back in the territory of stuff that belongs here..
 
-        // Variables that get passed along to the LorisHelper javascript object.
+        // Study settings exposed to the frontend.
         $tpl_data['studyParams'] = array(
                                     'useEDC'      => $this->Config->getSetting('useEDC'),
                                     'useProband'  => $this->Config->getSetting(
