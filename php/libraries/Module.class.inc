@@ -464,4 +464,17 @@ abstract class Module extends \LORIS\Router\PrefixRouter
     {
         return [];
     }
+
+    /**
+     * Return true if the given user can query this module's data through
+     * its query engines. Defaults to the module's access.
+     *
+     * @param \User $user The user to check access for.
+     *
+     * @return bool True if the user can query the module's data
+     */
+    public function hasQueryAccess(\User $user) : bool
+    {
+        return $this->hasAccess($user);
+    }
 }
