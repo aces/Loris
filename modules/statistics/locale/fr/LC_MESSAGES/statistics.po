@@ -58,7 +58,7 @@ msgid "Range Start"
 msgstr "Début de la plage"
 
 msgid "Range End"
-msgstr "Fin de la Plage"
+msgstr "Fin de la plage"
 
 msgid "Total recruitment by Age"
 msgstr "Recrutement total par âge"
@@ -113,6 +113,9 @@ msgstr "Répartition par cohorte"
 
 msgid "Total Participants: {{count}}"
 msgstr "Nombre total de participants : {{count}}"
+
+msgid "No data collected yet"
+msgstr "Aucune donnée collectée pour le moment"
 
 msgid "Projects: {{count}}"
 msgstr "Projets : {{count}}"
