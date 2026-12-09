@@ -1,0 +1,179 @@
+/**
+ * A record's fields in the record panel. Values come from
+ * htdocs/css/tokens.css.
+ */
+
+/* The panel holding a record is set on the sunken surface, so its cards
+   stand apart. */
+.rt-record-body:has(> .rt-record-fields) {
+    background: var(--surface-sunken);
+}
+
+.rt-record-fields {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-lg);
+    padding: var(--space-lg);
+    /* Every card shares one label column, so values start on the same line
+       all the way down. */
+    --field-list-label-width: min(40%, 12em);
+}
+
+.rt-record-card {
+    border: 1px solid var(--border-subtle);
+    border-radius: calc(2 * var(--radius));
+    background: var(--surface);
+}
+
+/* The overview: facts large across the top, then the key fields, each label
+   over its value. Cells share the card's width on a line, each as wide as its
+   value, and move to the next line when the card is too narrow to show them
+   all in full, so the card wraps and unwraps with the panel's width. A fact
+   too long for a line of its own ends in an ellipsis and a key field wraps;
+   a wide key field takes a line of its own. The faint rules between cells
+   are drawn on each cell's left and top, and the list clips the ones at its
+   edges. */
+.rt-record-facts,
+.rt-record-key {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0;
+    overflow: hidden;
+}
+
+.rt-record-facts + .rt-record-key {
+    border-top: 1px solid var(--border-subtle);
+}
+
+.rt-record-facts > div,
+.rt-record-key > div {
+    display: flex;
+    flex: 1 0 auto;
+    min-width: 0;
+    max-width: 100%;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--space-lg) var(--space-lg) var(--space-lg) var(--space-xl);
+    box-shadow: -1px 0 0 var(--border-subtle), 0 -1px 0 var(--border-subtle);
+}
+
+.rt-record-key > .rt-record-key-wide {
+    flex-basis: 100%;
+}
+
+.rt-record-overview dt {
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    font-weight: 400;
+}
+
+.rt-record-overview dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+/* In the overview a value stands under its label alone, without the icon
+   it carries in the table, and a long one wraps within its cell. */
+.rt-record-overview .rt-relation {
+    display: inline;
+    min-width: 0;
+    flex-shrink: 1;
+    white-space: normal;
+}
+
+.rt-record-overview .rt-relation .loris-icon {
+    display: none;
+}
+
+.rt-record-facts dd {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--font-size-lg);
+    font-weight: 400;
+    line-height: 1.3;
+}
+
+/* A section's heading names it beside its icon, with any count at the
+   line's end. */
+.rt-record-card-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    margin: 0;
+    padding: var(--space-lg) var(--space-xl);
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: var(--font-size);
+    font-weight: 600;
+    line-height: 20px;
+}
+
+.rt-record-card-head .loris-icon {
+    color: var(--text-muted);
+}
+
+.rt-record-card-count {
+    margin-left: auto;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    font-weight: 400;
+}
+
+.rt-record-card-fields {
+    padding: var(--space-xs) var(--space-xl);
+}
+
+.rt-record-card-fields .loris-field + .loris-field {
+    border-top: 1px solid var(--border-subtle);
+}
+
+/* Tags wrap onto a second line rather than run out of the panel. */
+.rt-record-fields .rt-tags {
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: 2px;
+}
+
+/* Steps in order, such as visits: outlined nodes on one line, joined by a
+   lighter, thinner rule, so the nodes lead. A long name stretches its node
+   into a pill. */
+.rt-steps {
+    display: flex;
+    margin: 0;
+    padding: var(--space-xl) var(--space-xl) var(--space-lg);
+    overflow-x: auto;
+    list-style: none;
+}
+
+.rt-step {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+}
+
+.rt-step:first-child {
+    flex: 0 0 auto;
+}
+
+.rt-step + .rt-step::before {
+    content: '';
+    flex: 1 1 auto;
+    min-width: var(--space-sm);
+    height: 1px;
+    background: var(--brand-3);
+}
+
+.rt-step > span {
+    box-sizing: border-box;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 var(--space-sm);
+    border: 1.5px solid var(--primary);
+    border-radius: 14px;
+    color: var(--primary);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    line-height: 25px;
+    text-align: center;
+    white-space: nowrap;
+}
