@@ -297,7 +297,8 @@ class RequestAccount extends Component {
             label={this.props.t('Request Account', {ns: 'login'})}
             type={'submit'}
             columnSize={'col-sm-12'}
-            buttonClass={'btn btn-primary btn-block'}
+            display="primary"
+            style={{width: '100%'}}
           />
         </FormElement>
         <a onClick={() => this.props.setMode('login')}

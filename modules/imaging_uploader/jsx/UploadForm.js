@@ -429,11 +429,6 @@ class UploadForm extends Component {
     form.visitLabel.value = this.state.formData.visitLabel;
     form.mriFile.value = this.state.formData.mriFile;
 
-    // Hide button when progress bar is shown
-    const btnClass = (
-      (this.state.uploadProgress > -1) ? 'btn btn-primary hide' : undefined
-    );
-
     const notes = (
       <span>
         {t('File cannot exceed {{maxUploadSize}}',
@@ -527,11 +522,12 @@ class UploadForm extends Component {
                 <ProgressBar value={this.state.uploadProgress}/>
               </div>
             </div>
-            <ButtonElement
-              onUserInput={this.submitForm}
-              buttonClass={btnClass}
-              label={t('Submit', {ns: 'loris'})}
-            />
+            {this.state.uploadProgress === -1 && (
+              <ButtonElement
+                onUserInput={this.submitForm}
+                label={t('Submit', {ns: 'loris'})}
+              />
+            )}
           </FormElement>
         </div>
       </div>
