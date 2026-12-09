@@ -60,9 +60,9 @@ function TableCell(props: {data: string}) {
  * prefixed with its key unless the field is a URI or the key is the value
  * itself.
  *
- * @param {object} values - The values, keyed by their key
- * @param {FieldDictionary} dictionary - The field's dictionary
- * @returns {string} - The joined values
+ * @param values - The values, keyed by their key
+ * @param dictionary - The field's dictionary
+ * @returns - The joined values
  */
 function joinManyValues(
   values: {[key: string]: any},
