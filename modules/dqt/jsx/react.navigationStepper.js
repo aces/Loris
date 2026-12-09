@@ -1,5 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
+import Icon from '../../../jsx/Icon';
 
 import {Stepper} from './components/stepper';
 
@@ -112,7 +113,7 @@ const NavigationWithSave = (props) => {
           marginRight: '10px',
         }}
         disabled={props.disable.previous}>
-        <span className='glyphicon glyphicon-chevron-left'/>
+        <Icon name='chevronLeft'/>
         {getTextDescriptionPrevious(props.index)}
       </button>
       <button onClick={() => props.onClickHandler('save')}
@@ -131,7 +132,7 @@ const NavigationWithSave = (props) => {
         style={{display: 'inline-block'}}
         disabled={props.disable.next}>
         {getTextDescriptionNext(props.index)}
-        <span className='glyphicon glyphicon-chevron-right'/>
+        <Icon name='chevronRight'/>
       </button>
     </div>
   );

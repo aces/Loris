@@ -2,6 +2,7 @@ import React, {useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {APIQueryField} from './types';
 import {ButtonElement} from 'jsx/Form';
+import Icon from 'jsx/Icon';
 import {QueryGroup} from './querydef';
 
 /**
@@ -115,12 +116,10 @@ function NextSteps(props: {
 
   const expandIcon = <i
     style={{
-      fontSize: '2em',
       rotate: expanded ? '270deg' : '90deg',
       color: '#064785',
     }}
-    className='fas fa-chevron-left'
-  ></i>;
+  ><Icon name="chevronLeft" size={24} /></i>;
   const style = expanded ? {
     background: 'white',
     padding: '1rem 2rem',

@@ -8,6 +8,7 @@ import {withTranslation} from 'react-i18next';
 import Loader from 'Loader';
 import FilterableDataTable from 'FilterableDataTable';
 import Modal from 'Modal';
+import Icon from 'jsx/Icon';
 
 import UploadFileForm from './uploadFileForm';
 import AddPermissionForm from './addPermissionForm';
@@ -135,7 +136,7 @@ class DataReleaseIndex extends Component {
                     this.show('manageFileForm');
                   }}
                 >
-                  <span className='glyphicon glyphicon-pencil' />
+                  <Icon name='pencil' />
                 </a>
             }
           </td>

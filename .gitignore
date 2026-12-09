@@ -38,3 +38,4 @@ VERSION
 .eslintcache
 tools/logs
 *.mo
+htdocs/images/icons.svg

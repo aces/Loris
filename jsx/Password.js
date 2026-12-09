@@ -7,6 +7,7 @@
 
 import React, {Component} from 'react';
 import PropTypes from 'prop-types';
+import Icon from 'jsx/Icon';
 import '../htdocs/css/password.css';
 
 /**
@@ -28,15 +29,15 @@ class Password extends Component {
 
     // state when the password is displayed
     this.on = {
-      // icon: open|close, the glyph suffix to display either glyphicon-eye-open or glyphicon-eye-close
-      icon: 'close',
+      // icon: show|hide, the name of the icon to display
+      icon: 'hide',
       // type: text|password, the type of the input
       type: 'text',
     };
 
     // state when the password is hidden
     this.off = {
-      icon: 'open',
+      icon: 'show',
       type: 'password',
     };
 
@@ -74,11 +75,11 @@ class Password extends Component {
           placeholder={this.props.placeholder}
         />
         <span
-          className={
-            'form-control-feedback glyphicon glyphicon-eye-' + this.state.icon
-          }
+          className='form-control-feedback password-toggle'
           onClick={this.toggleVisibility}
-        ></span>
+        >
+          <Icon name={this.state.icon} />
+        </span>
       </div>
     );
   }

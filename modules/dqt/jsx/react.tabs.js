@@ -11,6 +11,7 @@
 import React, {Component, useState} from 'react';
 import PropTypes from 'prop-types';
 import DataTable from '../../../jsx/DataTable';
+import Icon from '../../../jsx/Icon';
 import swal from 'sweetalert2';
 import {
   RadioElement,
@@ -494,7 +495,7 @@ class ViewDataTabPane extends Component {
         <div className='flex-row-item'>
           <button className='action-btn visualized-data'
             onClick={this.props.displayVisualizedData}>
-            <span className='glyphicon glyphicon-picture'/>
+            <Icon name='image'/>
             &nbsp;Visualized Data
           </button>
         </div>
@@ -515,7 +516,7 @@ class ViewDataTabPane extends Component {
                 margin: '5px 0 5px 0',
               }}>
               Download Table as CSV
-              &nbsp;<span className='glyphicon glyphicon-download-alt'/>
+              &nbsp;<Icon name='download'/>
             </button>
             <button className='btn btn-primary'
               style={{
@@ -526,7 +527,7 @@ class ViewDataTabPane extends Component {
               }}
               onClick={this.downloadData}>
               Download Files
-              &nbsp;<span className='glyphicon glyphicon-download-alt'/>
+              &nbsp;<Icon name='download'/>
             </button>
           </div>
         </div>
@@ -576,7 +577,7 @@ class ViewDataTabPane extends Component {
                       this.props.Fields.length === 0
               )}
             >
-              <span className='glyphicon glyphicon-play'/>
+              <Icon name='play'/>
               &nbsp;Run Query
             </button>
           </div>

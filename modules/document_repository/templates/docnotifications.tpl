@@ -13,4 +13,4 @@
 </div>
 <!-- /.list-group -->
 <a href="{$baseURL}/document_repository/" class="btn btn-default btn-block">{dgettext("document_repository", "Document Repository")}
-    <span class="glyphicon glyphicon-chevron-right"></span></a>
+    {icon name="chevronRight"}</a>

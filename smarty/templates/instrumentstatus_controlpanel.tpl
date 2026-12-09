@@ -12,10 +12,10 @@
     </script>
 {/if}
 <h3 class="controlPanelSection">{dgettext("loris", "Administration")}</h3>
-<ul class="controlPanel fa-ul">
+<ul class="controlPanel">
     {section name=item loop=$administration}
         <li>
-            <span class="fa-li"><i class="{$administration[item].icon|default:'far fa-square'}"></i></span>
+            {icon name=$administration[item].icon|default:'checkbox'}
             {if $access.administration and $administration[item].showlink}
                 <a href="?commentID={$commentID}&candID={$candID}&sessionID={$sessionID}&setAdministration={$administration[item].label}&test_name={$test_name}">{dgettext("loris", $administration[item].label)}</a>
             {else}
@@ -26,10 +26,10 @@
 </ul>
 {if $validity}
     <h3 class="controlPanelSection">{dgettext("instruments", "Validity")}</h3>
-    <ul class="controlPanel fa-ul">
+    <ul class="controlPanel">
         {section name=item loop=$validity}
             <li>
-                <span class="fa-li"><i class="{$validity[item].icon|default:'far fa-square'}"></i></span>
+                {icon name=$validity[item].icon|default:'checkbox'}
                 {if $access.validity and $validity[item].showLink}
                     <a href="?commentID={$commentID}&candID={$candID}&sessionID={$sessionID}&setValidity={$validity[item].label}&test_name={$test_name}">{dgettext("instruments", $validity[item].label)}</a>
                 {else}
@@ -40,10 +40,10 @@
     </ul>
 {/if}
 <h3 class="controlPanelSection">{dgettext("loris", "Data Entry")}</h3>
-<ul class="controlPanel fa-ul">
+<ul class="controlPanel">
     {section name=item loop=$data_entry}
         <li>
-            <span class="fa-li"><i class="{$data_entry[item].icon|default:'far fa-square'}"></i></span>
+            {icon name=$data_entry[item].icon|default:'checkbox'}
             {if $access.data_entry and $data_entry[item].showlink}
                 <a href="?commentID={$commentID}&candID={$candID}&sessionID={$sessionID}&setDataEntry={$data_entry[item].label}&test_name={$test_name}">{dgettext("loris", $data_entry[item].label)}</a>
             {else}
@@ -63,13 +63,13 @@
     <h3 class="controlPanelSection">{dgettext("instruments", "Subtests")}</h3>
     <!-- top button -->
     {if $subtest != ""}
-        {assign var=icon value="far fa-file-alt"}
+        {assign var=iconClass value=""}
     {else}
-        {assign var=icon value="fas fa-file-alt"}
+        {assign var=iconClass value="loris-icon-filled"}
     {/if}
-    <ul class="controlPanel fa-ul">
+    <ul class="controlPanel">
         <li>
-            <span class="fa-li"><i class="{$icon}" width="12" height="12"></i></span>
+            {icon name="fileText" class=$iconClass}
             {if $subtest != ""}
                 <a href="{$baseurl}/instruments/{$test_name}/?candID={$candID}&sessionID={$sessionID}&commentID={$commentID}">{dgettext("instruments", "Top")}</a>
             {else}
@@ -79,12 +79,12 @@
         <!-- subtest buttons -->
         {section name=item loop=$subtests}
             {if $subtest != $subtests[item].Name}
-                {assign var=icon value="far fa-file-alt"}
+                {assign var=iconClass value=""}
             {else}
-                {assign var=icon value="fas fa-file-alt"}
+                {assign var=iconClass value="loris-icon-filled"}
             {/if}
             <li>
-                <span class="fa-li"><i class="{$icon}" width="12" height="12"></i></span>
+                {icon name="fileText" class=$iconClass}
                 {if $subtest != $subtests[item].Name}
                     <a href="{$baseurl}/instruments/{$test_name}/{$subtests[item].Name}/?candID={$candID}&sessionID={$sessionID}&commentID={$commentID}">{$subtests[item].Description}</a>
                 {else}

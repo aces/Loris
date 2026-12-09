@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import PropTypes from 'prop-types';
+import Icon from 'jsx/Icon';
 import {useTranslation} from 'react-i18next';
 
 /**
@@ -104,13 +105,17 @@ const Panel = (props) => {
       </h3>
       {panelViews}
       {props.collapsing
-        ? <span className={collapsed ?
-          'glyphicon glyphicon-chevron-down' :
-          'glyphicon glyphicon-chevron-up'}
-        onClick={toggleCollapsed}
-        data-toggle='collapse'
-        data-target={`#${props.id}`}
-        style={{cursor: 'pointer'}}/>
+        ? <span
+          onClick={toggleCollapsed}
+          data-toggle='collapse'
+          data-target={`#${props.id}`}
+          style={{cursor: 'pointer'}}
+        >
+          <Icon
+            name={collapsed ? 'chevronDown' : 'chevronUp'}
+            size={20}
+          />
+        </span>
         : null}
     </div>
   ) : '';

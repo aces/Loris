@@ -10,6 +10,7 @@
 
 import React, {Component} from 'react';
 import PropTypes from 'prop-types';
+import Icon from '../../../jsx/Icon';
 import SearchableDropdown from './components/searchabledropdown';
 
 /**
@@ -208,8 +209,9 @@ class FieldItem extends Component {
     if (this.props.downloadable) {
       // Add download icon if field is downloadable
       downloadIcon = (
-        <span className="glyphicon glyphicon-download-alt pull-right"
-          title="Downloadable File"/>
+        <span className="pull-right" title="Downloadable File">
+          <Icon name="download"/>
+        </span>
       );
     }
     // Don't display the category in the field selector
@@ -680,7 +682,7 @@ class FieldSelector extends Component {
                   borderBottomLeftRadius: '20px',
                 }}
               >
-                <span className="glyphicon glyphicon-search"/>
+                <Icon name="search"/>
               </span>
               <input type="text"
                 className="form-control"
