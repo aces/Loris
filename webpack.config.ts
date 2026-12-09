@@ -5,6 +5,12 @@ import webpack, {DefinePlugin, IgnorePlugin} from 'webpack';
 import CopyPlugin from 'copy-webpack-plugin';
 import TerserPlugin from 'terser-webpack-plugin';
 
+// Webpack is pinned to 5.111.1 in package.json to avoid this regression:
+// https://github.com/webpack/webpack/issues/23557
+// Remove the pin after upgrading to a release containing the fix in #23558
+// (expected webpack 5.114) and verifying the electrophysilogy viewer works
+// when built in development mode.
+
 // Target module to build (if there is one)
 const target = process.env.target;
 
@@ -181,7 +187,6 @@ const module: webpack.ModuleOptions = {
     },
     {
       test: /\.tsx?$/,
-      exclude: [/react-series-data-viewer/],
       use: [
         {
           loader: 'ts-loader',
@@ -190,21 +195,7 @@ const module: webpack.ModuleOptions = {
           },
         },
       ],
-    },
-    {
-      test: /.*\/react-series-data-viewer\/.*\.tsx?$/,
-      use: [
-        {
-          loader: 'ts-loader',
-          options: {
-            onlyCompileBundledFiles: true,
-            compilerOptions: {
-              strict: false,
-          },
-        },
-      },
-    ],
-  },
+    }
   ],
 };
 
@@ -242,7 +233,7 @@ plugins.push(new DefinePlugin({
 if (EEGVisEnabled !== 'true' && EEGVisEnabled !== '1' ) {
   plugins.push(
     new IgnorePlugin({
-      resourceRegExp: /react-series-data-viewer/,
+      resourceRegExp: /recording-viewer/,
     })
   );
 }
@@ -264,7 +255,7 @@ function addProjectModules(
 
   // Copy the record of LORIS modules
   const allModules: Record<string, string[]> = modules;
-  
+
   // Add project-specific modules and overrides to the record of modules
   for (const [moduleName, moduleEntryPoints] of
     Object.entries(projectModules)
