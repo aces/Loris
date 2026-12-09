@@ -635,3 +635,24 @@ msgstr "許可されていないファイル形式です"
 
 msgid "Could not upload file"
 msgstr "ファイルをアップロードできませんでした"
+
+msgid "Login"
+msgstr "ログイン"
+
+msgid "Login failed."
+msgstr "ログインに失敗しました。"
+
+msgid "Your session has expired"
+msgstr "セッションの有効期限が切れました"
+
+msgid "Log in again to continue where you left off."
+msgstr "もう一度ログインすると、中断したところから続けられます。"
+
+msgid "Password expired for user."
+msgstr "ユーザーのパスワードの有効期限が切れています。"
+
+msgid "Multifactor authentication required"
+msgstr "多要素認証が必要"
+
+msgid "Enter the code from your authenticator app below to proceed."
+msgstr "続行するには、認証アプリからのコードを入力してください。"

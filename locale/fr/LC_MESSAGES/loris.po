@@ -676,3 +676,24 @@ msgstr "Impossible de téléverser le fichier"
 
 msgid "Registration Cohort"
 msgstr "Cohorte d’inscription"
+
+msgid "Login"
+msgstr "Connexion"
+
+msgid "Login failed."
+msgstr "Échec de la connexion."
+
+msgid "Your session has expired"
+msgstr "Votre session a expiré"
+
+msgid "Log in again to continue where you left off."
+msgstr "Reconnectez-vous pour reprendre là où vous en étiez."
+
+msgid "Password expired for user."
+msgstr "Le mot de passe de l'utilisateur a expiré."
+
+msgid "Multifactor authentication required"
+msgstr "Authentification multifactorielle requise"
+
+msgid "Enter the code from your authenticator app below to proceed."
+msgstr "Saisissez ci-dessous le code de votre application d'authentification pour continuer."
