@@ -23,6 +23,7 @@ class ParticipantStatus extends Component {
    */
   constructor(props) {
     super(props);
+    this.alertRef = React.createRef();
     this.state = {
       Data: [],
       formData: {},
@@ -208,13 +209,12 @@ class ParticipantStatus extends Component {
 
     return (
       <div className="row">
-        <div className={alertClass} role="alert" ref="alert-message">
+        <div className={alertClass} role="alert" ref={this.alertRef}>
           {alertMessage}
         </div>
         <FormElement
           name="participantStatus"
           onSubmit={this.handleSubmit}
-          ref="form"
           class="col-md-6"
         >
           <StaticElement
@@ -231,7 +231,6 @@ class ParticipantStatus extends Component {
             options={this.state.Data.statusOptions}
             value={this.state.formData.participantStatus}
             onUserInput={this.setFormData}
-            ref="participantStatus"
             disabled={disabled}
             required={true}
           />
@@ -241,7 +240,6 @@ class ParticipantStatus extends Component {
             options={subOptions}
             value={this.state.formData.participantSuboptions}
             onUserInput={this.setFormData}
-            ref="participantSuboptions"
             disabled={!suboptionsRequired}
             required={suboptionsRequired}
           />
@@ -250,7 +248,6 @@ class ParticipantStatus extends Component {
             name="reasonSpecify"
             value={this.state.formData.reasonSpecify}
             onUserInput={this.setFormData}
-            ref="reasonSpecify"
             disabled={disabled}
             required={commentsRequired}
           />
@@ -328,11 +325,11 @@ class ParticipantStatus extends Component {
    */
   showAlertMessage() {
     let self = this;
-    if (this.refs['alert-message'] === null) {
+    if (this.alertRef.current === null) {
       return;
     }
 
-    let alertMsg = this.refs['alert-message'];
+    let alertMsg = this.alertRef.current;
     $(alertMsg).fadeTo(2000, 500).delay(3000).slideUp(
       500,
       function() {

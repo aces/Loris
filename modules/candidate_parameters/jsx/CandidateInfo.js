@@ -25,6 +25,7 @@ class CandidateInfo extends Component {
    */
   constructor(props) {
     super(props);
+    this.alertRef = React.createRef();
     const {t} = this.props;
     this.state = {
       caveatOptions: {
@@ -177,7 +178,6 @@ class CandidateInfo extends Component {
         name="flaggedOther"
         value={this.state.formData.flaggedOther}
         onUserInput={this.setFormData}
-        ref="flaggedOther"
         disabled={otherDisabled}
         required={otherRequired}
       />;
@@ -211,7 +211,6 @@ class CandidateInfo extends Component {
               options={selectOptions}
               value={value}
               onUserInput={this.setFormData}
-              ref={name}
               disabled={disabled}
               required={required}
               key={key2}
@@ -225,7 +224,6 @@ class CandidateInfo extends Component {
               name={name}
               value={value}
               onUserInput={this.setFormData}
-              ref={name}
               disabled={disabled}
               required={required}
               key={key2}
@@ -239,7 +237,6 @@ class CandidateInfo extends Component {
               name={name}
               value={value}
               onUserInput={this.setFormData}
-              ref={name}
               disabled={disabled}
               required={required}
               key={key2}
@@ -253,7 +250,6 @@ class CandidateInfo extends Component {
               name={name}
               value={value}
               onUserInput={this.setFormData}
-              ref={name}
               disabled={disabled}
               required={required}
               key={key2}
@@ -279,13 +275,12 @@ class CandidateInfo extends Component {
 
     return (
       <div className="row">
-        <div className={alertClass} role="alert" ref="alert-message">
+        <div className={alertClass} role="alert" ref={this.alertRef}>
           {alertMessage}
         </div>
         <FormElement
           name="candidateInfo"
           onSubmit={this.handleSubmit}
-          ref="form"
           class="col-md-6">
           <StaticElement
             label={t('PSCID', {ns: 'loris'})}
@@ -312,7 +307,6 @@ class CandidateInfo extends Component {
             options={this.state.caveatOptions}
             value={this.state.formData.flaggedCaveatemptor}
             onUserInput={this.setFormData}
-            ref="flaggedCaveatemptor"
             disabled={disabled}
             required={true}
           />
@@ -325,7 +319,6 @@ class CandidateInfo extends Component {
             options={this.state.Data.caveatReasonOptions}
             value={this.state.formData.flaggedReason}
             onUserInput={this.setFormData}
-            ref="flaggedReason"
             disabled={reasonDisabled}
             required={reasonRequired}
           />
@@ -402,11 +395,11 @@ class CandidateInfo extends Component {
    */
   showAlertMessage() {
     let self = this;
-    if (this.refs['alert-message'] === null) {
+    if (this.alertRef.current === null) {
       return;
     }
 
-    let alertMsg = this.refs['alert-message'];
+    let alertMsg = this.alertRef.current;
     $(alertMsg).fadeTo(2000, 500).delay(3000).slideUp(
       500,
       function() {

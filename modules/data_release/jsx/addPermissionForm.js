@@ -110,7 +110,6 @@ class AddPermissionForm extends Component {
           label={t('Username', {ns: 'loris'})}
           options={this.state.fieldOptions.users}
           onUserInput={this.setFormData}
-          ref='userid'
           errorMessage={this.state.errorMessage.Username}
           required={true}
           value={this.state.formData.userid}
@@ -125,7 +124,6 @@ class AddPermissionForm extends Component {
               label={t('Data Release File', {ns: 'data_release'})}
               options={this.state.fieldOptions.filenames}
               onUserInput={this.setFormData}
-              ref='data_release_id'
               errorMessage={this.state.errorMessage.Filename}
               required={false}
               value={this.state.formData.data_release_id}
@@ -137,7 +135,6 @@ class AddPermissionForm extends Component {
               label={t('Data Release Version', {ns: 'data_release'})}
               options={this.state.fieldOptions.versions}
               onUserInput={this.setFormData}
-              ref='data_release_version'
               errorMessage={this.state.errorMessage.Version}
               required={false}
               value={this.state.formData.data_release_version}
@@ -151,7 +148,6 @@ class AddPermissionForm extends Component {
             label={t('Data Release File', {ns: 'data_release'})}
             options={this.state.fieldOptions.filenames}
             onUserInput={this.setFormData}
-            ref='data_release_id'
             errorMessage={this.state.errorMessage.Filename}
             required={false}
             value={this.state.formData.data_release_id}

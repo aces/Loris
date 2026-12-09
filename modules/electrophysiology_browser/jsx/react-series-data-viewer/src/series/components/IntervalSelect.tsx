@@ -16,8 +16,8 @@ import {useTranslation} from "react-i18next";
 
 type CProps = {
   viewerHeight?: number,
-  domain: [number, number],
-  interval: [number, number],
+  domain?: [number, number],
+  interval?: [number, number],
   setInterval: (_: [number, number]) => void,
   dragStart: (_: [number, number]) => void,
   dragContinue: (_: [number, number]) => void,
@@ -36,9 +36,9 @@ type CProps = {
  * @param root0.dragEnd
  */
 const IntervalSelect: FunctionComponent<CProps> = ({
-  viewerHeight,
-  domain,
-  interval,
+  viewerHeight = 20,
+  domain = [0, 1],
+  interval = [0.25, 0.75],
   setInterval,
   dragStart,
   dragContinue,
@@ -332,12 +332,6 @@ const IntervalSelect: FunctionComponent<CProps> = ({
       </div>
     </div>
   );
-};
-
-IntervalSelect.defaultProps = {
-  viewerHeight: 20,
-  domain: [0, 1],
-  interval: [0.25, 0.75],
 };
 
 export default connect(

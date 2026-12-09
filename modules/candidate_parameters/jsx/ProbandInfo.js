@@ -27,6 +27,7 @@ class ProbandInfo extends Component {
    */
   constructor(props) {
     super(props);
+    this.alertRef = React.createRef();
 
     this.state = {
       sexOptions: {},
@@ -198,11 +199,11 @@ class ProbandInfo extends Component {
    * Display a success/error alert message after form submission
    */
   showAlertMessage() {
-    if (this.refs['alert-message'] === null) {
+    if (this.alertRef.current === null) {
       return;
     }
 
-    let alertMsg = this.refs['alert-message'];
+    let alertMsg = this.alertRef.current;
     $(alertMsg).fadeTo(2000, 500).delay(3000).slideUp(
       500,
       () => {
@@ -267,7 +268,6 @@ class ProbandInfo extends Component {
               options={selectOptions}
               value={value}
               onUserInput={this.setFormData}
-              ref={name}
               disabled={disabled}
               key={key2}
             />
@@ -281,7 +281,6 @@ class ProbandInfo extends Component {
               name={name}
               value={value}
               onUserInput={this.setFormData}
-              ref={name}
               disabled={disabled}
               key={key2}
             />
@@ -294,7 +293,6 @@ class ProbandInfo extends Component {
               name={name}
               value={value}
               onUserInput={this.setFormData}
-              ref={name}
               disabled={disabled}
               key={key2}
             />
@@ -319,13 +317,12 @@ class ProbandInfo extends Component {
 
     return (
       <div className="row">
-        <div className={alertClass} role="alert" ref="alert-message">
+        <div className={alertClass} role="alert" ref={this.alertRef}>
           {alertMessage}
         </div>
         <FormElement
           name="probandInfo"
           onSubmit={this.handleSubmit}
-          ref="form"
           class="col-md-6"
         >
           <StaticElement
@@ -342,7 +339,6 @@ class ProbandInfo extends Component {
             options={this.state.sexOptions}
             value={this.state.formData.ProbandSex}
             onUserInput={this.setFormData}
-            ref="ProbandSex"
             disabled={disabled}
             required={true}
           />
@@ -351,7 +347,6 @@ class ProbandInfo extends Component {
             name="ProbandDoB"
             value={this.state.formData.ProbandDoB}
             onUserInput={this.setFormData}
-            ref="ProbandDoB"
             disabled={disabled}
             required={dobRequired}
           />
@@ -360,7 +355,6 @@ class ProbandInfo extends Component {
             name="ProbandDoB2"
             value={this.state.formData.ProbandDoB2}
             onUserInput={this.setFormData}
-            ref="ProbandDoB2"
             disabled={disabled}
             required={dob2Required}
           />

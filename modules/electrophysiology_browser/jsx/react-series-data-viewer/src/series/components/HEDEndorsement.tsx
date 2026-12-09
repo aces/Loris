@@ -1949,8 +1949,6 @@ const HEDEndorsement = ({
   );
 };
 
-HEDEndorsement.defaultProps = {};
-
 export default connect(
   (state: RootState)=> ({
     epochs: state.dataset.epochs,

@@ -68,14 +68,20 @@ const ManageSavedQueryFilters = (props) => {
   return content;
 };
 
-const ManageSavedQueryRow = (props) => {
+const ManageSavedQueryRow = ({
+  Name = null,
+  Query = {
+    Fields: [],
+  },
+  ...props
+}) => {
   const [fieldsVisible, setFields] = useState(null);
   const [filtersVisible, setFilters] = useState(null);
   /**
    *
    */
   function publicquerydelete() {
-    const id = props.Query['_id'];
+    const id = Query['_id'];
     swal.fire({
       title: 'Are you sure?',
       text: 'You won\'t be able to revert this!',
@@ -107,16 +113,16 @@ const ManageSavedQueryRow = (props) => {
   useEffect(() => {
     let fields = [];
     let filters = [];
-    if (props.Query.Fields && Array.isArray(props.Query.Fields)) {
-      for (let i = 0; i < props.Query.Fields.length; i += 1) {
-        fields.push(<li key={i}>{props.Query.Fields[i]}</li>);
+    if (Query.Fields && Array.isArray(Query.Fields)) {
+      for (let i = 0; i < Query.Fields.length; i += 1) {
+        fields.push(<li key={i}>{Query.Fields[i]}</li>);
       }
-    } else if (props.Query.Fields) {
-      for (let instrument in props.Query.Fields) {
-        if (props.Query.Fields.hasOwnProperty(instrument)) {
-          for (let field in props.Query.Fields[instrument]) {
-            if (props.Query.Fields[instrument].hasOwnProperty(field)) {
-              if (props.Query.Fields[instrument].hasOwnProperty(field)
+    } else if (Query.Fields) {
+      for (let instrument in Query.Fields) {
+        if (Query.Fields.hasOwnProperty(instrument)) {
+          for (let field in Query.Fields[instrument]) {
+            if (Query.Fields[instrument].hasOwnProperty(field)) {
+              if (Query.Fields[instrument].hasOwnProperty(field)
                 && field !== 'allVisits'
               ) {
                 fields.push(
@@ -135,17 +141,17 @@ const ManageSavedQueryRow = (props) => {
       fields.push(<li key={'no_fields_defined'}>No fields defined</li>);
     }
 
-    if (props.Query.Conditions) {
+    if (Query.Conditions) {
       let operator;
       let filter;
-      if (props.Query.Conditions.activeOperator) {
-        if (props.Query.Conditions.children) {
-          if (props.Query.Conditions.activeOperator === '0') {
+      if (Query.Conditions.activeOperator) {
+        if (Query.Conditions.children) {
+          if (Query.Conditions.activeOperator === '0') {
             operator = (<span>AND</span>);
           } else {
             operator = (<span>OR</span>);
           }
-          filter = props.Query.Conditions.children.map((element, key) => {
+          filter = Query.Conditions.children.map((element, key) => {
             return (
               <ManageSavedQueryFilters
                 key={key}
@@ -157,11 +163,11 @@ const ManageSavedQueryRow = (props) => {
           operator = (<span>No filters defined</span>);
         }
       } else {
-        if (props.Query.Conditions.length === 0) {
+        if (Query.Conditions.length === 0) {
           operator = (<span>No filters defined</span>);
         } else {
           operator = (<span>AND</span>);
-          filter = props.Query.Conditions.map((element, key) => {
+          filter = Query.Conditions.map((element, key) => {
             return (
               <ManageSavedQueryFilters
                 key={key}
@@ -190,7 +196,7 @@ const ManageSavedQueryRow = (props) => {
     setFilters(filters);
     setFields(fields);
   }, []);
-  let docName = props.Query.Meta['name'];
+  let docName = Query.Meta['name'];
   let docAuthor = docName.substring(0, docName.lastIndexOf(':'));
   let btn = '';
   if (props.author == docAuthor) {
@@ -209,7 +215,7 @@ const ManageSavedQueryRow = (props) => {
     <tr>
       <td>
         <div className={'tableNamesCell'}>
-          {props.Name}
+          {Name}
         </div>
       </td>
       <td>
@@ -237,30 +243,27 @@ ManageSavedQueryRow.propTypes = {
   author: PropTypes.string,
 };
 
-ManageSavedQueryRow.defaultProps = {
-  Name: null,
-  Query: {
-    Fields: [],
-  },
-};
-
-const SavedQueriesList = (props) => {
+const SavedQueriesList = ({
+  queryDetails = {},
+  queriesLoaded = false,
+  ...props
+}) => {
   const loadQuery = (queryName) => {
     // Loads in the selected query
     props.onSelectQuery(
-      props.queryDetails[queryName].Fields,
-      props.queryDetails[queryName].Conditions
+      queryDetails[queryName].Fields,
+      queryDetails[queryName].Conditions
     );
   };
-  if (props.queriesLoaded === false) {
+  if (queriesLoaded === false) {
     return null;
   }
 
   // Renders the html for the component
   let queryRows = [];
-  if (props.queriesLoaded && props.globalQueries) {
+  if (queriesLoaded && props.globalQueries) {
     for (let i = 0; i < props.globalQueries.length; i += 1) {
-      let query = props.queryDetails[props.globalQueries[i]];
+      let query = queryDetails[props.globalQueries[i]];
       let name = 'Unnamed Query: ' + props.globalQueries[i];
       if (query.Meta.name) {
         name = query.Meta.name;
@@ -316,10 +319,6 @@ SavedQueriesList.propTypes = {
   onSelectQuery: PropTypes.func,
   globalQueries: PropTypes.array,
   author: PropTypes.string,
-};
-SavedQueriesList.defaultProps = {
-  queryDetails: {},
-  queriesLoaded: false,
 };
 
 export default SavedQueriesList;

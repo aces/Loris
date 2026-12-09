@@ -1400,27 +1400,35 @@ ManageSavedQueryRow.defaultProps = {
  * The following component is used for displaying the manage saved queries tab content
  *
  * @param {object} props - React Component properties
+ * @param {array} props.userQueries
+ * @param {boolean} props.queriesLoaded
+ * @param {object} props.queryDetails
  * @return {JSX} - React markup for the component
  */
-let ManageSavedQueriesTabPane = (props) => {
+let ManageSavedQueriesTabPane = ({
+  userQueries = [],
+  queriesLoaded = false,
+  queryDetails = {},
+  ...props
+}) => {
   const loadQuery = (queryName) => {
     // Loads in the selected query
     props.onSelectQuery(
-      props.queryDetails[queryName].Fields,
-      props.queryDetails[queryName].Conditions
+      queryDetails[queryName].Fields,
+      queryDetails[queryName].Conditions
     );
   };
 
   let queryRows = [];
-  if (props.queriesLoaded) {
-    for (let i = 0; i < props.userQueries.length; i += 1) {
-      let query = props.queryDetails[props.userQueries[i]];
-      let name = 'Unnamed Query: ' + props.userQueries[i];
+  if (queriesLoaded) {
+    for (let i = 0; i < userQueries.length; i += 1) {
+      let query = queryDetails[userQueries[i]];
+      let name = 'Unnamed Query: ' + userQueries[i];
       if (query.Meta.name) {
         name = query.Meta.name;
       }
       const queryName = (
-        <a href='#' onClick={() => loadQuery(props.userQueries[i])}>
+        <a href='#' onClick={() => loadQuery(userQueries[i])}>
           {name}
         </a>
       );
@@ -1465,13 +1473,6 @@ let ManageSavedQueriesTabPane = (props) => {
       {content}
     </TabPane>
   );
-};
-
-ManageSavedQueriesTabPane.defaultProps = {
-  userQueries: [],
-  globalQueries: [],
-  queriesLoaded: false,
-  queryDetails: {},
 };
 
 ManageSavedQueriesTabPane.propTypes = {

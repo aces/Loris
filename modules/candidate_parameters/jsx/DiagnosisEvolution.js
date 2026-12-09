@@ -213,7 +213,6 @@ class DiagnosisEvolution extends Component {
         <FormElement
           name='diagnosisEvolution'
           onSubmit={this.handleSubmit}
-          ref='form'
           class='col-md-12'
         >
           <StaticElement

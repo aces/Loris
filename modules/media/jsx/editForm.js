@@ -118,14 +118,12 @@ class MediaEditForm extends Component {
         <FormElement
           name='mediaEdit'
           onSubmit={this.handleSubmit}
-          ref='form'
         >
           <SelectElement
             name='pscid'
             label={t('PSCID', {ns: 'loris'})}
             options={this.state.Data.candidates}
             onUserInput={this.setFormData}
-            ref='pscid'
             required={true}
             disabled={true}
             value={this.state.mediaData.pscid}
@@ -135,7 +133,6 @@ class MediaEditForm extends Component {
             label={t('Visit Label', {ns: 'loris'})}
             options={this.state.Data.visits}
             onUserInput={this.setFormData}
-            ref='visitLabel'
             required={true}
             disabled={true}
             value={this.state.mediaData.visitLabel}
@@ -145,7 +142,6 @@ class MediaEditForm extends Component {
             label={t('Instrument', {ns: 'loris', count: 1})}
             options={this.state.Data.instruments}
             onUserInput={this.setFormData}
-            ref='instrument'
             disabled={true}
             value={this.state.mediaData.instrument}
           />
@@ -155,14 +151,12 @@ class MediaEditForm extends Component {
             minYear={this.state.Data.startYear}
             maxYear={this.state.Data.endYear}
             onUserInput={this.setFormData}
-            ref='dateTaken'
             value={this.state.formData.dateTaken}
           />
           <TextareaElement
             name='comments'
             label={t('Comments', {ns: 'media'})}
             onUserInput={this.setFormData}
-            ref='comments'
             value={this.state.formData.comments}
           />
           <SelectElement
@@ -179,7 +173,6 @@ class MediaEditForm extends Component {
             onUserInput={this.setFormData}
             required={true}
             disabled={true}
-            ref='file'
             label={t('Uploaded file', {ns: 'media'})}
             value={this.state.mediaData.fileName}
           />
@@ -192,7 +185,6 @@ class MediaEditForm extends Component {
               t('Yes', {ns: 'loris'}),
             ]}
             onUserInput={this.setFormData}
-            ref='hideFile'
             value={this.state.formData.hideFile}
           />
           <ButtonElement

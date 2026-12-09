@@ -9,7 +9,15 @@ import PropTypes from 'prop-types';
  * @param {object} props
  * @return {JSX.Element}
  */
-const Panel = (props) => {
+const Panel = ({
+  initCollapsed = false,
+  parentId = null,
+  id = 'default-panel',
+  height = '100%',
+  class: classProp = 'panel-primary',
+  collapsing = true,
+  ...props
+}) => {
   const [collapsed, setCollapsed] = useState(false);
   const [activeView, setActiveView] = useState(0);
 
@@ -17,14 +25,14 @@ const Panel = (props) => {
    * Similar to componentDidMount and componentDidUpdate.
    */
   useEffect(() => {
-    setCollapsed(props.initCollapsed);
+    setCollapsed(initCollapsed);
   }, []);
 
   /**
    * Toggle whether panel is displayed as collapsed
    */
   const toggleCollapsed = () => {
-    if (props.collapsing) {
+    if (collapsing) {
       setCollapsed(!collapsed);
     }
   };
@@ -55,7 +63,7 @@ const Panel = (props) => {
       );
       content.push(
         <div key={index}
-             id={`${index}_panel_content_${props.id}`}
+             id={`${index}_panel_content_${id}`}
              className={index === activeView ?
                `${index}_panel_content` : `${index}_panel_content hidden`}>
           {view['content']}
@@ -81,8 +89,8 @@ const Panel = (props) => {
   // Add panel header, if title is set
   const panelHeading = props.title || props.views ? (
     <div className='panel-heading'
-         data-parent={props.parentId
-           ? `#${props.parentId}`
+         data-parent={parentId
+           ? `#${parentId}`
            : null}>
       <h3 className='panel-title'>
         {props.views && props.views[activeView]['title']
@@ -90,13 +98,13 @@ const Panel = (props) => {
           : props.title}
       </h3>
       {panelViews}
-      {props.collapsing
+      {collapsing
         ? <span className={collapsed ?
           'glyphicon glyphicon-chevron-down' :
           'glyphicon glyphicon-chevron-up'}
                 onClick={toggleCollapsed}
                 data-toggle='collapse'
-                data-target={`#${props.id}`}
+                data-target={`#${id}`}
                 style={{cursor: 'pointer'}}/>
         : null}
     </div>
@@ -108,17 +116,17 @@ const Panel = (props) => {
    * @return {JSX.Element} - React markup for component.
    */
   return (
-    <div className={`panel ${props.class}`}
+    <div className={`panel ${classProp}`}
          style={{height: props.panelSize}}>
       {panelHeading}
-      <div id={props.id}
+      <div id={id}
            className={collapsed ?
              'panel-collapse collapse' :
              'panel-collapse collapse in'}
            role='tabpanel'
            style={{height: 'calc(100% - 3em)'}}>
         <div className='panel-body'
-             style={{...props.style, height: props.height}}>
+             style={{...props.style, height}}>
           {content.length > 0 ? content : props.children}
         </div>
       </div>
@@ -139,14 +147,6 @@ Panel.propTypes = {
   bold: PropTypes.bool,
   panelSize: PropTypes.string,
   style: PropTypes.object,
-};
-Panel.defaultProps = {
-  initCollapsed: false,
-  parentId: null,
-  id: 'default-panel',
-  height: '100%',
-  class: 'panel-primary',
-  collapsing: true,
 };
 
 export default Panel;

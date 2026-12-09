@@ -391,7 +391,12 @@ ElectrophysiologySessionView.defaultProps = {
  * @return {React.ReactNode} React markup for the component
  */
 function ElectrophysiologySessionPage(props) {
-  const {sessionid, sidebarContainer, t} = props;
+  const {
+    sessionid,
+    sidebarContainer,
+    t,
+    module: moduleName = '',
+  } = props;
   const [navigation, setNavigation] = useState({
     next: undefined,
     previous: undefined,
@@ -408,7 +413,7 @@ function ElectrophysiologySessionPage(props) {
         sidebarContainer
       )}
       <ElectrophysiologySessionView
-        module={props.module}
+        module={moduleName}
         onSessionNavigationChange={setNavigation}
         sessionid={sessionid}
         t={t}
@@ -424,9 +429,6 @@ ElectrophysiologySessionPage.propTypes = {
   t: PropTypes.func,
 };
 
-ElectrophysiologySessionPage.defaultProps = {
-  module: '',
-};
 
 /**
  * Render EEGSession on page load.

@@ -108,7 +108,6 @@ class CandidateDOB extends Component {
         <FormElement
           name='candidateDOB'
           onSubmit={this.handleSubmit}
-          ref='form'
           class='col-md-6'
         >
           <StaticElement
