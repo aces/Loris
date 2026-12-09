@@ -11,6 +11,7 @@ import InputLabel from 'jsx/form/InputLabel';
 import Field from 'jsx/form/Field';
 import TextareaInput from 'jsx/form/TextareaInput';
 import NumberInput from 'jsx/form/NumberInput';
+import Checkbox from 'jsx/form/Checkbox';
 import {withTranslation} from 'react-i18next';
 
 /**
@@ -2532,65 +2533,41 @@ LinkElement.defaultProps = {
  */
 export class CheckboxElement extends React.Component {
   /**
-   * @constructor
-   */
-  constructor() {
-    super();
-    this.handleChange = this.handleChange.bind(this);
-  }
-
-  /**
-   * Handle change
-   *
-   * @param {object} e - Event
-   */
-  handleChange(e) {
-    this.props.onUserInput(this.props.name, e.target.checked);
-  }
-
-  /**
    * Renders the React component.
    *
    * @return {JSX} - React markup for the component
    */
   render() {
-    let errorMessage = null;
-    let requiredHTML = null;
     let elementClass = this.props.class + ' ' + this.props.offset;
-    const divStyle = this.props.class === 'checkbox-inline'
-      ? {paddingRight: '5px'}
-      : {paddingRight: '5px', display: 'inline-block'};
-
-    // Add required asterix
-    if (this.props.required) {
-      requiredHTML = <span className="text-danger">*</span>;
-    }
-
-    // Add error message
     if (this.props.errorMessage) {
-      errorMessage = <span>{this.props.errorMessage}</span>;
       elementClass = elementClass + ' has-error';
     }
+    const hasLabel = this.props.label || this.props.required
+      || this.props.errorMessage;
 
     return (
       <div className={elementClass}>
         <div className="col-sm-12">
-          <label htmlFor={this.props.id}>
-            <div style={divStyle}>
-              <input
-                type="checkbox"
-                name={this.props.name}
-                id={this.props.id}
-                checked={this.props.value}
-                required={this.props.required}
-                disabled={this.props.disabled}
-                onChange={this.handleChange}
-              />
-            </div>
-            {errorMessage}
-            {this.props.label}
-            {requiredHTML}
-          </label>
+          <Checkbox
+            name={this.props.name}
+            id={this.props.id}
+            checked={this.props.value}
+            required={this.props.required}
+            disabled={this.props.disabled}
+            invalid={!!this.props.errorMessage}
+            label={hasLabel && (
+              <>
+                {this.props.label}
+                {this.props.required && <span className="text-danger">*</span>}
+                {this.props.errorMessage && (
+                  <span> {this.props.errorMessage}</span>
+                )}
+              </>
+            )}
+            onChange={(checked) => this.props.onUserInput(
+              this.props.name, checked
+            )}
+          />
         </div>
       </div>
     );
