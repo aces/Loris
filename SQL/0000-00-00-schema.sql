@@ -155,9 +155,6 @@ CREATE TABLE `caveat_options` (
 
 CREATE TABLE `candidate` (
   `ID` int(10) unsigned NOT NULL PRIMARY KEY AUTO_INCREMENT,
-  `CandID` int(10) unsigned NOT NULL,
-  `PSCID` varchar(255) NOT NULL DEFAULT '',
-  `ExternalID` varchar(255) DEFAULT NULL,
   `DoB` date DEFAULT NULL,
   `DoD` date DEFAULT NULL,
   `DoD_precision` enum('known_full','known_year_month','known_year','unknown') DEFAULT NULL,
@@ -181,12 +178,9 @@ CREATE TABLE `candidate` (
   `ProbandSex` varchar(255) DEFAULT NULL,
   `ProbandDoB` date DEFAULT NULL,
   UNIQUE KEY `ID` (`ID`),
-  UNIQUE KEY `ExternalID` (`ExternalID`),
-  UNIQUE KEY `CandID` (`CandID`),
   KEY `FK_candidate_1` (`RegistrationCenterID`),
   KEY `CandidateActive` (`Active`),
   KEY `FK_candidate_2_idx` (`flagged_reason`),
-  KEY `PSCID` (`PSCID`),
   KEY `FK_candidate_sex_1` (`Sex`),
   KEY `FK_candidate_sex_2` (`ProbandSex`),
   KEY `FK_candidate_RegistrationCohortID` (`RegistrationCohortID`),

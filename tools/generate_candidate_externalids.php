@@ -64,12 +64,39 @@ if ($config->getSetting('useExternalID') !== 'true') {
     exit(1);
 }
 
+$identifierTypeController = new \LORIS\IdentifierTypeController($DB);
+$identifierController     = new \LORIS\CandidateIdentifierController($DB);
+
+$identifierType = $identifierTypeController->getIdentifierTypeFromName(
+    'ExternalID'
+);
+
+if (!$identifierType->autoGenerate) {
+    throw new \ConfigurationException(
+        'Generation method must be either `sequential` or `random`.'
+    );
+}
+
 // Get all Candidates
 $cands = $DB->pselect(
-    "SELECT CandID, ExternalID, RegistrationCenterID as site,
-    RegistrationProjectID as project
-    FROM candidate
-    WHERE Entity_type<>'Scanner'",
+    "SELECT c.ID,
+        candid.Value AS CandID,
+        externalid.Value AS ExternalID,
+        externalid.CandidateIdentifierID AS ExternalIdentifierID,
+        c.RegistrationCenterID AS site,
+        c.RegistrationProjectID AS project
+     FROM candidate c
+     LEFT JOIN candidate_identifier_types ct
+         ON ct.Name = 'CandID'
+     LEFT JOIN candidate_identifiers candid
+         ON candid.CandidateID = c.ID
+         AND candid.CandidateIdentifierTypeID = ct.CandidateIdentifierTypeID
+     LEFT JOIN candidate_identifier_types et
+         ON et.Name = 'ExternalID'
+     LEFT JOIN candidate_identifiers externalid
+         ON externalid.CandidateID = c.ID
+         AND externalid.CandidateIdentifierTypeID = et.CandidateIdentifierTypeID
+     WHERE c.Entity_type <> 'Scanner'",
     []
 );
 
@@ -83,7 +110,9 @@ foreach ($cands as $cand) {
     $site    = \Site::singleton(new \CenterID(strval($cand['site'])));
     $project = \Project::getProjectFromID(new \ProjectID(strval($cand['project'])));
 
-    $externalID = (new \ExternalIDGenerator(
+    $externalID = (new \CandidateIdentifierGenerator(
+        $DB,
+        $identifierType,
         $site->getSiteAlias(),
         $project->getAlias()
     ))->generate();
@@ -91,10 +120,20 @@ foreach ($cands as $cand) {
     echo "Candidate " . $cand['CandID'] ." external ID changed from "
          . ($cand['ExternalID'] ?? "NULL") . " to " . $externalID . "\n";
 
-    $setArray   = ['ExternalID' => $externalID];
-    $whereArray = ['CandID' => $cand['CandID']];
+    $candidateIdentifier = new \LORIS\StudyEntities\Candidate\CandidateIdentifier(
+        candidateIdentifierID: $cand['ExternalIdentifierID'] === null
+            ? null
+            : (int) $cand['ExternalIdentifierID'],
+        candidateID: (int) $cand['ID'],
+        type: $identifierType,
+        value: $externalID,
+    );
 
-    $DB->update('candidate', $setArray, $whereArray);
+    if ($cand['ExternalIdentifierID'] === null) {
+        $identifierController->createCandidateIdentifier($candidateIdentifier);
+    } else {
+        $identifierController->updateCandidateIdentifier($candidateIdentifier);
+    }
     $i++;
 }
 

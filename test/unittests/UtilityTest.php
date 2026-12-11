@@ -15,6 +15,8 @@ require_once __DIR__ . '/../../php/libraries/Utility.class.inc';
 use PHPUnit\Framework\TestCase;
 use LORIS\Database\Query;
 use PHPUnit\Framework\Attributes\DataProvider;
+use LORIS\IdentifierType;
+use LORIS\StudyEntities\Candidate\CandidateIdentifier;
 
 /**
  * Unit tests for Utility class.
@@ -501,6 +503,29 @@ class UtilityTest extends TestCase
      */
     public function testGetStageUsingCandID(): void
     {
+        $this->_dbMock->method('isConnected')
+            ->willReturn(true);
+
+        $this->_dbMock->method('pselectOne')
+            ->willReturn('1');
+
+        $this->_dbMock->method('pselectRow')
+            ->willReturn(
+                [
+                    'CandidateIdentifierTypeID' => 1,
+                    'Name'                      => 'CandID',
+                    'Format'                    => '{NUMERIC:6}',
+                    'IsRequired'                => 1,
+                    'IsUnique'                  => 1,
+                    'AutoGenerate'              => 1,
+                    'AllowMultiple'             => 0,
+                    'permID'                    => null,
+                ]
+            );
+
+        $this->_dbMock->method('pselectCol')
+            ->willReturn([]);
+
         $queryMock = $this->getMockBuilder(\LORIS\Database\Query::class)
             ->disableOriginalConstructor()
             ->getMock();
@@ -515,11 +540,26 @@ class UtilityTest extends TestCase
             ->method('pselect')
             ->willReturn($queryMock);
 
+        $type = new IdentifierType(
+            candidateIdentifierTypeID: 1,
+            name: 'CandID',
+            format: '{NUMERIC:6}',
+            isRequired: true,
+            isUnique: true,
+            autoGenerate: true,
+            allowMultiple: false
+        );
+
+        $candID = new CandidateIdentifier(
+            candidateIdentifierID: 1,
+            candidateID: 1,
+            type: $type,
+            value: '100001'
+        );
+
         $this->assertEquals(
             'Not Started',
-            Utility::getStageUsingCandID(
-                new \Loris\StudyEntities\Candidate\CandID('100001')
-            )
+            Utility::getStageUsingCandID($candID)
         );
     }
 

@@ -13,7 +13,6 @@
  * @license  Loris license
  * @link     https://github.com/aces/Loris-Trunk
  */
-use \LORIS\StudyEntities\Candidate\CandID;
 
 $tab = $_POST['tab'] ?? '';
 if ($tab === '') {
@@ -97,7 +96,7 @@ function validateCandidateWriteAccess(\User $user): void
     }
 
     try {
-        $candidate = \Candidate::singleton(new CandID((string) $candIDParam));
+        $candidate = \Candidate::singleton((string) $candIDParam);
     } catch (\Throwable $e) {
         header("HTTP/1.1 400 Bad Request");
         exit(0);
@@ -146,11 +145,11 @@ function editCandInfoFields(\Database $db)
         'flagged_other'        => $other,
     ];
 
-    $db->update('candidate', $updateValues, ['CandID' => $candID]);
-    $candidateID = $db->pselectOne(
-        "SELECT ID FROM candidate WHERE CandID=:candID",
-        ['candID' => $candID]
-    );
+    $candidateID = \Candidate::singleton(
+        (string) $candID
+    )->getID();
+
+    $db->update('candidate', $updateValues, ['ID' => $candidateID]);
     foreach (array_keys($_POST ?? []) as $field) {
         if (!empty($_POST[$field])) {
             if (substr($field, 0, 4) === 'PTID') {
@@ -216,11 +215,11 @@ function editProbandInfoFields(\Database $db)
         'ProbandDoB' => $dob,
     ];
 
-    $db->update('candidate', $updateValues, ['CandID' => $candID]);
-    $candidateID = $db->pselectOne(
-        "SELECT ID FROM candidate WHERE CandID=:candID",
-        ['candID' => $candID]
-    );
+    $candidateID = \Candidate::singleton(
+        (string) $candID
+    )->getID();
+
+    $db->update('candidate', $updateValues, ['ID' => $candidateID]);
     foreach (array_keys($sanitize) as $field) {
         if (!empty($sanitize[$field])) {
             if (substr($field, 0, 4) === 'PTID') {
@@ -282,17 +281,26 @@ function editFamilyInfoFields(\Database $db)
     $relationship  = isset($_POST['Relationship_type']) ?
         $_POST['Relationship_type'] : null;
 
+    $candidateID = \Candidate::singleton(
+        (string) $candID
+    )->getID();
+
     $familyID = $db->pselectOne(
         "SELECT FamilyID from family f
-                JOIN candidate c ON c.ID=f.CandidateID
-                WHERE c.CandID=:candid",
-        ['candid' => $candID]
+                WHERE f.CandidateID=:candid",
+        ['candid' => $candidateID]
     );
 
     // Add new candidate
     if ($siblingCandID != null) {
         $siblingCandidateID = $db->pselectOne(
-            "SELECT ID FROM candidate WHERE CandID=:candID",
+            "SELECT c.ID
+             FROM candidate c
+             JOIN candidate_identifiers ci ON ci.CandidateID = c.ID
+             JOIN candidate_identifier_types cit
+                 ON cit.CandidateIdentifierTypeID = ci.CandidateIdentifierTypeID
+             WHERE cit.Name = 'CandID'
+                 AND ci.Value = :candID",
             ['candID' => $siblingCandID]
         );
         $updateValues       = [
@@ -327,11 +335,6 @@ function editFamilyInfoFields(\Database $db)
             $updateValues['FamilyID'] = $newFamilyID;
             $db->insert('family', $updateValues);
 
-            $candidateID = $db->pselectOne(
-                "SELECT ID FROM candidate WHERE CandID=:candID",
-                ['candID' => $candID]
-            );
-
             $updateValues['CandidateID'] = $candidateID;
             $db->insert('family', $updateValues);
         }
@@ -348,7 +351,13 @@ function editFamilyInfoFields(\Database $db)
 
     if ($siblingCandID != null ) {
         $siblingCandidateID = $db->pselectOne(
-            "SELECT ID FROM candidate WHERE CandID=:candID",
+            "SELECT c.ID
+             FROM candidate c
+             JOIN candidate_identifiers ci ON ci.CandidateID = c.ID
+             JOIN candidate_identifier_types cit
+                 ON cit.CandidateIdentifierTypeID = ci.CandidateIdentifierTypeID
+             WHERE cit.Name = 'CandID'
+                 AND ci.Value = :candID",
             ['candID' => $siblingCandID]
         );
         $siblingID          = $db->pselectOne(
@@ -387,18 +396,25 @@ function deleteFamilyMember(\Database $db)
 
     // TODO: What is this?
 
+    $candidateID = \Candidate::singleton(
+        (string) $candID
+    )->getID();
+
     $familyID = $db->pselectOne(
         'SELECT FamilyID
         FROM family f
-        JOIN candidate c ON c.ID=f.CandidateID
-        WHERE c.CandID=:cid',
-        ['cid' => $candID]
+        WHERE f.CandidateID=:cid',
+        ['cid' => $candidateID]
     );
 
     $familyMemberCandidateID = $db->pselectOne(
-        'SELECT ID
-        FROM candidate
-        WHERE CandID=:cid',
+        "SELECT c.ID
+         FROM candidate c
+         JOIN candidate_identifiers ci ON ci.CandidateID = c.ID
+         JOIN candidate_identifier_types cit
+             ON cit.CandidateIdentifierTypeID = ci.CandidateIdentifierTypeID
+         WHERE cit.Name = 'CandID'
+             AND ci.Value = :cid",
         ['cid' => $familyMemberID]
     );
 
@@ -440,10 +456,9 @@ function editParticipantStatusFields(\Database $db)
         $id          = $currentUser->getUsername();
     }
 
-    $candidateID = $db->pselectOne(
-        "SELECT ID FROM candidate WHERE CandID=:candID",
-        ['candID' => $candID]
-    );
+    $candidateID = \Candidate::singleton(
+        (string) $candID
+    )->getID();
 
     $updateValues = [
         'participant_status'     => $status,
@@ -490,7 +505,7 @@ function editConsentStatusFields(\Database $db)
         http_response_code(400);
         die(json_encode(["error" => "You must supply a CandID."]));
     }
-    $candID      = new CandID($candIDParam);
+    $candID      = $candIDParam;
     $candidate   = \Candidate::singleton($candID);
     $currentUser = \User::singleton();
     $uid         = $currentUser->getUsername();
@@ -655,7 +670,8 @@ function editCandidateDOB(\Database $db): void
 {
     validateCandidateWriteAccess(\User::singleton());
 
-    $candID       = new CandID($_POST['candID']);
+    $candID       = $_POST['candID'];
+    $candidateID  = \Candidate::singleton($candID)->getID();
     $dob          = $_POST['dob'];
     $strippedDate = null;
     if (!empty($dob)) {
@@ -667,7 +683,7 @@ function editCandidateDOB(\Database $db): void
         $db->update(
             'candidate',
             ['DoB' => $strippedDate ?? $dob],
-            ['ID' => $candID->__toString()]
+            ['ID' => $candidateID]
         );
     }
 }
@@ -685,7 +701,8 @@ function editCandidateDOD(\Database $db): void
 {
     validateCandidateWriteAccess(\User::singleton());
 
-    $candID       = new CandID($_POST['candID']);
+    $candID       = $_POST['candID'];
+    $candidateID  = \Candidate::singleton($candID)->getID();
     $dod          = array_key_exists('dod', $_POST) ?
         new DateTime($_POST['dod']) : null;
     $precision    = $_POST['dod_precision'];
@@ -718,7 +735,7 @@ function editCandidateDOD(\Database $db): void
         $db->update(
             'candidate',
             $updateData,
-            ['CandID' => $candID->__toString()]
+            ['ID' => $candidateID]
         );
     }
 }

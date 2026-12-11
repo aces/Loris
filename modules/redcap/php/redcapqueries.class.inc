@@ -13,7 +13,7 @@
 namespace LORIS\redcap;
 
 use \LORIS\LorisInstance;
-use \LORIS\StudyEntities\Candidate\CandID;
+use LORIS\StudyEntities\Candidate\CandidateIdentifier;
 
 /**
  * The SQL queries used in the REDCap module.
@@ -105,7 +105,19 @@ class RedcapQueries
     public function tryGetCandidateWithPscId(string $psc_id): ?\Candidate
     {
         $cand_id = $this->_db->pselectOne(
-            "SELECT CandID FROM candidate WHERE PSCID = :psc_id",
+            "SELECT candid.Value
+             FROM candidate_identifiers pscid
+             JOIN candidate_identifier_types pt
+                ON pt.CandidateIdentifierTypeID
+                    =pscid.CandidateIdentifierTypeID
+             JOIN candidate_identifiers candid
+                ON candid.CandidateID=pscid.CandidateID
+             JOIN candidate_identifier_types ct
+                ON ct.CandidateIdentifierTypeID
+                    =candid.CandidateIdentifierTypeID
+             WHERE pt.Name='PSCID'
+                AND ct.Name='CandID'
+                AND pscid.Value=:psc_id",
             ['psc_id' => $psc_id],
         );
 
@@ -113,7 +125,7 @@ class RedcapQueries
             return null;
         }
 
-        return \Candidate::singleton(new CandID($cand_id));
+        return \Candidate::singleton($cand_id);
     }
 
     /**
@@ -128,7 +140,12 @@ class RedcapQueries
     {
         // Check that the candidate exists first.
         $cand_id = $this->_db->pselectOne(
-            "SELECT CandID FROM candidate WHERE CandID = :cand_id",
+            "SELECT candid.Value
+            FROM candidate_identifiers candid
+            JOIN candidate_identifier_types ct ON
+                ct.CandidateIdentifierTypeID=candid.CandidateIdentifierTypeID
+            WHERE ct.Name='CandID'
+                AND candid.Value=:cand_id",
             ['cand_id' => $cand_id],
         );
 
@@ -136,7 +153,7 @@ class RedcapQueries
             return null;
         }
 
-        return \Candidate::singleton(new CandID($cand_id));
+        return \Candidate::singleton($cand_id);
     }
 
     /**
@@ -151,7 +168,17 @@ class RedcapQueries
     {
         // Check that the candidate exists first.
         $cand_id = $this->_db->pselectOne(
-            "SELECT CandID FROM candidate WHERE ExternalID = :external_id",
+            "SELECT candid.Value
+            FROM candidate_identifiers externalid
+            JOIN candidate_identifier_types et ON
+                et.CandidateIdentifierTypeID=externalid.CandidateIdentifierTypeID
+            JOIN candidate_identifiers candid ON
+                candid.CandidateID=externalid.CandidateID
+            JOIN candidate_identifier_types ct ON
+                ct.CandidateIdentifierTypeID=candid.CandidateIdentifierTypeID
+            WHERE et.Name='ExternalID'
+                AND ct.Name='CandID'
+                AND externalid.Value=:external_id",
             ['external_id' => $external_id],
         );
 
@@ -159,7 +186,7 @@ class RedcapQueries
             return null;
         }
 
-        return \Candidate::singleton(new CandID($cand_id));
+        return \Candidate::singleton($cand_id);
     }
 
     /**
@@ -302,30 +329,35 @@ class RedcapQueries
      * Get a comment ID from the database for a given CandID, visit label, and
      * instrument name.
      *
-     * @param CandID $cand_id         The CandID.
-     * @param string $visit_label     The visit label.
-     * @param string $instrument_name The instrument name.
+     * @param CandidateIdentifier $cand_id         The CandID.
+     * @param string              $visit_label     The visit label.
+     * @param string              $instrument_name The instrument name.
      *
      * @return ?string The comment ID, or `NULL` if no comment is found for the
      *                 comment parameter.
      */
     public function getCommentId(
-        CandID $cand_id,
+        CandidateIdentifier $cand_id,
         string $visit_label,
         string $instrument_name,
     ): ?string {
         return $this->_db->pselectOne(
             "SELECT f.CommentID as CommentID
             FROM flag f
-                LEFT JOIN session s ON (f.SessionID = s.ID)
+                JOIN session s ON (f.SessionID = s.ID)
+                JOIN candidate_identifier_types ct ON ct.Name='CandID'
+                JOIN candidate_identifiers candid
+                    ON candid.CandidateID=s.CandidateID
+                    AND candid.CandidateIdentifierTypeID
+                        =ct.CandidateIdentifierTypeID
                 JOIN test_names tn ON (f.TestID = tn.ID)
-            WHERE s.CandID = :cand_id
+            WHERE candid.Value = :cand_id
                 AND s.Visit_label = :visit_label
                 AND tn.Test_name = :test_name
                 AND f.CommentID NOT LIKE 'DDE_%'
             ",
             [
-                'cand_id'     => $cand_id,
+                'cand_id'     => $cand_id->value,
                 'visit_label' => $visit_label,
                 'test_name'   => $instrument_name,
             ],

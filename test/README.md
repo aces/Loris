@@ -71,7 +71,7 @@ npm run tests:unit -- --filter CandidateTest
 Or, to run a specific test within `CandidateTest`:
 
 ```
-npm run tests:unit -- --filter CandidateTest::testValidatePSCID
+npm run tests:unit -- --filter CandidateTest::testStructureToPCRE
 ```
 
 #### Debugging

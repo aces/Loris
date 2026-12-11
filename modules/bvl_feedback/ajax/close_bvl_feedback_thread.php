@@ -18,9 +18,8 @@ require "bvl_panel_ajax.php";
 $user     =& User::singleton();
 $username = $user->getUsername();
 
-try {
-    $candid = new \LORIS\StudyEntities\Candidate\CandID($_POST['candID'] ?? '');
-} catch (\DomainException $e) {
+$candid = $_POST['candID'] ?? '';
+if (!\Candidate::validateCandID($candid)) {
     header("HTTP/1.1 400 Bad Request");
     header("Content-Type: application/json");
     print json_encode(['error' => 'invalid candID']);
@@ -37,7 +36,10 @@ if (!isset($_POST['feedbackID'])) {
 $feedbackid = $_POST['feedbackID'];
 
 try {
-    $feedbackThread =& NDB_BVL_Feedback::Singleton($username, $candid);
+    $feedbackThread =& NDB_BVL_Feedback::Singleton(
+        $username,
+        \Candidate::singleton($candid)->getCandID()
+    );
 
     // FIXME This allows to close any thread as long as the feedbackid
     //       exists. It does not have to be related to this feedbackthread.

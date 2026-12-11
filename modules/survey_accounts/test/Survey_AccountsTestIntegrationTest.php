@@ -74,11 +74,25 @@ class Survey_AccountsTestIntegrationTest extends LorisIntegrationTest
             "candidate",
             [
                 'ID'                    => 111,
-                'CandID'                => '999888',
                 'RegistrationCenterID'  => '1',
                 'UserID'                => '1',
-                'PSCID'                 => '8888',
                 'RegistrationProjectID' => '1',
+            ]
+        );
+        $this->DB->insert(
+            "candidate_identifiers",
+            [
+                'CandidateID'               => 111,
+                'CandidateIdentifierTypeID' => 2,
+                'Value'                     => '999888',
+            ]
+        );
+        $this->DB->insert(
+            "candidate_identifiers",
+            [
+                'CandidateID'               => 111,
+                'CandidateIdentifierTypeID' => 1,
+                'Value'                     => '8888',
             ]
         );
         $this->DB->insert(
@@ -98,11 +112,25 @@ class Survey_AccountsTestIntegrationTest extends LorisIntegrationTest
             "candidate",
             [
                 'ID'                    => 112,
-                'CandID'                => '999999',
                 'RegistrationCenterID'  => '55',
                 'UserID'                => '1',
-                'PSCID'                 => '8889',
                 'RegistrationProjectID' => '7777',
+            ]
+        );
+        $this->DB->insert(
+            "candidate_identifiers",
+            [
+                'CandidateID'               => 112,
+                'CandidateIdentifierTypeID' => 2,
+                'Value'                     => '999999',
+            ]
+        );
+        $this->DB->insert(
+            "candidate_identifiers",
+            [
+                'CandidateID'               => 112,
+                'CandidateIdentifierTypeID' => 1,
+                'Value'                     => '8889',
             ]
         );
         $this->DB->insert(
@@ -145,16 +173,24 @@ class Survey_AccountsTestIntegrationTest extends LorisIntegrationTest
             ['ID' => '111111']
         );
         $this->DB->delete(
+            "candidate_identifiers",
+            ['CandidateID' => 111]
+        );
+        $this->DB->delete(
             "candidate",
-            ['CandID' => '999888']
+            ['ID' => 111]
         );
         $this->DB->delete(
             "session",
             ['ID' => '111112']
         );
         $this->DB->delete(
+            "candidate_identifiers",
+            ['CandidateID' => 112]
+        );
+        $this->DB->delete(
             "candidate",
-            ['CandID' => '999999']
+            ['ID' => 112]
         );
         $this->DB->delete(
             "cohort",

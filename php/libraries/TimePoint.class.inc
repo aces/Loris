@@ -12,8 +12,9 @@
  * @license  http://www.gnu.org/licenses/gpl-3.0.txt GPLv3
  * @link     https://www.github.com/aces/Loris-Trunk/
  */
-use \LORIS\StudyEntities\Candidate\CandID;
+use \LORIS\CandidateIdentifierController;
 use \LORIS\Data\Filters\HasAnyPermissionOrUserSiteMatch;
+use \LORIS\StudyEntities\Candidate\CandidateIdentifier;
 
 /**
  * The Loris TimePoint class
@@ -139,7 +140,8 @@ class TimePoint implements \LORIS\StudyEntities\AccessibleResource,
         }
 
         // get user data from database
-        $query = "SELECT s.ID AS SessionID, c.CandID, p.Name AS PSC, s.CenterID,
+        $query = "SELECT s.ID AS SessionID, candid.CandidateIdentifierID AS CandID,
+                         p.Name AS PSC, s.CenterID,
                          s.VisitNo, s.Visit_label, s.CohortID, s.Submitted,
                          s.Current_stage, s.Screening, s.Date_screening, s.Visit,
                          s.Date_visit, s.Approval, s.Date_approval, s.Active,
@@ -154,7 +156,12 @@ class TimePoint implements \LORIS\StudyEntities\AccessibleResource,
                         LEFT JOIN psc AS p USING (CenterID)
                         LEFT JOIN users AS u on (s.registeredBy=u.UserID)
                         LEFT JOIN Project AS pr USING(ProjectID)
-                        LEFT JOIN candidate AS c ON (s.CandidateID=c.ID)
+                        LEFT JOIN candidate_identifier_types ct
+                            ON ct.Name='CandID'
+                        LEFT JOIN candidate_identifiers candid
+                            ON (candid.CandidateID=s.CandidateID
+                            AND candid.CandidateIdentifierTypeID
+                            =ct.CandidateIdentifierTypeID)
                         LEFT JOIN language l ON (s.languageID=l.language_id)
                     WHERE s.ID = :SID AND s.Active = 'Y'";
         $row   = $db->pselectRow(
@@ -188,8 +195,11 @@ class TimePoint implements \LORIS\StudyEntities\AccessibleResource,
             $title          = $cohortSettings['title'] ?? '';
             $this->_timePointInfo['CohortTitle'] = $title;
 
+            $identifierController           = new CandidateIdentifierController($db);
             $this->_timePointInfo['CandID']
-                = new CandID(strval($row['CandID']));
+                = $identifierController->getCandidateIdentifierFromID(
+                    (int) $row['CandID']
+                );
 
             $this->_timePointInfo['scanDone']
                 = $this->isScanDone() ? 'Y' : 'N';
@@ -263,7 +273,7 @@ class TimePoint implements \LORIS\StudyEntities\AccessibleResource,
         ?int $lang = null
     ): void {
 
-        // insert into session set CandID=$candID,
+        // insert into session using the internal CandidateID,
         // CohortID=$CohortID, VisitNo=nextVisitNumber(),
         // UserID=$State->getUsername(), etc...  NO Date_* are
         // specified here!
@@ -319,17 +329,17 @@ class TimePoint implements \LORIS\StudyEntities\AccessibleResource,
      * Validates if a given visit_label follows the study's config settings
      * and if that same visit label can be created for the given candidate.
      *
-     * @param CandID     $candid    The candidate identifier
-     * @param \ProjectID $projectID The Project identifier
-     * @param integer    $cohortID  The cohortID
-     * @param string     $visitName The visit name
+     * @param CandidateIdentifier $candid    The candidate identifier
+     * @param \ProjectID          $projectID The Project identifier
+     * @param integer             $cohortID  The cohortID
+     * @param string              $visitName The visit name
      *
      * @throws LorisException
      *
      * @return void
      */
     static function isValidVisitLabel(
-        CandID $candid,
+        CandidateIdentifier $candid,
         \ProjectID $projectID,
         int $cohortID,
         string $visitName
@@ -356,7 +366,7 @@ class TimePoint implements \LORIS\StudyEntities\AccessibleResource,
             );
         }
 
-        $candidate =& \Candidate::singleton($candid);
+        $candidate =& \Candidate::singleton($candid->value);
 
         // The function below gets a list of VisitNames from the DB, not real labels
         $timePointArray = $candidate->getListOfVisitLabels();
@@ -456,14 +466,10 @@ class TimePoint implements \LORIS\StudyEntities\AccessibleResource,
     /**
      * Returns the CandID for the candidate who had this visit.
      *
-     * @return CandID (6-10 digit) CandID for this timepoint.
+     * @return CandidateIdentifier The CandID for this timepoint.
      */
-    function getCandID(): CandID
+    function getCandID(): CandidateIdentifier
     {
-        /* _timePointInfo contains information that comes from the database
-         * which returns values in string format. CandID is used here to
-         * ensure we return a validated CandID object.
-         */
         return $this->_timePointInfo["CandID"];
     }
 
@@ -1020,7 +1026,7 @@ class TimePoint implements \LORIS\StudyEntities\AccessibleResource,
      */
     function getEffectiveDateOfBirth(): ?string
     {
-        $candidate = \Candidate::singleton($this->getCandID());
+        $candidate = \Candidate::singleton($this->getCandID()->value);
         if (!is_null($this->getCohortID())) {
             $settings = \NDB_Config::singleton()
                 ->getCohortSettings($this->getCohortID());

@@ -72,7 +72,7 @@ class Imaging_Session_ControlPanel
 
         $subjectData = [
             'sessionID' => $_REQUEST['sessionID'],
-            'candid'    => $timePoint->getCandID(),
+            'candid'    => $timePoint->getCandID()->value,
         ];
 
         $linkedInstruments
@@ -104,7 +104,7 @@ class Imaging_Session_ControlPanel
         }
         $subjectData['links'] = $links;
 
-        $candidate = \Candidate::singleton($timePoint->getCandID());
+        $candidate = \Candidate::singleton($timePoint->getCandID()->value);
 
         /* Note: the if statement below prepares parameters to use in an SQL
         * query. The $ID variable is appended directly to a SQL query string;
@@ -119,7 +119,7 @@ class Imaging_Session_ControlPanel
         } else {
             $ID = "LOWER(CONCAT(:PPSCID, '_', :PCandID, '_', :PVL, '%'))";
             $params['PPSCID']  = $candidate->getPSCID();
-            $params['PCandID'] = $timePoint->getCandID();
+            $params['PCandID'] = $timePoint->getCandID()->value;
             $params['PVL']     = $timePoint->getVisitLabel();
         }
 

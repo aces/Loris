@@ -116,8 +116,8 @@ class Imaging_Uploader extends \NDB_Menu_Filter_Form
         $this->columns      = [
             'UploadID AS Upload_ID',
             $progressSelectPart,
-            'c.CandID as ' . dgettext("loris", "DCCID"),
-            'c.PSCID',
+            'candid.Value as ' . dgettext("loris", "DCCID"),
+            'pscid.Value as PSCID',
             's.Visit_label',
             'UploadLocation AS Upload_Location',
             'UploadDate AS Upload_Date',
@@ -129,20 +129,32 @@ class Imaging_Uploader extends \NDB_Menu_Filter_Form
             's.ID AS SessionID',
         ];
         $this->validFilters = [
-            'c.CandID',
-            'c.PSCID',
+            'candid.Value',
+            'pscid.Value',
             's.Visit_label',
             'mu.IsPhantom',
         ];
         $this->query        = " FROM mri_upload mu".
                               " LEFT JOIN session s ON (s.ID = mu.SessionID)".
                               " LEFT JOIN candidate c ON (c.ID = s.CandidateID)".
+                              " LEFT JOIN candidate_identifier_types ct".
+                              " ON ct.Name = 'CandID'".
+                              " LEFT JOIN candidate_identifiers candid".
+                              " ON candid.CandidateID = c.ID".
+                              " AND candid.CandidateIdentifierTypeID".
+                              " = ct.CandidateIdentifierTypeID".
+                              " LEFT JOIN candidate_identifier_types pt".
+                              " ON pt.Name = 'PSCID'".
+                              " LEFT JOIN candidate_identifiers pscid".
+                              " ON pscid.CandidateID = c.ID".
+                              " AND pscid.CandidateIdentifierTypeID".
+                              " = pt.CandidateIdentifierTypeID".
                               " LEFT JOIN tarchive ta ON".
                               " (mu.TarchiveID = ta.TarchiveID)";
         $this->query       .= $where;
         $this->formToFilter = [
-            'CandID'      => 'c.CandID',
-            'PSCID'       => 'c.PSCID',
+            'CandID'      => 'candid.Value',
+            'PSCID'       => 'pscid.Value',
             'Visit_label' => 's.Visit_label',
             'IsPhantom'   => 'mu.IsPhantom',
         ];
@@ -391,25 +403,39 @@ class Imaging_Uploader extends \NDB_Menu_Filter_Form
             ////////////////////////////////////////////////////////////////
             if ((!empty($candid)) && (!empty($pscid)) && (!empty($visit_label))) {
                 $candidate = $db->pselectRow(
-                    "SELECT c.candid AS candid,
-                     c2.candid AS candid_with_pscid,
-                     s.visit_label,
-                     c2.active AS candidate_active,
-                     s.active AS session_active,
-                     s.ID AS SessionID
+                    "SELECT candid.Value as candid,
+                        CASE WHEN pscid.Value IS NOT NULL
+                            THEN candid.Value
+                        END AS candid_with_pscid,
+                        s.visit_label,
+                        CASE WHEN pscid.Value IS NOT NULL
+                            THEN c.Active
+                        END AS candidate_active,
+                        s.active AS session_active,
+                        s.ID AS SessionID
                      FROM candidate c
-                     LEFT JOIN candidate c2
-                     ON (c.ID=c2.ID AND c2.pscid = :pid)
-                     LEFT JOIN session s
-                     ON (s.CandidateID=c2.ID and s.visit_label = :vlabel)
-                     WHERE c.candid = :cid",
+                     JOIN candidate_identifier_types ct ON ct.Name = 'CandID'
+                        JOIN candidate_identifiers candid ON (candid.CandidateID=c.ID
+                        AND candid.CandidateIdentifierTypeID
+                        =ct.CandidateIdentifierTypeID)
+                     LEFT JOIN candidate_identifier_types pt ON pt.Name = 'PSCID'
+                     LEFT JOIN candidate_identifiers pscid ON (pscid.CandidateID=c.ID
+                        AND pscid.CandidateIdentifierTypeID
+                        =pt.CandidateIdentifierTypeID)
+                        AND pscid.Value = :pid
+                     LEFT JOIN session s ON (s.CandidateID=c.ID)
+                        AND pscid.Value IS NOT NULL
+                        AND s.visit_label = :vlabel
+                     WHERE candid.Value = :cid",
                     [
-                        ':cid'    => $candid,
+                        ':cid'    => (string) $candid,
                         ':pid'    => $pscid,
                         ':vlabel' => $visit_label,
                     ]
                 );
-                if (is_null($candidate) || $candidate["candid"] !== $candid) {
+                if (is_null($candidate)
+                    || $candidate["candid"] !== (string) $candid
+                ) {
                     array_push(
                         $errors["candID"],
                         sprintf(
@@ -646,9 +672,14 @@ class Imaging_Uploader extends \NDB_Menu_Filter_Form
                 $pname       = $pscid. "_" . $candid . "_" . $visit_label;
                 $sessionid   = $db->pselectOne(
                     "SELECT s.ID FROM session s
-                        JOIN candidate c ON c.ID=s.CandidateID
-                        WHERE c.CandID = :cid
-                        AND Visit_label =:vlabel",
+                        JOIN candidate_identifiers candid
+                            ON candid.CandidateID=s.CandidateID
+                        JOIN candidate_identifier_types ct
+                            ON ct.CandidateIdentifierTypeID
+                            =candid.CandidateIdentifierTypeID
+                            AND ct.Name='CandID'
+                        WHERE candid.Value = :cid
+                        AND s.Visit_label =:vlabel",
                     [
                         'cid'    => $candid,
                         'vlabel' => $visit_label,

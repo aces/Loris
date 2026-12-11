@@ -1058,14 +1058,45 @@ class NDB_BVL_Instrument_Test extends TestCase
     function testGetVisitLabel()
     {
         $this->_instrument->commentID = 'commentID1';
-        $this->_mockDB->expects($this->atLeastOnce())->method('pselectOne')
-            ->willReturn('123');
+
+        $this->_mockDB->method('isConnected')
+            ->willReturn(true);
+
+        $this->_mockDB->expects($this->atLeastOnce())
+            ->method('pselectOne')
+            ->willReturnOnConsecutiveCalls('123', '1');
+
         $this->_mockDB->method('pselectRow')
-            ->willReturn(
-                ['CohortID' => '2', 'ProjectID' => 1,
-                    'Visit_label' => 'V1', 'CandID' => '300123'
+            ->willReturnOnConsecutiveCalls(
+                [
+                    'CohortID'    => '2',
+                    'ProjectID'   => 1,
+                    'Visit_label' => 'V1',
+                    'CandID'      => 1,
+                ],
+                [
+                    'CandidateIdentifierID'     => 1,
+                    'CandidateID'               => 1,
+                    'CandidateIdentifierTypeID' => 1,
+                    'Value'                     => '300123',
+                    'DateAdded'                 => null,
+                    'DateEdited'                => null,
+                ],
+                [
+                    'CandidateIdentifierTypeID' => 1,
+                    'Name'                      => 'CandID',
+                    'Format'                    => '{NUMERIC:6}',
+                    'IsRequired'                => 1,
+                    'IsUnique'                  => 1,
+                    'AutoGenerate'              => 1,
+                    'AllowMultiple'             => 0,
+                    'permID'                    => null,
                 ]
             );
+
+        $this->_mockDB->method('pselectCol')
+            ->willReturn([]);
+
         $this->assertEquals("V1", $this->_instrument->getVisitLabel());
     }
 
@@ -1079,20 +1110,44 @@ class NDB_BVL_Instrument_Test extends TestCase
     function testGetCohortID()
     {
         $this->_instrument->commentID = 'commentID1';
-        $this->_mockDB->expects($this->atLeastOnce())->method('pselectOne')
-            ->with(
-                "SELECT SessionID FROM flag WHERE CommentID = :CID",
-                ['CID' => 'commentID1']
-            )
-            ->willReturn('123');
+
+        $this->_mockDB->method('isConnected')
+            ->willReturn(true);
+
+        $this->_mockDB->expects($this->atLeastOnce())
+            ->method('pselectOne')
+            ->willReturnOnConsecutiveCalls('123', '1');
+
         $this->_mockDB->method('pselectRow')
-            ->willReturn(
+            ->willReturnOnConsecutiveCalls(
                 [
                     'CohortID'  => '2',
                     'ProjectID' => '1',
-                    'CandID'    => '300123'
+                    'CandID'    => 1,
+                ],
+                [
+                    'CandidateIdentifierID'     => 1,
+                    'CandidateID'               => 1,
+                    'CandidateIdentifierTypeID' => 1,
+                    'Value'                     => '300123',
+                    'DateAdded'                 => null,
+                    'DateEdited'                => null,
+                ],
+                [
+                    'CandidateIdentifierTypeID' => 1,
+                    'Name'                      => 'CandID',
+                    'Format'                    => '{NUMERIC:6}',
+                    'IsRequired'                => 1,
+                    'IsUnique'                  => 1,
+                    'AutoGenerate'              => 1,
+                    'AllowMultiple'             => 0,
+                    'permID'                    => null,
                 ]
             );
+
+        $this->_mockDB->method('pselectCol')
+            ->willReturn([]);
+
         $this->assertEquals(2, $this->_instrument->getCohortID());
     }
 
@@ -2101,6 +2156,12 @@ class NDB_BVL_Instrument_Test extends TestCase
         $this->_DB->run("DROP TEMPORARY TABLE IF EXISTS flag");
         $this->_DB->run("DROP TEMPORARY TABLE IF EXISTS session");
         $this->_DB->run("DROP TEMPORARY TABLE IF EXISTS candidate");
+        $this->_DB->run(
+            "DROP TEMPORARY TABLE IF EXISTS candidate_identifiers"
+        );
+        $this->_DB->run(
+            "DROP TEMPORARY TABLE IF EXISTS candidate_identifier_types"
+        );
         $this->_DB->run("DROP TEMPORARY TABLE IF EXISTS medical_history");
         $this->_DB->run("DROP TEMPORARY TABLE IF EXISTS test_battery");
         $this->_DB->run("DROP TEMPORARY TABLE IF EXISTS parameter_type");
@@ -2152,18 +2213,62 @@ class NDB_BVL_Instrument_Test extends TestCase
             "candidate",
             [
                 [
-                    'ID'     => 1,
-                    'CandID' => 100000,
-                    'DoB'    => '1999-01-01',
-                    'DoD'    => '2016-01-01',
-                    'PSCID'  => '345'
+                    'ID'  => 1,
+                    'DoB' => '1999-01-01',
+                    'DoD' => '2016-01-01'
                 ],
                 [
-                    'ID'     => 2,
-                    'CandID' => 100001,
-                    'DoB'    => '1999-01-01',
-                    'DoD'    => '2016-01-01',
-                    'PSCID'  => '346'
+                    'ID'  => 2,
+                    'DoB' => '1999-01-01',
+                    'DoD' => '2016-01-01'
+                ]
+            ]
+        );
+        $this->_DB->setFakeTableData(
+            "candidate_identifier_types",
+            [
+                [
+                    'CandidateIdentifierTypeID' => 1,
+                    'Name'                      => 'PSCID',
+                    'Format'                    => '{NUMERIC:3}',
+                    'IsRequired'                => 1,
+                    'IsUnique'                  => 1,
+                    'AutoGenerate'              => 1,
+                    'AllowMultiple'             => 0,
+                ],
+                [
+                    'CandidateIdentifierTypeID' => 2,
+                    'Name'                      => 'CandID',
+                    'Format'                    => '{NUMERIC:6}',
+                    'IsRequired'                => 1,
+                    'IsUnique'                  => 1,
+                    'AutoGenerate'              => 1,
+                    'AllowMultiple'             => 0,
+                ]
+            ]
+        );
+        $this->_DB->setFakeTableData(
+            "candidate_identifiers",
+            [
+                [
+                    'CandidateID'               => 1,
+                    'CandidateIdentifierTypeID' => 1,
+                    'Value'                     => '345',
+                ],
+                [
+                    'CandidateID'               => 2,
+                    'CandidateIdentifierTypeID' => 1,
+                    'Value'                     => '346',
+                ],
+                [
+                    'CandidateID'               => 1,
+                    'CandidateIdentifierTypeID' => 2,
+                    'Value'                     => '100000',
+                ],
+                [
+                    'CandidateID'               => 2,
+                    'CandidateIdentifierTypeID' => 2,
+                    'Value'                     => '100001',
                 ]
             ]
         );

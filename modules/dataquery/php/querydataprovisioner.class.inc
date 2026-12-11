@@ -2,7 +2,7 @@
 
 namespace LORIS\dataquery;
 use \LORIS\Data\ProvisionerInstance;
-
+use LORIS\StudyEntities\Candidate\CandidateIdentifier;
 /**
  * A QueryDataProvisioner is a LORIS data provisioner which retrieves
  * the data for a query run from the data query tool.
@@ -98,9 +98,9 @@ class QueryDataProvisioner extends ProvisionerInstance
      *
      * It is expected that the iterators return values sorted by CandID.
      *
-     * @param array $candidates The candidates we expect results for
-     * @param array $iterators  The iterators to combine
-     * @param array $fields     The expected fields
+     * @param CandidateIdentifier[] $candidates The candidates we expect results for
+     * @param array                 $iterators  The iterators to combine
+     * @param array                 $fields     The expected fields
      *
      * @return \Traversable
      */
@@ -109,8 +109,9 @@ class QueryDataProvisioner extends ProvisionerInstance
         array $iterators,
         array $fields,
     ) {
-        foreach ($candidates as $candID) {
-            $val = [];
+        foreach ($candidates as $candidate) {
+            $candID = $candidate->value;
+            $val    = [];
             // Initialize the row to ensure there's no unset indexes for
             // the DataIteratorBinaryStream when it does array_join.
             for ($i = 0; $i < count($fields); $i++) {
@@ -133,14 +134,11 @@ class QueryDataProvisioner extends ProvisionerInstance
 
                 // The candidate data must have been sorted by
                 // CandID for our logic to work.
-                // Convert to an int for the comparison so that <=
-                // works. (We can't do a <= comparison on a CandID
-                // object)
-                assert("$candID" <= "$modcandidate");
+                assert($candID <= $modcandidate);
 
                 // If the module has data for this candID, populate it,
                 // if not, don't advance the iterator.
-                if ("$modcandidate" == "$candID") {
+                if ($modcandidate === $candID) {
                     // Go through each field and put the data in the right
                     // index if applicable.
                     $data = $moduledata->current();
@@ -165,7 +163,7 @@ class QueryDataProvisioner extends ProvisionerInstance
 
             // We've went through all the module iterators and can
             // now yield the value for this CandID's row.
-            yield "$candID" => $val;
+            yield $candID => $val;
         }
     }
 

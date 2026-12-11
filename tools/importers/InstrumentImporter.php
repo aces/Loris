@@ -75,10 +75,14 @@ class InstrumentImporter extends DataImporter
         $query = 'SELECT f.CommentID
             FROM flag f
             INNER JOIN session s ON s.ID = f.SessionID
-            INNER JOIN candidate c ON c.CandID = s.CandID
+            INNER JOIN candidate c ON c.ID = s.CandidateID
+            INNER JOIN candidate_identifier_types ct ON ct.Name="CandID"
+            INNER JOIN candidate_identifiers candid
+                ON (candid.CandidateID=c.ID
+                AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
             JOIN test_names tn ON tn.ID = f.TestID
-            WHERE c.CandID = :newCandID 
-            AND s.Visit_label = :visitLabel 
+            WHERE candid.Value = :newCandID
+            AND s.Visit_label = :visitLabel
             AND tn.test_name = :table
             AND f.CommentID NOT LIKE "DDE%"';
 

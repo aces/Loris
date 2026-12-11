@@ -96,7 +96,7 @@ class Statistics_DD_Site extends statistics_site
                 AND s.Current_stage <> 'Recycling Bin'
                 $this->query_criteria
                 AND f.Data_entry='Complete' AND f.Administration='All'
-                AND i.CommentID LIKE 'DDE%' ORDER BY c.PSCID",
+                AND i.CommentID LIKE 'DDE%'",
             $this->query_vars
         );
     }
@@ -119,16 +119,22 @@ class Statistics_DD_Site extends statistics_site
         $DB = $this->loris->getDatabaseConnection();
         $safe_instrument = $DB->escape($instrument);
         $result          = $DB->pselect(
-            "SELECT s.CandidateID, f.SessionID, i.CommentID, c.PSCID,
+            "SELECT s.CandidateID, f.SessionID, i.CommentID,
+                pscid.Value AS PSCID,
                 lower(s.Visit_label) as Visit_label
-                FROM session s, candidate c, flag f, $safe_instrument i
-                WHERE s.ID=f.SessionID AND f.CommentID=i.CommentID AND
-                s.CandidateID=c.ID  AND s.Active='Y'
+                FROM session s
+                JOIN candidate c ON s.CandidateID=c.ID
+                JOIN flag f ON s.ID=f.SessionID
+                JOIN $safe_instrument i ON f.CommentID=i.CommentID
+                LEFT JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+                LEFT JOIN candidate_identifiers pscid ON (pscid.CandidateID=c.ID
+                    AND pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID)
+                WHERE s.Active='Y'
                 AND s.CenterID <> '1'
                 $this->query_criteria
                 AND s.Current_stage <> 'Recycling Bin'
                 AND (f.Data_entry is NULL OR f.Data_entry<>'Complete')
-                AND i.CommentID LIKE 'DDE%' ORDER BY c.PSCID",
+                AND i.CommentID LIKE 'DDE%' ORDER BY pscid.Value",
             $this->query_vars
         );
         return iterator_to_array($result);

@@ -4,7 +4,6 @@ namespace LORIS\instruments;
 
 use \Psr\Http\Message\ServerRequestInterface;
 use \Psr\Http\Message\ResponseInterface;
-use \LORIS\StudyEntities\Candidate\CandID;
 
 /**
  * The VisitSummary endpoint returns a summary of instrument
@@ -49,8 +48,12 @@ class VisitSummary extends \NDB_Page
 
         switch ($request->getMethod()) {
         case 'GET':
+            $candID = $params['CandID'];
+            if (!\Candidate::validateCandID($candID)) {
+                throw new \DomainException('The value is not valid');
+            }
             return $this->_handleGET(
-                new CandID($params['CandID']),
+                $candID,
                 $params['VisitLabel'],
                 $user,
             );
@@ -64,14 +67,14 @@ class VisitSummary extends \NDB_Page
     /**
      * Helper to specifically handle GET HTTP methods to the endpoint.
      *
-     * @param CandID $candid     The CandID for the visit.
+     * @param string $candid     The CandID for the visit.
      * @param string $visitLabel The visit label string.
      * @param \User  $user       The user accessing the endpoint
      *
      * @return ResponseInterface
      */
     private function _handleGET(
-        CandID $candid, string $visitLabel, \User $user
+        string $candid, string $visitLabel, \User $user
     ) : ResponseInterface {
         $DB = \NDB_Factory::singleton()->database();
 
@@ -86,8 +89,12 @@ class VisitSummary extends \NDB_Page
                 LEFT JOIN conflicts_unresolved cu
                     ON (cu.CommentId1=f.CommentID OR cu.CommentID2=f.CommentID)
                 LEFT JOIN candidate c ON (c.ID=s.CandidateID)
+                JOIN candidate_identifier_types ct ON ct.Name = 'CandID'
+                JOIN candidate_identifiers candid ON (candid.CandidateID=c.ID
+                    AND candid.CandidateIdentifierTypeID
+                    =ct.CandidateIdentifierTypeID)
             WHERE c.Active='Y' AND s.Active='Y' AND
-                c.CandID=:candid AND s.Visit_label=:vl
+                candid.Value=:candid AND s.Visit_label=:vl
                 AND f.CommentID NOT LIKE 'DDE%'
             GROUP BY
                 s.Visit_label,

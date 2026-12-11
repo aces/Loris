@@ -63,7 +63,7 @@ class ViewSession extends \NDB_Form
         $session   = \TimePoint::singleton(
             new \SessionID(strval($_REQUEST['sessionID']))
         );
-        $candid    = $session->getCandID();
+        $candid    = $session->getCandID()->value;
         $candidate = \Candidate::singleton($candid);
 
         if ($candidate->getEntityType() == 'Scanner') {
@@ -210,7 +210,7 @@ class ViewSession extends \NDB_Form
             $FileID       = intval($fileRow['FileID']);
             $Filename     = basename($FullFilename);
             $APIFile      = $baseurl . "/api/v0.0.3/candidates/"
-                    . $timePoint->getCandID() . "/"
+                    . $timePoint->getCandID()->value . "/"
                     . $timePoint->getVisitLabel()
                     . "/images/"
                     . $Filename;
@@ -544,7 +544,7 @@ class ViewSession extends \NDB_Form
             $timePoint   =& \TimePoint::singleton(
                 new \SessionID(strval($this->sessionID))
             );
-            $candid      = $timePoint->getCandID();
+            $candid      = $timePoint->getCandID()->value;
             $candidateID = \Candidate::singleton($candid)->getID();
             $visit_label = $timePoint->getData('Visit_label');
 
@@ -815,8 +815,8 @@ class ViewSession extends \NDB_Form
                 $timePoint   =& \TimePoint::singleton(
                     new \SessionID(strval($this->sessionID))
                 );
-                $candid      = $timePoint->getCandID();
-                $candidate   =& \Candidate::singleton($timePoint->getCandID());
+                $candid      = $timePoint->getCandID()->value;
+                $candidate   =& \Candidate::singleton($candid);
                 $pscid       = $candidate->getPSCID();
                 $visit_label = $timePoint->getVisitLabel();
                 $not_status  = ($_POST['visit_pending'] == 'Y' ? 'Pending ' : '')
@@ -948,10 +948,12 @@ class ViewSession extends \NDB_Form
         $subjectData['mriqcstatus']  = $qcstatus['MRIQCStatus'];
         $subjectData['mriqcpending'] = $qcstatus['MRIQCPending'];
         $subjectData['mricaveat']    = $qcstatus['MRICaveat'];
-        $subjectData['candid']       = $timePoint->getCandID();
+        $subjectData['candid']       = $timePoint->getCandID()->value;
         $subjectData['scanner']      = $this->scanner;
 
-        $candidate            =& \Candidate::singleton($timePoint->getCandID());
+        $candidate            =& \Candidate::singleton(
+            $timePoint->getCandID()->value
+        );
         $subjectData['pscid'] = $candidate->getPSCID();
         $subjectData['dob']   = $candidate->getCandidateDoB();
         $subjectData['edc']   = $candidate->getCandidateEDC();
@@ -968,7 +970,7 @@ class ViewSession extends \NDB_Form
         } else {
             $ID = "LOWER(CONCAT(:PPSCID, '_', :PCandID, '_', :PVL, '%'))";
             $params['PPSCID']  = $candidate->getPSCID();
-            $params['PCandID'] = $timePoint->getCandID();
+            $params['PCandID'] = $timePoint->getCandID()->value;
             $params['PVL']     = $timePoint->getVisitLabel();
         }
         $tarchiveIDs = $this->_DB->pselect(

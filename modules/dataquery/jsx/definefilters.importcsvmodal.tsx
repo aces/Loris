@@ -5,6 +5,7 @@ import Papa from 'papaparse';
 import swal from 'sweetalert2';
 import {FileElement} from 'jsx/Form';
 import {useTranslation} from 'react-i18next';
+import {DictionaryCategory} from './types';
 
 /**
  * Render a modal window for adding a filter
@@ -13,12 +14,14 @@ import {useTranslation} from 'react-i18next';
  * @param props.setQuery - Function to set the current criteria
  * @param props.closeModal - Callback to close the current modal
  * @param props.visitLabels - Array of allowed visit label values
+ * @param props.identifierFields - Available candidate identifier fields
  * @returns - The import modal window
  */
 function ImportCSVModal(props: {
     setQuery: (root: QueryGroup) => void,
     closeModal: () => void,
     visitLabels: string[],
+    identifierFields: DictionaryCategory,
 }) {
   const {t} = useTranslation('dataquery');
   const [csvFile, setCSVFile] = useState<string|null>(null);
@@ -47,7 +50,7 @@ function ImportCSVModal(props: {
       resolve(null);
     });
 
-  const candIDRegex = new RegExp('^[1-9][0-9]{5}$');
+  const candIDRegex = new RegExp('^[1-9][0-9]{5,9}$');
   const pscidRegex = new RegExp('^(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]+$');
 
   /**
@@ -135,6 +138,20 @@ function ImportCSVModal(props: {
       }
     }
 
+    const identifierField = Object.keys(props.identifierFields).find(
+      (field) => props.identifierFields[field].description === idType,
+    );
+
+    if (!identifierField) {
+      swal.fire({
+        type: 'error',
+        title: t('Invalid value', {ns: 'dataquery'}),
+        text: t('Invalid response', {ns: 'dataquery'}),
+      });
+      setCSVFile(null);
+      return;
+    }
+
     // Now that it's been validated, build a new query
     const newQuery = new QueryGroup('or');
     for (let i = startLine; i < value.data.length; i++) {
@@ -142,9 +159,9 @@ function ImportCSVModal(props: {
         const sessionGroup = new QueryGroup('and');
         sessionGroup.addTerm(
           new QueryTerm(
-            'candidate_parameters',
+            'candidate_identifiers',
             'Identifiers',
-            idType,
+            identifierField,
             'eq',
             value.data[i][0],
           ),
@@ -162,9 +179,9 @@ function ImportCSVModal(props: {
       } else {
         newQuery.addTerm(
           new QueryTerm(
-            'candidate_parameters',
+            'candidate_identifiers',
             'Identifiers',
-            idType,
+            identifierField,
             'eq',
             value.data[i][0],
           ),

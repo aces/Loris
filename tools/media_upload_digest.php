@@ -42,13 +42,19 @@ $startDate = date('Y-m-d H:i:s', strtotime("-$num $timespan"));
 
 // Selects file information for files uploaded since the startDate
 $allUploadedFiles = $DB->pselect(
-    "SELECT PSCID, file_name, last_modified, uploaded_by, s.ProjectID, p.Alias
-    FROM media m 
-    JOIN session s ON (m.session_id=s.ID)
-    JOIN candidate c ON (s.CandidateID=c.ID)
-    JOIN Project p ON (s.ProjectID=p.ProjectID)
-    WHERE hide_file <> 1 
-    AND last_modified > :startDate",
+    "SELECT COALESCE(pscid.Value, '') AS PSCID,
+        file_name, last_modified, uploaded_by, s.ProjectID, p.Alias
+     FROM media m
+     JOIN session s ON (m.session_id=s.ID)
+     JOIN candidate c ON (s.CandidateID=c.ID)
+     JOIN Project p ON (s.ProjectID=p.ProjectID)
+     LEFT JOIN candidate_identifier_types pt
+         ON pt.Name = 'PSCID'
+     LEFT JOIN candidate_identifiers pscid
+         ON pscid.CandidateID = c.ID
+         AND pscid.CandidateIdentifierTypeID = pt.CandidateIdentifierTypeID
+     WHERE hide_file <> 1
+         AND last_modified > :startDate",
     ['startDate' => $startDate]
 );
 

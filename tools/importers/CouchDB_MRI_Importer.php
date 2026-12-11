@@ -103,8 +103,9 @@ class CouchDBMRIImporter
     {
 
         $s     = $ScanTypes;
-        $Query = "SELECT c.PSCID, s.Visit_label, s.ID as SessionID, fmric.Comment
-          as QCComment";
+        $Query = "SELECT COALESCE(pscid.Value, '') AS PSCID,
+                    s.Visit_label, s.ID as SessionID, fmric.Comment
+                as QCComment";
 
         foreach ($s as $scan) {
             $scantype = $scan['ScanType'];
@@ -171,6 +172,11 @@ class CouchDBMRIImporter
 
         $Query .= " FROM session s"
                 . " JOIN candidate c ON (c.ID = s.CandidateID)"
+                . " LEFT JOIN candidate_identifier_types pt ON pt.Name='PSCID'"
+                . " LEFT JOIN candidate_identifiers pscid"
+                . " ON (pscid.CandidateID=c.ID"
+                . " AND pscid.CandidateIdentifierTypeID"
+                . "=pt.CandidateIdentifierTypeID)"
                 . " LEFT JOIN feedback_mri_comments fmric"
                 . " ON (fmric.SessionID=s.ID)"
                 . " LEFT JOIN feedback_mri_comment_types fmct"

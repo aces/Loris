@@ -447,6 +447,9 @@ function DefineFilters(props: {
       setQuery={props.setQuery}
       closeModal={() => setCSVModal(false)}
       visitLabels={props.visitLabels}
+      identifierFields={
+        props.fulldictionary['candidate_identifiers']?.['Identifiers'] ?? {}
+      }
     />
   ) : '';
 

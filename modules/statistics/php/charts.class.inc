@@ -133,7 +133,7 @@ class Charts extends \NDB_Page
         $list_of_sites = $user->getStudySites();
 
         $data = $DB->pselectColWithIndexKey(
-            "SELECT COUNT(c.CandID), c.RegistrationCenterID as CenterID
+            "SELECT COUNT(c.ID), c.RegistrationCenterID as CenterID
                 FROM candidate c
                 {$conditions['sessionJoin']}
                 {$conditions['participantStatusJoin']}
@@ -177,7 +177,7 @@ class Charts extends \NDB_Page
 
         $data           = $DB->pselect(
             "
-                SELECT COUNT(c.CandID) as Count,
+                SELECT COUNT(c.ID) as Count,
                     c.RegistrationCenterID as SiteID,
                     c.Sex as Sex,
                     s.Name as SexLabel,
@@ -275,7 +275,7 @@ class Charts extends \NDB_Page
         $DB = \NDB_Factory::singleton()->database();
 
         $dates = $DB->pselect(
-            "SELECT DISTINCT c.CandID, c.DoB, c.Date_registered
+            "SELECT DISTINCT c.ID, c.DoB, c.Date_registered
             FROM candidate c
             {$conditions['sessionJoin']}
             {$conditions['participantStatusJoin']}
@@ -433,7 +433,7 @@ class Charts extends \NDB_Page
         $DB = \NDB_Factory::singleton()->database();
 
         $candidates = $DB->pselect(
-            "SELECT DISTINCT c.CandID, c.Ethnicity
+            "SELECT DISTINCT c.ID, c.Ethnicity
             FROM candidate c
             {$conditions['sessionJoin']}
             {$conditions['participantStatusJoin']}
@@ -602,7 +602,7 @@ class Charts extends \NDB_Page
         $list_of_sites = $user->getStudySites();
 
         $recruitment_summary = $DB->pselect(
-            "SELECT COUNT(c.CandID) as Count,
+            "SELECT COUNT(c.ID) as Count,
             MONTH(c.Date_registered) as Month,
             YEAR(c.Date_registered) as Year,
             c.RegistrationCenterID as SiteID

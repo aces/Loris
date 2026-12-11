@@ -58,14 +58,37 @@ class CandidateImporter extends DataImporter
         unset($data['PSCID']);
 
         // Get the new PSCID value using the old PSCID found in the row.
-        $where = [
-            'PSCID' => $this->newPSCID(
-                $row[$this->dataHeaders[parent::OLD_PSCID]]
-            )
-        ];
-        $this->UPDATEQueue[] = [
-            'data'  => $data,
-            'where' => $where
-        ];
+        $newPSCID = $this->newPSCID(
+            $row[$this->dataHeaders[parent::OLD_PSCID]]
+        );
+
+        $identifierData = [];
+
+        foreach (['CandID', 'ExternalID'] as $identifier) {
+            if (array_key_exists($identifier, $data)) {
+                $identifierData[$identifier] = $data[$identifier];
+                unset($data[$identifier]);
+            }
+        }
+
+        $qualifiedData = [];
+        foreach ($data as $column => $value) {
+            $qualifiedData["c.$column"] = $value;
+        }
+
+        if (!empty($qualifiedData)) {
+            $this->UPDATEQueue[] = [
+                'table'           => "candidate c
+                LEFT JOIN candidate_identifier_types pt
+                    ON pt.Name = 'PSCID'
+                LEFT JOIN candidate_identifiers pscid
+                    ON pscid.CandidateID = c.ID
+                    AND pscid.CandidateIdentifierTypeID
+                        = pt.CandidateIdentifierTypeID",
+                'data'            => $qualifiedData,
+                'where'           => [],
+                'whereExpression' => "COALESCE(pscid.Value, '') = '$newPSCID'",
+            ];
+        }
     }
 }

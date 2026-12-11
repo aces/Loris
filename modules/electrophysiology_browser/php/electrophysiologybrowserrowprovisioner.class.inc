@@ -45,8 +45,8 @@ class ElectrophysiologyBrowserRowProvisioner
             $loris,
             "SELECT
               psc.Name                                  AS Site,
-              c.PSCID                                   AS PSCID,
-              c.CandID                                      AS DCCID,
+              pscid.Value                               AS PSCID,
+              candid.Value                              AS DCCID,
               Project.Name                              AS Project,
               s.Visit_label                             AS Visit_Label,
               (
@@ -76,6 +76,14 @@ class ElectrophysiologyBrowserRowProvisioner
               JOIN ephys_browser_file_type ebft ON (ebft.Type=pf.FileType)
               LEFT JOIN session s   ON (s.ID=pf.SessionID)
               LEFT JOIN candidate c ON (c.ID=s.CandidateID)
+              LEFT JOIN candidate_identifier_types ct ON ct.Name='CandID'
+              LEFT JOIN candidate_identifiers candid
+                  ON candid.CandidateID=c.ID
+                  AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID
+              LEFT JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+              LEFT JOIN candidate_identifiers pscid
+                  ON pscid.CandidateID=c.ID
+                  AND pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID
               LEFT JOIN psc         ON (s.CenterID=psc.CenterID)
               LEFT JOIN Project     ON (s.ProjectID=Project.ProjectID)
               LEFT JOIN physiological_output_type pot

@@ -45,7 +45,7 @@ class SurveyAccountsProvisioner
         parent::__construct(
             $loris,
             "SELECT
-                c.PSCID AS PSCID,
+                pscid.Value AS PSCID,
                 s.Visit_label AS Visit,
                 p.Test_name as SurveyName,
                 p.OneTimePassword as URL,
@@ -55,6 +55,9 @@ class SurveyAccountsProvisioner
              FROM participant_accounts p
                 JOIN session s ON (p.SessionID=s.ID)
                 JOIN candidate c ON (c.ID=s.CandidateID)
+                LEFT JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+                LEFT JOIN candidate_identifiers pscid ON (pscid.CandidateID=c.ID
+                    AND pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID)
              WHERE c.Active = 'Y'
                 AND s.Active = 'Y'
              ORDER BY PSCID",
