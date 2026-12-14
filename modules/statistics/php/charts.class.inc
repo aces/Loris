@@ -430,10 +430,10 @@ class Charts extends \NDB_Page
     {
         $conditions = $this->_buildQueryConditions($request);
 
-        $DB = \NDB_Factory::singleton()->database();
+        $DB = $this->loris->getDatabaseConnection();
 
-        $candidates = $DB->pselect(
-            "SELECT DISTINCT c.CandID, c.Ethnicity
+        $ethnicities = $DB->pselectColWithIndexKey(
+            "SELECT c.Ethnicity, COUNT(c.ID)
             FROM candidate c
             {$conditions['sessionJoin']}
             {$conditions['participantStatusJoin']}
@@ -443,23 +443,11 @@ class Charts extends \NDB_Page
             {$conditions['cohortQuery']}
             {$conditions['visitQuery']}
             {$conditions['siteQuery']}
-            {$conditions['participantStatusQuery']}",
-            $conditions['params']
+	{$conditions['participantStatusQuery']}"
+            . ' GROUP BY c.Ethnicity',
+            $conditions['params'],
+            'Ethnicity',
         );
-
-        // Initialize an array to store the ethnicities
-        $ethnicities = [];
-
-        foreach ($candidates as $_ => $value) {
-            // Check if the ethnicity already exists in the array
-            if (!isset($ethnicities[$value["Ethnicity"]])) {
-                // If not, create a new entry with the ethnicity as the key
-                $ethnicities[$value["Ethnicity"]] = 0;
-            }
-
-            // Increment the count for the corresponding ethnicity
-            ++$ethnicities[$value["Ethnicity"]];
-        }
 
         // Convert into the desired format
         $recruitmentByEthnicityData = [];
