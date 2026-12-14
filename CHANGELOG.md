@@ -8,6 +8,11 @@ core section.***
 - ***When possible please provide the number of the pull request(s) containing the 
 changes in the following format: PR #1234***
 
+## Unreleased
+### Core
+#### Bug Fixes
+- Translate instrument full names in `NDB_BVL_Instrument_LINST::getFullName()` and `LegacyInstrumentTrait::getFullName()` using the instrument's textdomain (Issue #11228)
+
 ## LORIS 28.0 (Release Date: 2026-02-27)
 ### Core
 #### Summary

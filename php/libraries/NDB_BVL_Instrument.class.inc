@@ -3734,11 +3734,7 @@ abstract class NDB_BVL_Instrument extends NDB_Page
 
         $instrumentNames = [];
         foreach ($instrumentsList as $testName => $instrument) {
-            $fullName = $instrument->getFullName();
-            $instrumentNames[$testName] = dgettext(
-                'test_names',
-                $fullName
-            );
+            $instrumentNames[$testName] = $instrument->getFullName();
         }
 
         // sort array by instrument name for modules that rely on ordering

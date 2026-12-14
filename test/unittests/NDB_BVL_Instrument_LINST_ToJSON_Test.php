@@ -285,5 +285,105 @@ class NDB_BVL_Instrument_LINST_ToJSON_Test extends TestCase
         $this->assertArrayHasKey('Meta', $outArray);
         $this->assertArrayHasKey('Elements', $outArray);
     }
+
+    /**
+     * Test that getFullName returns null when unset and returns the title
+     * safely when no translation entry exists.
+     *
+     * @return void
+     */
+    public function testGetFullName(): void
+    {
+        $linst = $this->getMockBuilder('\Loris\Behavioural\NDB_BVL_Instrument_LINST')
+            ->disableOriginalConstructor()
+            ->onlyMethods(['getSessionID'])
+            ->getMock();
+        $linst->method('getSessionID')->willReturn(new \SessionID("123456"));
+        $linst->form     = new \LorisForm();
+        $linst->testName = "Test";
+        $linst->name     = "test";
+
+        $this->assertNull($linst->getFullName());
+
+        $instrument = "table{@}Test\ntitle{@}Test Instrument";
+        $base64     = "data://text/plain;base64," . base64_encode($instrument);
+        try {
+            $linst->loadInstrumentFile($base64, true);
+        } catch (\NotFound $e) {
+            // ignore
+        }
+
+        $this->assertSame('Test Instrument', $linst->getFullName());
+    }
+
+    /**
+     * Test that getFullName returns the translated title when a locale
+     * translation is available.
+     *
+     * @return void
+     */
+    public function testGetFullNameTranslated(): void
+    {
+        $locale = setlocale(
+            LC_MESSAGES,
+            'fr_FR.UTF-8',
+            'fr_FR.utf8',
+            'en_US.UTF-8',
+            'en_US.utf8'
+        );
+        if ($locale === false || trim((string) shell_exec('which msgfmt')) === '') {
+            $this->markTestSkipped(
+                'A non-C UTF-8 locale and msgfmt are required for gettext test.'
+            );
+        }
+
+        $tmpDir = sys_get_temp_dir() . '/loris_linst_i18n_' . uniqid();
+        mkdir($tmpDir . '/fr/LC_MESSAGES', 0777, true);
+        $po  = "msgid \"\"\nmsgstr \"Content-Type: text/plain; charset=UTF-8\\n\"\n";
+        $po .= "msgid \"Test Instrument\"\nmsgstr \"Instrument de Test\"\n";
+        file_put_contents($tmpDir . '/testlinst.po', $po);
+        exec(
+            'msgfmt -o ' . escapeshellarg($tmpDir . '/fr/LC_MESSAGES/testlinst.mo')
+            . ' ' . escapeshellarg($tmpDir . '/testlinst.po')
+        );
+
+        $origLang     = getenv('LANG');
+        $origLanguage = getenv('LANGUAGE');
+        try {
+            putenv('LANGUAGE=fr');
+            bindtextdomain('testlinst', $tmpDir);
+            bind_textdomain_codeset('testlinst', 'UTF-8');
+
+            $linst = $this->getMockBuilder(
+                '\Loris\Behavioural\NDB_BVL_Instrument_LINST'
+            )
+                ->disableOriginalConstructor()
+                ->onlyMethods(['getSessionID'])
+                ->getMock();
+            $linst->method('getSessionID')->willReturn(new \SessionID('123456'));
+            $linst->form     = new \LorisForm();
+            $linst->testName = 'testlinst';
+            $linst->name     = 'testlinst';
+
+            $instrument = "table{@}testlinst\ntitle{@}Test Instrument";
+            $base64     = 'data://text/plain;base64,' . base64_encode($instrument);
+            try {
+                $linst->loadInstrumentFile($base64, true);
+            } catch (\NotFound $e) {
+                // ignore
+            }
+
+            $this->assertSame('Instrument de Test', $linst->getFullName());
+        } finally {
+            putenv($origLang !== false ? "LANG=$origLang" : 'LANG');
+            putenv($origLanguage !== false ? "LANGUAGE=$origLanguage" : 'LANGUAGE');
+            setlocale(LC_MESSAGES, '');
+            @unlink($tmpDir . '/fr/LC_MESSAGES/testlinst.mo');
+            @unlink($tmpDir . '/testlinst.po');
+            @rmdir($tmpDir . '/fr/LC_MESSAGES');
+            @rmdir($tmpDir . '/fr');
+            @rmdir($tmpDir);
+        }
+    }
 }
 

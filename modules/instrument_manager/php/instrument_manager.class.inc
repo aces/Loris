@@ -144,12 +144,16 @@ class Instrument_Manager extends \DataFrameworkMenu
                 '',
             );
 
+            $fullName = $inst instanceof \Loris\Behavioural\NDB_BVL_Instrument_LINST
+                ? $inst->getUntranslatedFullName()
+                : $inst->getFullName();
+
             $DB = $this->loris->getDatabaseConnection();
             $DB->insert(
                 "test_names",
                 [
                     'test_name' => $instrument,
-                    'Full_name' => $inst->getFullName(),
+                    'Full_name' => $fullName,
                     'Sub_group' => 1,
                 ]
             );

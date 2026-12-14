@@ -52,10 +52,14 @@ trait LegacyInstrumentTrait
      */
     public function getFullName(): ?string
     {
-        return $this->loris->getDatabaseConnection()->pselectOne(
+        $fullName = $this->loris->getDatabaseConnection()->pselectOne(
             "SELECT Full_name FROM test_names WHERE Test_name=:TN",
             ['TN' => $this->testName]
         );
+        if ($fullName === null || empty($this->testName)) {
+            return $fullName;
+        }
+        return dgettext($this->testName, $fullName);
     }
 
     /**

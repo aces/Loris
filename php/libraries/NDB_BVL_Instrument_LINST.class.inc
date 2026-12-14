@@ -1170,6 +1170,24 @@ class NDB_BVL_Instrument_LINST extends \NDB_BVL_Instrument
      */
     public function getFullName(): ?string
     {
+        if ($this->fullName === null) {
+            return null;
+        }
+        $domain = $this->name ?? $this->testName;
+        if (empty($domain)) {
+            return $this->fullName;
+        }
+        return dgettext($domain, $this->fullName);
+    }
+
+    /**
+     * Return the original, untranslated full name for the
+     * current instrument.
+     *
+     * @return ?string the untranslated full name of the instrument
+     */
+    public function getUntranslatedFullName(): ?string
+    {
         return $this->fullName;
     }
 
