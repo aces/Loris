@@ -1,22 +1,23 @@
-import {createRoot} from 'react-dom/client';
-import React, {useEffect, useState} from 'react';
+import { createRoot } from 'react-dom/client';
+import React, { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import Recruitment from './widgets/recruitment';
 import StudyProgression from './widgets/studyprogression';
-import {fetchData} from './Fetch';
+import AdminStats from './widgets/adminstats';
+import { fetchData } from './Fetch';
 import Modal from 'Modal';
 import Loader from 'Loader';
 import Panel from 'Panel';
 
-import {useTranslation} from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 
 import '../css/WidgetIndex.css';
 
-import {setupCharts, unloadCharts} from './widgets/helpers/chartBuilder';
+import { setupCharts, unloadCharts } from './widgets/helpers/chartBuilder';
 import jaStrings from '../locale/ja/LC_MESSAGES/statistics.json';
+import hiStrings from '../locale/hi/LC_MESSAGES/statistics.json';
 import frStrings from '../locale/fr/LC_MESSAGES/statistics.json';
 import zhStrings from '../locale/zh/LC_MESSAGES/statistics.json';
-import hiStrings from '../locale/hi/LC_MESSAGES/statistics.json';
 
 /**
  * Empty panel content shown when the study has no collected data yet.
@@ -26,7 +27,7 @@ import hiStrings from '../locale/hi/LC_MESSAGES/statistics.json';
  */
 const emptyState = (t) => (
   <div className='statistics-empty-state' role='status'>
-    {t('No data collected yet', {ns: 'statistics'})}
+    {t('No data collected yet', { ns: 'statistics' })}
   </div>
 );
 
@@ -40,13 +41,15 @@ const WidgetIndex = (props) => {
   const [recruitmentData, setRecruitmentData] = useState({});
   const [studyProgressionData, setStudyProgressionData] = useState({});
   const [widgetsLoaded, setWidgetsLoaded] = useState(false);
+  const [adminStatsData, setAdminStatsData] = useState({});
   const [modalChart, setModalChart] = useState(null);
-  const {t, i18n} = useTranslation();
+  const { t, i18n } = useTranslation();
   const hasNoCollectedData = widgetsLoaded
     && Number(recruitmentData?.recruitment?.overall?.total_recruitment) === 0;
 
-  useEffect( () => {
+  useEffect(() => {
     i18n.addResourceBundle('ja', 'statistics', jaStrings);
+    i18n.addResourceBundle('hi', 'statistics', hiStrings);
     i18n.addResourceBundle('fr', 'statistics', frStrings);
     i18n.addResourceBundle('zh', 'statistics', zhStrings);
     i18n.addResourceBundle('hi', 'statistics', hiStrings);
@@ -54,22 +57,21 @@ const WidgetIndex = (props) => {
 
   // used by recruitment.js and studyprogression.js to display each chart.
   const showChart = (section, chartID, chartDetails, setChartDetails) => {
-    let {title, chartType, options} = chartDetails[section][chartID];
+    let { title, chartType, options } = chartDetails[section][chartID];
     return (
       <div
-        className ="chart-card"
+        className="chart-card"
       >
         {/* Chart Title and Toggle */}
-        <div className ='chart-header'>
-          <h5 className ='chart-title'>{title}</h5>
+        <div className='chart-header'>
+          <h5 className='chart-title'>{title}</h5>
           {Object.keys(chartDetails[section][chartID].options).length > 1 && (
-            <div className ="chart-toggle-wrapper">
+            <div className="chart-toggle-wrapper">
               {Object.entries(options).map(([key, value]) => (
                 <button
                   key={key}
-                  className={`chart-toggle-btn ${
-                    chartType === value ? 'active' : ''
-                  }`}
+                  className={`chart-toggle-btn ${chartType === value ? 'active' : ''
+                    }`}
                   onClick={() => {
                     setChartDetails(
                       {
@@ -94,14 +96,14 @@ const WidgetIndex = (props) => {
                           },
                         },
                       },
-                      t('Total', {ns: 'loris'}),
+                      t('Total', { ns: 'loris' }),
                     );
                   }}
                 >
                   {/* [Pie|Bar] toggle */}
                   {t(
                     key.charAt(0).toUpperCase() + key.slice(1),
-                    {ns: 'statistics'},
+                    { ns: 'statistics' },
                   )}
                 </button>
               ))}
@@ -109,21 +111,21 @@ const WidgetIndex = (props) => {
           )}
         </div>
         {/* Chart Canvas / Modal Trigger */}
-        <div className ="chart-visual-wrapper">
+        <div className="chart-visual-wrapper">
           <a
-            onClick ={() => {
+            onClick={() => {
               setModalChart(chartDetails[section][chartID]);
               setupCharts(
                 t,
                 true,
                 {
                   [section]:
-                  {[chartID]: chartDetails[section][chartID]},
+                    { [chartID]: chartDetails[section][chartID] },
                 },
-                t('Total', {ns: 'loris'}),
+                t('Total', { ns: 'loris' }),
               );
             }}
-            id ={chartID}
+            id={chartID}
           >
             <Loader />
           </a>
@@ -173,7 +175,7 @@ const WidgetIndex = (props) => {
       const csvRows = [];
       // Adding headers row
       const headers = [
-        t('Labels', {ns: 'statistics'}),
+        t('Labels', { ns: 'statistics' }),
         ...data.datasets.map((dataset) => dataset.name),
       ];
       csvRows.push(headers.join(','));
@@ -195,7 +197,7 @@ const WidgetIndex = (props) => {
     } else if (dataType == 'line') {
       csvData = convertLineToCSV(data);
     }
-    const blob = new Blob([csvData], {type: 'text/csv'});
+    const blob = new Blob([csvData], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -217,7 +219,7 @@ const WidgetIndex = (props) => {
     unloadCharts(t, chartDetails, section);
 
     // Clear cached data from chartDetails to prevent old data from showing
-    let clearedChartDetails = {...chartDetails};
+    let clearedChartDetails = { ...chartDetails };
     Object.keys(chartDetails[section]).forEach((chartID) => {
       clearedChartDetails[section][chartID] = {
         ...chartDetails[section][chartID],
@@ -235,9 +237,8 @@ const WidgetIndex = (props) => {
       ) {
         Object.entries(formDataObj[key]).forEach(([rangeKey, value]) => {
           if (value !== '') {
-            const parameterName = `${key}${
-              rangeKey.charAt(0).toUpperCase()
-            }${rangeKey.slice(1)}`;
+            const parameterName = `${key}${rangeKey.charAt(0).toUpperCase()
+              }${rangeKey.slice(1)}`;
             formObject.append(parameterName, value);
           }
         });
@@ -246,7 +247,7 @@ const WidgetIndex = (props) => {
       }
     }
     const queryString = '?' + new URLSearchParams(formObject).toString();
-    let newChartDetails = {...clearedChartDetails};
+    let newChartDetails = { ...clearedChartDetails };
 
     const chartPromises = [];
     Object.keys(chartDetails[section]).forEach(
@@ -259,8 +260,8 @@ const WidgetIndex = (props) => {
         const chartPromise = setupCharts(
           t,
           false,
-          {[section]: {[chart]: newChart}},
-          t('Total', {ns: 'loris'}),
+          { [section]: { [chart]: newChart } },
+          t('Total', { ns: 'loris' }),
         ).then(
           (data) => {
             // update chart data
@@ -293,6 +294,7 @@ const WidgetIndex = (props) => {
         setRecruitmentData(data);
         setStudyProgressionData(data);
         setWidgetsLoaded(true);
+        setAdminStatsData(data);
       };
       setup().catch(
         (error) => {
@@ -311,102 +313,115 @@ const WidgetIndex = (props) => {
   return (
     <>
       <Modal
-        show ={modalChart}
-        onClose ={() => setModalChart(null)}
-        width ={'1200px'}
-        title ={modalChart && modalChart.title}
-        throwWarning ={false}
+        show={modalChart}
+        onClose={() => setModalChart(null)}
+        width={'1200px'}
+        title={modalChart && modalChart.title}
+        throwWarning={false}
       >
         <div
-          style ={{
+          style={{
             margin: 'auto',
             display: 'flex',
           }}
         >
           <div
-            style ={{
+            style={{
               margin: 'auto',
               display: 'flex',
             }}
-            id ='dashboardModal'
+            id='dashboardModal'
           >
             <Loader />
           </div>
         </div>
         {modalChart && modalChart.chartType &&
-            <a
-              style ={{
-                position: 'absolute',
-                bottom: '10px',
-                left: '10px',
-              }}
-              onClick ={() => {
-                downloadAsCSV(
-                  modalChart.data,
-                  modalChart.title,
-                  modalChart.dataType,
-                  t('Labels', {ns: 'statistics'}),
-                );
-              }}
-              className ='btn btn-info'>
-              <span
-                className ='glyphicon glyphicon-download'
-                aria-hidden='true'/>
-              {' '}{t('Download Data as CSV', {ns: 'loris'})}
-            </a>
+          <a
+            style={{
+              position: 'absolute',
+              bottom: '10px',
+              left: '10px',
+            }}
+            onClick={() => {
+              downloadAsCSV(
+                modalChart.data,
+                modalChart.title,
+                modalChart.dataType,
+                t('Labels', { ns: 'statistics' }),
+              );
+            }}
+            className='btn btn-info'>
+            <span
+              className='glyphicon glyphicon-download'
+              aria-hidden='true' />
+            {' '}{t('Download Data as CSV', { ns: 'loris' })}
+          </a>
         }
         {modalChart
-            && modalChart.chartType
-            && modalChart.chartType !== 'line'
-            && <a
-              style ={{
-                position: 'absolute',
-                bottom: '10px',
-                right: '10px',
-              }}
-              onClick ={() => {
-                exportChartAsImage('dashboardModal');
-              }}
-              className ='btn btn-info'>
-              <span
-                className ='glyphicon glyphicon-download'
-                aria-hidden ='true'
-              />
-              {' '}{t('Download as PNG', {ns: 'statistics'})}
-            </a>
+          && modalChart.chartType
+          && modalChart.chartType !== 'line'
+          && <a
+            style={{
+              position: 'absolute',
+              bottom: '10px',
+              right: '10px',
+            }}
+            onClick={() => {
+              exportChartAsImage('dashboardModal');
+            }}
+            className='btn btn-info'>
+            <span
+              className='glyphicon glyphicon-download'
+              aria-hidden='true'
+            />
+            {' '}{t('Download as PNG', { ns: 'statistics' })}
+          </a>
         }
       </Modal>
-      {hasNoCollectedData ? (
-        <>
-          <Panel
-            title={t('Recruitment', {ns: 'statistics'})}
-            id='statistics_recruitment'
-          >
-            {emptyState(t)}
-          </Panel>
-          <Panel
-            title={t('Study Progression', {ns: 'statistics'})}
-            id='statistics_studyprogression'
-          >
-            {emptyState(t)}
-          </Panel>
-        </>
-      ) : (
-        <>
-          <Recruitment
-            data ={recruitmentData}
-            baseURL ={props.baseURL}
-            showChart ={showChart}
-            updateFilters ={updateFilters}
-          />
-          <StudyProgression
-            data ={studyProgressionData}
-            baseURL ={props.baseURL}
-            showChart ={showChart}
-            updateFilters ={updateFilters}
-          />
-        </>
-      )}
+      {
+        hasNoCollectedData ? (
+          <>
+            <Panel
+              title={t('Recruitment', { ns: 'statistics' })}
+              id='statistics_recruitment'
+            >
+              {emptyState(t)}
+            </Panel>
+            <Panel
+              title={t('Study Progression', { ns: 'statistics' })}
+              id='statistics_studyprogression'
+            >
+              {emptyState(t)}
+            </Panel>
+            {loris.userHasPermission('user_account_multisite') && <Panel
+              title={t('Admin Stats', { ns: 'statistics' })}
+              id='statistics_adminstats'
+            >
+              {emptyState(t)}
+            </Panel>}
+          </>
+        ) : (
+          <>
+            <Recruitment
+              data={recruitmentData}
+              baseURL={props.baseURL}
+              showChart={showChart}
+              updateFilters={updateFilters}
+            />
+            <StudyProgression
+              data={studyProgressionData}
+              baseURL={props.baseURL}
+              showChart={showChart}
+              updateFilters={updateFilters}
+            />
+            {loris.userHasPermission('user_account_multisite') && <AdminStats
+              data={adminStatsData}
+              baseURL={props.baseURL}
+              showChart={showChart}
+            />}
+          </>
+        )
+      }
     </>
   );
 };
@@ -424,7 +439,7 @@ window.addEventListener(
       document.getElementById('statistics_widgets')
     ).render(
       <WidgetIndex
-        baseURL ={`${loris.BaseURL}/statistics`}
+        baseURL={`${loris.BaseURL}/statistics`}
       />
     );
   }
@@ -488,6 +503,7 @@ const exportChartAsImage = (chartId) => {
     canvas.remove();
   };
   img.src =
-  'data:image/svg+xml;base64,'
-  + btoa(unescape(encodeURIComponent(svgData)));
+    'data:image/svg+xml;base64,'
+    + btoa(unescape(encodeURIComponent(svgData)));
 };
+
