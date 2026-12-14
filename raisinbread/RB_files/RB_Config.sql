@@ -113,5 +113,8 @@ INSERT INTO `Config` (`ID`, `ConfigID`, `Value`) VALUES (136,142,'/data-raisinbr
 INSERT INTO `Config` (`ID`, `ConfigID`, `Value`) VALUES (137,143,'V1');
 INSERT INTO `Config` (`ID`, `ConfigID`, `Value`) VALUES (138,143,'V2');
 INSERT INTO `Config` (`ID`, `ConfigID`, `Value`) VALUES (139,144,'true');
+INSERT INTO `Config` (`ID`, `ConfigID`, `Value`) VALUES (140,145,'');
+INSERT INTO `Config` (`ID`, `ConfigID`, `Value`) VALUES (141,146,'');
+INSERT INTO `Config` (`ID`, `ConfigID`, `Value`) VALUES (142,147,'');
 UNLOCK TABLES;
 SET FOREIGN_KEY_CHECKS=1;

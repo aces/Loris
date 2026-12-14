@@ -44,11 +44,11 @@ class Files extends \LORIS\Http\FilesPassthroughEndpoint
         $url    = $request->getUri()->getPath();
         $prefix = $this->getEndpointPrefix();
         $idx    = strpos($url, $prefix);
-        $file   = substr($url, $idx + strlen($prefix));
+        $file   = urldecode(substr($url, $idx + strlen($prefix)));
 
         $db  = $this->loris->getDatabaseConnection();
         $row = $db->pselectRow(
-            "SELECT s.CenterID FROM media m
+            "SELECT s.CenterID, m.data_dir FROM media m
              JOIN session s ON m.session_id = s.ID
              WHERE m.file_name = :file",
             ['file' => $file]
@@ -64,6 +64,22 @@ class Files extends \LORIS\Http\FilesPassthroughEndpoint
             return new \LORIS\Http\Response\JSON\Forbidden(
                 "Permission Denied for this site"
             );
+        }
+
+        $bucket = is_string($row['data_dir'])
+            ? \LORIS\AWS\Client::bucketFromURL($row['data_dir'])
+            : null;
+        if ($bucket !== null
+            && $request->getMethod() === 'GET'
+            && \LORIS\AWS\Client::isConfigured()
+        ) {
+            $s3Response = (new \LORIS\AWS\Client(
+                $this->loris->getConfiguration()
+            ))->downloadResponse("s3://" . $bucket . "/" . $file);
+            if ($s3Response !== null) {
+                $this->doDownloadNotification($file);
+                return $s3Response;
+            }
         }
 
         return parent::handle($request);

@@ -57,10 +57,7 @@ class Files extends \NDB_Page
      */
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        $config       = \NDB_Factory::singleton()->config();
-        $downloadpath = \Utility::appendForwardSlash(
-            $config->getSetting("documentRepositoryPath")
-        );
+        $config = \NDB_Factory::singleton()->config();
 
         // There should have been a /Files/...  URI path to get here.
         $unhandledRequest = $request->getAttribute("unhandledURI");
@@ -95,6 +92,7 @@ class Files extends \NDB_Page
         // same reason.
         $fileid   = -1;
         $metadata = false;
+        $data     = null;
         $filename = $request->getAttribute("unhandledURI")->getPath();
         if ($request->getMethod() != "POST") {
             $factory = \NDB_Factory::singleton();
@@ -110,12 +108,40 @@ class Files extends \NDB_Page
             $filename = urldecode(substr($filename, 1));
 
             $data = $db->pselectRow(
-                "SELECT record_id, For_site
+                "SELECT record_id, For_site, Data_dir
                  FROM document_repository
                  WHERE Data_dir = :file_dir",
                 ['file_dir' => $filename]
             );
-            if (count($data) == 0) {
+            // The front-end uses the record id (rather than the Data_dir)
+            // to delete a document.
+            if (empty($data) && $request->getMethod() === 'DELETE'
+                && ctype_digit($filename)
+            ) {
+                $data = $db->pselectRow(
+                    "SELECT record_id, For_site, Data_dir
+                     FROM document_repository
+                     WHERE record_id = :rid",
+                    ['rid' => intval($filename)]
+                );
+            }
+            // Documents stored in S3 are not linked to by their local path,
+            // so fall back to looking them up using the configured bucket.
+            if (empty($data) && \LORIS\AWS\Client::isConfigured()) {
+                $bucket = \LORIS\AWS\Client::getBucket(
+                    $config,
+                    'AWS_S3_Default_Bucket_Document_Repository'
+                );
+                if ($bucket !== null) {
+                    $data = $db->pselectRow(
+                        "SELECT record_id, For_site, Data_dir
+                         FROM document_repository
+                         WHERE Data_dir = :file_dir",
+                        ['file_dir' => "s3://$bucket/$filename"]
+                    );
+                }
+            }
+            if (empty($data)) {
                 return (new \LORIS\Http\Response\JSON\NotFound());
             }
 
@@ -144,7 +170,23 @@ class Files extends \NDB_Page
                 );
             }
 
-            $downloader = new \LORIS\FilesDownloadHandler(
+            $dataDir = is_array($data) && isset($data['Data_dir'])
+                ? strval($data['Data_dir'])
+                : '';
+            if (\LORIS\AWS\Client::parseS3URL($dataDir) !== null
+                && \LORIS\AWS\Client::isConfigured()
+            ) {
+                $s3Response = (new \LORIS\AWS\Client($config))
+                    ->downloadResponse($dataDir);
+                if ($s3Response !== null) {
+                    return $s3Response;
+                }
+            }
+
+            $downloadpath = \Utility::appendForwardSlash(
+                $config->getSetting("documentRepositoryPath")
+            );
+            $downloader   = new \LORIS\FilesDownloadHandler(
                 new \SPLFileInfo(
                     $downloadpath
                 )
@@ -258,7 +300,15 @@ class Files extends \NDB_Page
             'document'       => $fileName,
         ];
         $Notifier->notify($msg_data);
-        $path = \Utility::pathJoin($path, $dataDir);
+
+        $s3 = \LORIS\AWS\Client::parseS3URL(strval($dataDir));
+        if ($s3 !== null && \LORIS\AWS\Client::isConfigured()) {
+            (new \LORIS\AWS\Client($config))
+                ->delete($s3['bucket'], $s3['key']);
+            return;
+        }
+
+        $path = \Utility::pathJoin($path, strval($dataDir));
 
         if (file_exists($path)) {
             unlink($path);
@@ -408,6 +458,14 @@ class Files extends \NDB_Page
         $errorCounter     = 0;
         $addedFiles       = [];
 
+        // If AWS credentials and a document repository bucket are
+        // configured, the files are stored in S3 instead of the local
+        // documentRepositoryPath.
+        $bucket = \LORIS\AWS\Client::getBucket(
+            $config,
+            'AWS_S3_Default_Bucket_Document_Repository'
+        );
+
         foreach ($uploadedFiles as $uploadedFile) {
             $filename = urldecode($uploadedFile->getClientFilename());
 
@@ -419,36 +477,51 @@ class Files extends \NDB_Page
                 continue;
             }
 
-            // Initialize FilesUploadHandler
-            $path = \Utility::pathJoin(
-                $config->getSetting("documentRepositoryPath"),
-                $name
-            );
-            if (!is_dir($path)) {
-                mkdir($path, 0770);
-            }
-
-            $targetdir = new \SplFileInfo($path);
-
-            try {
-                $uploader = (new \LORIS\FilesUploadHandler($targetdir));
-            } catch (\ConfigurationException $e) {
-                $responseMessages[] = "$filename: {$e->getMessage()}";
-                $errorCounter      += 1;
-                continue;
-            }
-
-            $response = $uploader->handle(
-                $request->withUploadedFiles([$uploadedFile])
-            );
-
-            if (!in_array($response->getStatusCode(), [200, 201], true)) {
-                $errorResponse      = json_decode(
-                    $response->getBody()->getContents()
+            $dataDir = "$name/$filename";
+            if (!empty($bucket)) {
+                $s3URL = $this->_uploadToS3(
+                    $uploadedFile,
+                    $bucket,
+                    $name . '/' . basename($filename)
                 );
-                $responseMessages[] = "$filename: $errorResponse->error";
-                $errorCounter      += 1;
-                continue;
+                if ($s3URL === null) {
+                    $responseMessages[] = "$filename: Failed";
+                    $errorCounter      += 1;
+                    continue;
+                }
+                $dataDir = $s3URL;
+            } else {
+                // Initialize FilesUploadHandler
+                $path = \Utility::pathJoin(
+                    $config->getSetting("documentRepositoryPath"),
+                    $name
+                );
+                if (!is_dir($path)) {
+                    mkdir($path, 0770);
+                }
+
+                $targetdir = new \SplFileInfo($path);
+
+                try {
+                    $uploader = (new \LORIS\FilesUploadHandler($targetdir));
+                } catch (\ConfigurationException $e) {
+                    $responseMessages[] = "$filename: {$e->getMessage()}";
+                    $errorCounter      += 1;
+                    continue;
+                }
+
+                $response = $uploader->handle(
+                    $request->withUploadedFiles([$uploadedFile])
+                );
+
+                if (!in_array($response->getStatusCode(), [200, 201], true)) {
+                    $errorResponse      = json_decode(
+                        $response->getBody()->getContents()
+                    );
+                    $responseMessages[] = "$filename: $errorResponse->error";
+                    $errorCounter      += 1;
+                    continue;
+                }
             }
 
             // Prepare fields for database entry once upload has completed.
@@ -480,7 +553,7 @@ class Files extends \NDB_Page
                     'hide_file'     => $hidden,
                     'File_name'     => $filename,
                     'File_size'     => $fileSize,
-                    'Data_dir'      => "$name/$filename",
+                    'Data_dir'      => $dataDir,
                     'uploaded_by'   => $name,
                     'Instrument'    => $instrument,
                     'PSCID'         => $pscid,
@@ -515,6 +588,37 @@ class Files extends \NDB_Page
                 'error_count' => $errorCounter
             ]
         ));
+    }
+
+    /**
+     * Upload an uploaded document to an S3 bucket.
+     *
+     * @param \Psr\Http\Message\UploadedFileInterface $uploadedFile The file
+     *                                                              being uploaded
+     * @param string                                  $bucket       The bucket
+     *                                                              to store
+     *                                                              the file
+     *                                                              in
+     * @param string                                  $key          The object
+     *                                                              key to store
+     *                                                              the file as
+     *
+     * @return string|null The s3:// URL of the uploaded file or null on failure
+     */
+    private function _uploadToS3(
+        \Psr\Http\Message\UploadedFileInterface $uploadedFile,
+        string $bucket,
+        string $key
+    ): ?string {
+        $client = new \LORIS\AWS\Client($this->loris->getConfiguration());
+        $stream = $uploadedFile->getStream();
+        if ($stream->isSeekable()) {
+            $stream->rewind();
+        }
+        if (!$client->uploadStream($bucket, $key, $stream)) {
+            return null;
+        }
+        return "s3://$bucket/$key";
     }
 
     /**
