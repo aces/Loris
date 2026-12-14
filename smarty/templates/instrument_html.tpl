@@ -58,12 +58,14 @@
       <th>
         {dgettext("timepoint_list", "Imaging Scan Done")}
       </th>
+      {if $display.WindowInfo.WindowDefined|default}
       <th>
         {dgettext("instrument_list", "Within Optimal")}
       </th>
       <th>
         {dgettext("instrument_list", "Within Permitted")}
       </th>
+      {/if}
       {if $SupplementalSessionStatuses }
         {foreach from=$timePoint.status item=status key=name}
           <th>
@@ -119,20 +121,33 @@
             <img alt="Data Missing" src="{$baseurl|default}/images/delete.gif" border=0>
         {/if}
       </td>
-      <td>
-        {if $display.WindowInfo.Optimum|default}
+      {if $display.WindowInfo.WindowDefined|default}
+      <td {if $display.WindowInfo.OptimumInvalid|default}class="error"{/if}>
+        {if $display.WindowInfo.OptimumInvalid|default}
+          {dgettext("loris", "Invalid")}
+        {elseif !isset($display.WindowInfo.Optimum)}
+          {dgettext("loris", "Undefined")}
+        {elseif $display.WindowInfo.Optimum}
           {dgettext("loris", "Yes")}
         {else}
           {dgettext("loris", "No")}
         {/if}
       </td>
-      <td {if not $display.WindowInfo.Optimum|default}class="error"{/if}>
-        {if $display.WindowInfo.Permitted|default}
+      <td {if $display.WindowInfo.PermittedInvalid|default
+          || (isset($display.WindowInfo.Permitted)
+          && isset($display.WindowInfo.Optimum)
+          && !$display.WindowInfo.Optimum)}class="error"{/if}>
+        {if $display.WindowInfo.PermittedInvalid|default}
+          {dgettext("loris", "Invalid")}
+        {elseif !isset($display.WindowInfo.Permitted)}
+          {dgettext("loris", "Undefined")}
+        {elseif $display.WindowInfo.Permitted}
           {dgettext("loris", "Yes")}
         {else}
           {dgettext("loris", "No")}
         {/if}
       </td>
+      {/if}
       {if $SupplementalSessionStatuses|default}
         {foreach from=$timePoint.status item=status}
           <td>
