@@ -391,6 +391,12 @@ msgid "Invalid email address"
 msgstr "अमान्य ईमेल पता"
 
 # Dashboard panel strings
+msgid "Expand"
+msgstr "विस्तृत करें"
+
+msgid "Collapse"
+msgstr "संक्षिप्त करें"
+
 msgid "Views"
 msgstr "दृश्य"
 

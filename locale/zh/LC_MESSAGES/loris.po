@@ -381,6 +381,12 @@ msgid "Download Data as CSV"
 msgstr "将数据下载为 CSV"
 
 # Dashboard panel strings
+msgid "Expand"
+msgstr "展开"
+
+msgid "Collapse"
+msgstr "收起"
+
 msgid "Views"
 msgstr "视图"
 
