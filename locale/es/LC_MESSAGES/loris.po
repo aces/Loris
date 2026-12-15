@@ -442,3 +442,30 @@ msgstr "Tipo de archivo no permitido"
 
 msgid "Could not upload file"
 msgstr "No se pudo cargar el archivo"
+
+msgid "Username"
+msgstr "Nombre de usuario"
+
+msgid "Password"
+msgstr "Contraseña"
+
+msgid "Login"
+msgstr "Iniciar sesión"
+
+msgid "Login failed."
+msgstr "Error al iniciar sesión."
+
+msgid "Your session has expired"
+msgstr "Su sesión ha expirado"
+
+msgid "Log in again to continue where you left off."
+msgstr "Vuelva a iniciar sesión para continuar donde lo dejó."
+
+msgid "Password expired for user."
+msgstr "La contraseña del usuario ha expirado."
+
+msgid "Multifactor authentication required"
+msgstr "Se requiere autenticación multifactor"
+
+msgid "Enter the code from your authenticator app below to proceed."
+msgstr "Introduzca a continuación el código de su aplicación de autenticación para continuar."

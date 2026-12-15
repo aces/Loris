@@ -634,3 +634,24 @@ msgstr "不允许的文件类型"
 
 msgid "Could not upload file"
 msgstr "无法上传文件"
+
+msgid "Login"
+msgstr "登录"
+
+msgid "Login failed."
+msgstr "登录失败。"
+
+msgid "Your session has expired"
+msgstr "您的会话已过期"
+
+msgid "Log in again to continue where you left off."
+msgstr "请重新登录，从中断处继续。"
+
+msgid "Password expired for user."
+msgstr "用户密码已过期。"
+
+msgid "Multifactor authentication required"
+msgstr "需要多重身份验证"
+
+msgid "Enter the code from your authenticator app below to proceed."
+msgstr "输入下面验证器应用程序中的代码以继续。"
