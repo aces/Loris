@@ -1,0 +1,24 @@
+.loris-checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-md);
+    margin: 0;
+    font-weight: normal;
+    cursor: pointer;
+}
+
+.loris-checkbox.disabled {
+    color: var(--text-disabled);
+    cursor: not-allowed;
+}
+
+/* bootstrap positions the box absolutely inside .checkbox and
+   .checkbox-inline, and pads .checkbox-inline to make room for it */
+label.loris-checkbox input[type="checkbox"] {
+    position: static;
+    margin: 0;
+}
+
+.checkbox-inline:has(> * > .loris-checkbox) {
+    padding-left: 0;
+}
