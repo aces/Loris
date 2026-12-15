@@ -11,6 +11,7 @@ import InputLabel from 'jsx/form/InputLabel';
 import Field from 'jsx/form/Field';
 import TextareaInput from 'jsx/form/TextareaInput';
 import NumberInput from 'jsx/form/NumberInput';
+import TextInput from 'jsx/form/TextInput';
 import {withTranslation} from 'react-i18next';
 
 /**
@@ -1068,99 +1069,34 @@ TextareaElement.defaultProps = {
  */
 export class TextboxElement extends Component {
   /**
-   * @constructor
-   * @param {object} props - React Component properties
-   */
-  constructor(props) {
-    super(props);
-    this.handleChange = this.handleChange.bind(this);
-    this.handleBlur = this.handleBlur.bind(this);
-  }
-
-  /**
-   * Handle change
-   *
-   * @param {object} e - Event
-   */
-  handleChange(e) {
-    this.props.onUserInput(
-      this.props.name,
-      e.target.value,
-      e.target.id, 'textbox',
-    );
-  }
-
-  /**
-   * Handle blur
-   *
-   * @param {object} e - Event
-   */
-  handleBlur(e) {
-    this.props.onUserBlur(this.props.name, e.target.value);
-  }
-
-  /**
    * Renders the React component.
    *
    * @return {JSX} - React markup for the component
    */
   render() {
-    let errorMessage = null;
-    let elementClass = this.props.noMargins ? '' : 'row form-group';
-
-    // Add error message
-    if (this.props.errorMessage) {
-      errorMessage = <span>{this.props.errorMessage}</span>;
-      elementClass = this.props.noMargins ?
-        'has-error' :
-        'row form-group has-error';
-    }
-
-    // Label prop needs to be provided to render label
-    // (including empty label i.e. <TextboxElement label='' />)
-    // and retain formatting. If label prop is not provided at all, the input
-    // element will take up the whole row.
-    let inputClass = this.props.noMargins ? '' : this.props.class;
-    if (
-      !this.props.noMargins &&
-      (this.props.label || this.props.label == '')
-    ) {
-      inputClass = `col-sm-${this.props.labelPlacementTop ? '12' : '9'}`;
-    }
-
     return (
-      <div
-        className={elementClass}
-        style={this.props.labelPlacementTop ? {
-          display: 'flex',
-          flexDirection: 'column',
-        } : {}}
+      <Field
+        id={this.props.id}
+        label={this.props.label}
+        required={this.props.required}
+        disabled={this.props.disabled}
+        errorMessage={this.props.errorMessage}
+        labelPlacementTop={this.props.labelPlacementTop}
+        noMargins={this.props.noMargins}
       >
-        {!this.props.noMargins && (this.props.label || this.props.label == '') ?
-          (
-            <InputLabel
-              label={this.props.label}
-              required={this.props.required}
-              fullWidth={this.props.labelPlacementTop}
-            />
-          ) : null}
-        <div className={inputClass}>
-          <input
-            type="text"
-            className="form-control"
-            name={this.props.name}
-            id={this.props.id}
-            value={this.props.value || ''}
-            required={this.props.required}
-            disabled={this.props.disabled}
-            onChange={this.handleChange}
-            onBlur={this.handleBlur}
-            autoComplete={this.props.autoComplete}
-            placeholder={this.props.placeholder}
-          />
-          {errorMessage}
-        </div>
-      </div>
+        <TextInput
+          name={this.props.name}
+          value={this.props.value || ''}
+          autoComplete={this.props.autoComplete}
+          placeholder={this.props.placeholder}
+          onChange={(value) => this.props.onUserInput(
+            this.props.name, value, this.props.id, 'textbox'
+          )}
+          onBlur={(value) => this.props.onUserBlur(
+            this.props.name, value
+          )}
+        />
+      </Field>
     );
   }
 }
@@ -1170,7 +1106,6 @@ TextboxElement.propTypes = {
   label: PropTypes.node,
   value: PropTypes.string,
   id: PropTypes.string,
-  class: PropTypes.string,
   placeholder: PropTypes.string,
   autoComplete: PropTypes.string,
   disabled: PropTypes.bool,
@@ -1186,7 +1121,6 @@ TextboxElement.defaultProps = {
   name: '',
   value: '',
   id: null,
-  class: 'col-sm-12',
   placeholder: '',
   autoComplete: null,
   disabled: false,

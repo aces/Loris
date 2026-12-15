@@ -1,0 +1,85 @@
+/* Border, with a gap in the top edge for a raised label */
+.loris-field-outline {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0 var(--space-sm);
+    border: 1px solid var(--field-border);
+    border-radius: var(--radius);
+    pointer-events: none;
+    min-width: 0;
+}
+
+.loris-field-outline legend {
+    width: auto;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+
+    /* Thin and centred on the border, otherwise a line of the border shows
+       through the raised label */
+    height: 4px;
+    margin: -2px 0 0;
+    visibility: hidden;
+    white-space: nowrap;
+
+    /* Same text style as .loris-field-label.raised, so the gap fits the
+       label */
+    font-size: var(--font-size-xs);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+}
+
+/* No gap while the label is inside the field */
+.loris-field-outline legend.closed {
+    max-width: 0;
+}
+
+.loris-field-outline legend span {
+    display: inline-block;
+    padding: 0 var(--space-xs);
+}
+
+.loris-field-outline.focused {
+    border-color: var(--field-border-focus);
+}
+
+.loris-field-outline.filled {
+    border-color: var(--field-border-filled);
+}
+
+.loris-field-outline.invalid {
+    border-color: var(--danger-border);
+}
+
+/* The control's label, inside the field until it is raised */
+.loris-field-label {
+    position: absolute;
+    left: var(--space-lg);
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 1;
+    color: var(--text-muted);
+    pointer-events: none;
+    transition: top var(--duration-fast) var(--ease),
+        font-size var(--duration-fast) var(--ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .loris-field-label {
+        transition: none;
+    }
+}
+
+.loris-field-label.raised {
+    top: 0;
+    left: var(--space-sm);
+    padding: 0 var(--space-xs);
+    font-size: var(--font-size-xs);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+}
+
+.loris-field-label.raised.focused {
+    color: var(--primary);
+}
