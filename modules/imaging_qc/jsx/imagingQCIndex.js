@@ -26,6 +26,7 @@ class ImagingQCIndex extends Component {
       error: '',
     };
     this.fetchData = this.fetchData.bind(this);
+    this.formatColumn = this.formatColumn.bind(this);
   }
 
   /**
@@ -38,33 +39,39 @@ class ImagingQCIndex extends Component {
    */
   formatColumn(column, cell, row) {
     let result = <td>{cell}</td>;
+    const {t} = this.props;
+    const sessionID = row[t('SessionID', {ns: 'loris'})] || row.SessionID;
+    const commentID = row[t('CommentID', {ns: 'imaging_qc'})] || row.CommentID;
+    const candID = row[t('DCCID', {ns: 'loris'})] || row.DCCID;
+    const tarchiveID = row[t('TarchiveID', {ns: 'loris'})] || row.TarchiveID;
     switch (column) {
-    case 'Scan Done in MRI Parameter Form':
+    case t('Scan Done in MRI Parameter Form', {ns: 'imaging_qc'}):
       if (cell == 'Yes') {
         let mpfURL = loris.BaseURL
                        + '/instruments/mri_parameter_form/?commentID='
-                       + row.CommentID
+                       + commentID
                        + '&sessionID='
-                       + row['Session ID']
+                       + sessionID
                        + '&candID='
-                       + row.DCCID;
+                       + candID;
         result = <td><a href={mpfURL}>{cell}</a></td>;
       }
       break;
-    case 'Scan Location':
+    case t('Scan Location', {ns: 'imaging_qc'}):
       if (cell == 'In Imaging Browser') {
         let imgURL = loris.BaseURL
                        + '/imaging_browser/viewSession/?sessionID='
-                       + row['Session ID'];
+                       + sessionID;
         result = <td><a href={imgURL}>{cell}</a></td>;
       }
       break;
-    case 'Tarchive':
+    case t('Tarchive', {ns: 'imaging_qc'}):
       if (cell == 'In DICOM') {
         let tarchiveURL = loris.BaseURL +
-              '/dicom_archive/viewDetails/?tarchiveID=' + row.TarchiveID;
+              '/dicom_archive/viewDetails/?tarchiveID=' + tarchiveID;
         result = <td><a href = {tarchiveURL}>{cell}</a></td>;
       }
+      break;
     }
     return result;
   }
