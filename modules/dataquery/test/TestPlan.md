@@ -33,7 +33,7 @@
       12. Go to LORIS main page by clicking the `LORIS` name in the top-left corner.
       13. Assert that: the query is displayed inside the right-side `Study Queries` panel.
       14. Click the pinned query.
-      15. Assert that: the confirmation message `Query loaded` is displayed and query can immediately be executed.
+      15. Assert that: the message `Successfully loaded query.` is displayed and query can immediately be executed.
       16. Try pinning a query with `Pin study query`, `Show on dashboard` and `Show summary on login page` options.
       17. For testing the `Show summary on login page` option, check the Login module test plan: `modules/login/test/Login_Statistics_Test_Plan.md`.
       18. Assert that: `Study Queries` in the dataquery module **AND** `Study Queries` in LORIS welcome page **AND** `Data in LORIS` on the LORIS Login Page are displayed.

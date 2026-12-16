@@ -381,7 +381,6 @@ class AcknowledgementsIndex extends Component {
               name='fire_away'
               label={t('Save', {ns: 'loris'})}
               type='submit'
-              buttonClass='btn btn-sm btn-primary'
               disabled={this.state.submitting}
             />
           </div>

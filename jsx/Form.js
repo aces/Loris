@@ -11,6 +11,7 @@ import InputLabel from 'jsx/form/InputLabel';
 import Field from 'jsx/form/Field';
 import TextareaInput from 'jsx/form/TextareaInput';
 import NumberInput from 'jsx/form/NumberInput';
+import Button from 'jsx/Button';
 import {withTranslation} from 'react-i18next';
 
 /**
@@ -2626,27 +2627,9 @@ CheckboxElement.defaultProps = {
 
 /**
  * Button component
- * React wrapper for <button> element, typically used to submit forms
+ * React wrapper for a Button, typically used to submit forms
  */
 export class ButtonElement extends Component {
-  /**
-   * @constructor
-   * @param {object} props - React Component properties
-   */
-  constructor(props) {
-    super(props);
-    this.handleClick = this.handleClick.bind(this);
-  }
-
-  /**
-   * Handle click
-   *
-   * @param {object} e - Event
-   */
-  handleClick(e) {
-    this.props.onUserInput(e);
-  }
-
   /**
    * Renders the React component.
    *
@@ -2656,13 +2639,14 @@ export class ButtonElement extends Component {
     return (
       <div className="row form-group">
         <div className={this.props.columnSize}>
-          <button
+          <Button
             id={this.props.id}
             name={this.props.name}
             type={this.props.type}
-            className={this.props.buttonClass}
+            display={this.props.display}
+            className={this.props.className}
             style={this.props.style}
-            onClick={this.handleClick}
+            onClick={this.props.onUserInput}
             disabled={this.props.disabled}
           >
             {
@@ -2670,7 +2654,7 @@ export class ButtonElement extends Component {
                 ? (this.props.disabledLabel ?? this.props.label)
                 : this.props.label
             }
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -2687,7 +2671,8 @@ ButtonElement.propTypes = {
   style: PropTypes.object,
   onUserInput: PropTypes.func,
   columnSize: PropTypes.string,
-  buttonClass: PropTypes.string,
+  display: PropTypes.oneOf(['primary', 'secondary', 'quiet', 'danger']),
+  className: PropTypes.string,
 };
 
 ButtonElement.defaultProps = {
@@ -2695,7 +2680,7 @@ ButtonElement.defaultProps = {
   type: 'submit',
   disabled: null,
   disabledLabel: null,
-  buttonClass: 'btn btn-primary',
+  display: 'secondary',
   columnSize: 'col-sm-9 col-sm-offset-3',
   onUserInput: function() {
     console.warn('onUserInput() callback is not set');
@@ -2704,7 +2689,7 @@ ButtonElement.defaultProps = {
 
 /**
  * Call To Action (CTA) component
- * React wrapper for <button> element that is used for Call to Actions, usually
+ * React wrapper for a Button that is used for Call to Actions, usually
  * outside the context of forms.
  */
 export class CTA extends Component {
@@ -2715,24 +2700,26 @@ export class CTA extends Component {
    */
   render() {
     return (
-      <button
-        className={this.props.buttonClass}
+      <Button
+        display={this.props.display}
+        className={this.props.className}
         onClick={this.props.onUserInput}
       >
         {this.props.label}
-      </button>
+      </Button>
     );
   }
 }
 
 CTA.propTypes = {
   label: PropTypes.string,
-  buttonClass: PropTypes.string,
+  display: PropTypes.oneOf(['primary', 'secondary', 'quiet', 'danger']),
+  className: PropTypes.string,
   onUserInput: PropTypes.func,
 };
 
 CTA.defaultProps = {
-  buttonClass: 'btn btn-primary',
+  display: 'secondary',
   onUserInput: function() {
     console.warn('onUserInput() callback is not set');
   },

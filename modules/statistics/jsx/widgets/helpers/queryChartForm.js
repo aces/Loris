@@ -288,7 +288,6 @@ const QueryChartForm = (props) => {
         <ButtonElement
           label={t('Clear Filters', {ns: 'loris'})}
           onUserInput ={resetFilters}
-          buttonClass ='btn btn-sm btn-primary'
         />
       </div>
     </FormElement>

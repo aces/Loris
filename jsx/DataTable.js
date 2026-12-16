@@ -403,10 +403,7 @@ const DataTable = ({
           return (
             <CTA
               key={key}
-              buttonClass={
-                'btn btn-primary' +
-                (action.name ? ` action-${action.name}` : '')
-              }
+              className={action.name ? `action-${action.name}` : undefined}
               label={action.label}
               onUserInput={action.action}
             />

@@ -298,13 +298,12 @@ export default function UploadForm(props) {
               <ProgressBar value={uploadProgress}/>
             </div>
           </div>
-          <ButtonElement
-            label={t('Submit', {ns: 'loris'})}
-            onUserInput={submitForm}
-            buttonClass={
-              'btn btn-primary' + (uploadProgress > -1 ? ' hide' : '')
-            }
-          />
+          {uploadProgress === -1 && (
+            <ButtonElement
+              label={t('Submit', {ns: 'loris'})}
+              onUserInput={submitForm}
+            />
+          )}
         </FormElement>
       </div>
     </div>

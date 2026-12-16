@@ -210,7 +210,8 @@ type buttonProps = {
     style?: React.CSSProperties
     onUserInput?: (e: React.MouseEvent) => void
     columnSize?: string
-    buttonClass?: string
+    display?: 'primary' | 'secondary' | 'quiet' | 'danger'
+    className?: string
 }
 /**
  * ButtonElement class. See Form.js
@@ -790,7 +791,8 @@ export class RadioElement {
 
 type ctaProps = {
     label?: string;
-    buttonClass?: string;
+    display?: 'primary' | 'secondary' | 'quiet' | 'danger';
+    className?: string;
     onUserInput?: (e: any) => void;
 }
 

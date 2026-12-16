@@ -50,7 +50,7 @@ class UserAccountsIntegrationTest extends LorisIntegrationTest
     private $_site        = 'select[name="site"]';
     private $_clearFilter = ".nav-tabs a";
     private $_table       = "#dynamictable > tbody > tr";
-    private $_addUserBtn  = ".panel-body .btn-primary:nth-child(1)";
+    private $_addUserBtn  = ".panel-body .loris-button:nth-child(1)";
 
     /**
      * Does basic setting up of Loris variables for this test, such as
