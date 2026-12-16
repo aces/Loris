@@ -3,12 +3,17 @@
 use PHPUnit\Framework\TestCase;
 
 use LORIS\StudyEntities\Candidate\CandID;
+use LORIS\Data\Scope;
+use LORIS\Data\Types\Enumeration;
 use LORIS\Data\Query\QueryTerm;
+use LORIS\Data\Query\DataAvailabilityItem;
+use LORIS\Data\Query\DataAvailabilitySource;
 
 use LORIS\Data\Query\Criteria\Equal;
 use LORIS\Data\Query\Criteria\NotEqual;
 use LORIS\Data\Query\Criteria\In;
 use LORIS\Data\Query\Criteria\NotNull;
+use LORIS\Data\Query\Criteria\IsNull;
 
 use LORIS\Data\Query\Criteria\StartsWith;
 use LORIS\Data\Query\Criteria\EndsWith;
@@ -471,6 +476,16 @@ class ImagingQueryEngineTest extends TestCase
                     'SourceLocation'   => '/data/incoming/test',
                     'ArchiveLocation'  => 'test.tar',
                 ],
+                [
+                    'TarchiveID'       => 2,
+                    'SessionID'        => null,
+                    'StudyInstanceUID' => '1.2.4',
+                    'md5sumDicomOnly'  => '',
+                    'md5sumArchive'    => '',
+                    'CreatingUser'     => 'lorisdev',
+                    'SourceLocation'   => '/data/incoming/test2',
+                    'ArchiveLocation'  => 'test2.tar',
+                ],
             ]
         );
         $this->DB->setFakeTableData("mri_upload", []);
@@ -577,6 +592,28 @@ class ImagingQueryEngineTest extends TestCase
                 ],
             ],
             $results
+        );
+
+        $dicom = new DataAvailabilityItem(
+            "dicom",
+            "DICOM archives",
+            new Scope(Scope::SESSION),
+            new Enumeration("DICOM"),
+            [new DataAvailabilitySource("tarchive t", "t.SessionID", "'DICOM'")],
+        );
+        $this->DB->run(
+            "INSERT INTO candidate
+                (ID, CandID, PSCID, RegistrationCenterID, RegistrationProjectID,
+                 Active, Entity_type)
+             VALUES (3, 123458, 'test3', 1, 1, 'Y', 'Human')"
+        );
+        $this->assertEquals(
+            [new CandID("123456"), new CandID("123457"), new CandID("123458")],
+            iterator_to_array(
+                $this->engine->getCandidateMatches(
+                    new QueryTerm($dicom, new IsNull())
+                )
+            )
         );
 
         $this->DB->run("DROP TEMPORARY TABLE IF EXISTS tarchive");

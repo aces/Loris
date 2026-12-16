@@ -96,7 +96,7 @@ class DataAvailabilityItem extends DictionaryItem
         foreach ($this->sources as $source) {
             $where = [];
             if ($source->where !== null) {
-                $where[] = $source->where;
+                $where[] = "($source->where)";
             }
             if (!($criteria instanceof NotNull) && !($criteria instanceof IsNull)) {
                 $where[] = $source->item . ' '
@@ -179,7 +179,7 @@ class DataAvailabilityItem extends DictionaryItem
                 . " WHERE availability_s.Active='Y'"
                 . " AND availability_c.Active='Y'";
             if ($source->where !== null) {
-                $select .= ' AND ' . $source->where;
+                $select .= " AND ($source->where)";
             }
             $selects[] = $select;
         }
