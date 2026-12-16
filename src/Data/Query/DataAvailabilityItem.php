@@ -92,9 +92,9 @@ class DataAvailabilityItem extends DictionaryItem
      */
     public function getCondition(Criteria $criteria, array &$prepbindings) : string
     {
-        $found = [];
+        $selects = [];
         foreach ($this->sources as $source) {
-            $where = [$source->id . '=' . $this->getOuterID()];
+            $where = [];
             if ($source->where !== null) {
                 $where[] = $source->where;
             }
@@ -103,10 +103,19 @@ class DataAvailabilityItem extends DictionaryItem
                     . SQLQueryEngine::sqlOperator($criteria) . ' '
                     . SQLQueryEngine::sqlValue($this, $criteria, $prepbindings);
             }
-            $found[] = '(SELECT 1 FROM ' . $source->from
-                . ' WHERE ' . join(' AND ', $where) . ' LIMIT 1) IS NOT NULL';
+            $select = "SELECT DISTINCT $source->id AS ID FROM $source->from";
+            if (!empty($where)) {
+                $select .= ' WHERE ' . join(' AND ', $where);
+            }
+            $selects[] = $select;
         }
-        $condition = '(' . join(' OR ', $found) . ')';
+        // MariaDB only builds the list of IDs once when it is in a derived table
+        // with a DISTINCT or a UNION. IN returns NULL instead of false when there
+        // is a NULL on either side, so those are excluded.
+        $outer     = $this->getOuterID();
+        $condition = "($outer IS NOT NULL AND $outer IN (SELECT ids.ID FROM ("
+            . join(' UNION ', $selects)
+            . ') ids WHERE ids.ID IS NOT NULL))';
         if ($criteria instanceof IsNull) {
             return "NOT $condition";
         }
