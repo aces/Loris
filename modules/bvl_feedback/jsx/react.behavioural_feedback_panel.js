@@ -146,19 +146,21 @@ class FeedbackPanelContent extends Component {
       let currentEntryToggled = this.state.currentEntryToggled;
       let feedbackRows = this.props.threads.map(function(row, index) {
         let thisRowCommentToggled = (currentEntryToggled === index);
+        let feedbackType = this.props.feedbackTypes[row.TypeID];
         return (
           <TFeedbackPanelRow
             key={row.FeedbackID}
             commentToggled={thisRowCommentToggled}
             feedbackID={row.FeedbackID}
             sessionID={this.props.sessionID}
-            type={row.Type}
+            type={feedbackType ? feedbackType.Label : row.Type}
             commentID={this.props.commentID}
             candID={this.props.candID}
             status={row.QCStatus}
             date={row.Date}
             commentToggle={this.markCommentToggle.bind(null, index)}
-            fieldname={row.FieldName}
+            fieldname={row.FieldName === 'Across All Fields' ?
+              t('Across All Fields') : row.FieldName}
             author={row.User}
             onClickClose={this.closeThread.bind(null, index)}
             onClickOpen={this.props.open_thread.bind(null, index)}
@@ -202,6 +204,7 @@ FeedbackPanelContent.propTypes = {
   candID: PropTypes.string,
   commentID: PropTypes.string,
   sessionID: PropTypes.string,
+  feedbackTypes: PropTypes.object,
   commentToggled: PropTypes.bool,
 
   // provided by withTranslation HoC
@@ -700,7 +703,7 @@ class NewThreadPanel extends Component {
     this.state = {
       textValue: '',
       message: '',
-      selectValue: this.props.t('Across All Fields', {ns: 'bvl_feedback'}),
+      selectValue: 'Across All Fields',
       inputValue: Object.keys(this.props.feedbackTypes)[0],
     };
     this.handleSelectChange = this.handleSelectChange.bind(this);
@@ -836,7 +839,7 @@ class NewThreadPanel extends Component {
               <select
                 className='form-control'
                 name='inputType'
-                selected={this.state.selectValue}
+                value={this.state.selectValue}
                 onChange={this.handleSelectChange}
               >
                 {options}
@@ -1223,6 +1226,7 @@ class FeedbackPanel extends Component {
             candID={this.props.candID}
             sessionID={this.props.sessionID}
             commentID={this.props.commentID}
+            feedbackTypes={this.props.feedbackTypes}
           />
         </AccordionPanel>
       </TSliderPanel>
