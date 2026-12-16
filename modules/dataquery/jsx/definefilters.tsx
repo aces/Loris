@@ -108,7 +108,7 @@ function DefineFilters(props: {
     <ButtonElement
       label={t('Remove all filters', {ns: 'dataquery'})}
       columnSize="col-sm-12"
-      buttonClass='btn btn-danger btn-remove'
+      display="danger"
       onUserInput={clearAllFilters}
     />
   );

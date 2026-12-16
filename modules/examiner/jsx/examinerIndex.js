@@ -339,7 +339,7 @@ class ExaminerIndex extends Component {
               </div>
             }
             type="submit"
-            buttonClass="btn btn-sm btn-success"
+            display="primary"
           />
         </FormElement>
       </Modal>

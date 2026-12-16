@@ -273,7 +273,7 @@ function CohortForm(props: CohortFormProps): React.ReactElement {
         />
         <ButtonElement
           label={props.t('Reset', {ns: 'loris'})}
-          buttonClass="btn btn-default"
+          display="quiet"
           onUserInput={() => {
             setValues(defaults);
             setStatus(null);
