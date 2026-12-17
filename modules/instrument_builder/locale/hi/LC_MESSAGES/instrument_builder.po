@@ -34,7 +34,7 @@ msgstr "इंस्ट्रूमेंट सहेजें"
 msgid "Build Instrument"
 msgstr "इंस्ट्रूमेंट बनाएं"
 
-msgid "Filename:"
+msgid "File Name:"
 msgstr "फ़ाइल नाम:"
 
 msgid "Instrument Name:"

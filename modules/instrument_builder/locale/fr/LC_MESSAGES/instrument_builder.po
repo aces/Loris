@@ -39,7 +39,7 @@ msgstr "Enregistrer l'instrument"
 msgid "Build Instrument"
 msgstr "Construire un instrument"
 
-msgid "Filename:"
+msgid "File Name:"
 msgstr "Nom de fichier :"
 
 #, fuzzy
