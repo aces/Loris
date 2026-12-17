@@ -181,11 +181,11 @@ const DatasetTagger = ({
     }
 
     // Prevent default behaviour
-    document.querySelector('#tag-modal-container > div')
+    document.querySelector('#tag-modal')
       .addEventListener('click', handleOutsideClick, true);
 
     return () => {
-      document.querySelector('#tag-modal-container > div')
+      document.querySelector('#tag-modal')
         ?.removeEventListener('click', handleOutsideClick, true);
 
     };
@@ -507,12 +507,12 @@ const DatasetTagger = ({
     // Override onClose()
     document
       .querySelector(
-        '#tag-modal-container > div > div > div > span'
+        '#tag-modal > div > div > span'
       ).addEventListener('click', onModalClose, true);
 
     return () => {
       document.querySelector(
-        '#tag-modal-container > div > div > div > span')
+        '#tag-modal > div > div > span')
         ?.removeEventListener('click', onModalClose, true);
     }
   }, [addedTags, deletedTags])

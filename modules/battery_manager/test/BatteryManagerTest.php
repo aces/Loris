@@ -229,8 +229,7 @@ class BatteryManagerTest extends LorisIntegrationTest
         );
         $bodyText = $this->safeFindElement(
             WebDriverBy::cssSelector(
-                "#lorisworkspace > div >".
-                " div:nth-child(2) > div > div:nth-child(1)"
+                "body > div:last-child > div > div:nth-child(1)"
             )
         )->getText();
         $this->assertStringContainsString(
@@ -257,10 +256,7 @@ class BatteryManagerTest extends LorisIntegrationTest
         );
         $this->safeClick(
             WebDriverBy::cssSelector(
-                "#lorisworkspace > div:nth-child(1) > div:nth-child(2) > ".
-                "div:nth-child(1) > div:nth-child(2) > div:nth-child(1) >".
-                " form:nth-child(1) > div:nth-child(1) >div:nth-child(2) >".
-                " div:nth-child(1) > div:nth-child(2) > select:nth-child(1) >" .
+                "body > div:last-child select[name='testName'] >".
                 " option:nth-child(3)"
             ),
             5
@@ -320,10 +316,7 @@ class BatteryManagerTest extends LorisIntegrationTest
         );
         $this->safeClick(
             WebDriverBy::cssSelector(
-                "#lorisworkspace > div:nth-child(1) > div:nth-child(2) >".
-                " div:nth-child(1) > div:nth-child(2) > div:nth-child(1) >".
-                " form:nth-child(1) > div:nth-child(1) >div:nth-child(2) > ".
-                "div:nth-child(1) > div:nth-child(2) > select:nth-child(1) >".
+                "body > div:last-child select[name='testName'] >".
                 " option:nth-child(3)"
             ),
             5

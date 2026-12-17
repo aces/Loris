@@ -327,7 +327,7 @@ class CandidateListTestIntegrationTest extends LorisIntegrationTestWithCandidate
             WebDriverBy::cssSelector($pscid),
             1
         )->sendKeys('MTL001');
-        $btn = ".col-sm-12 > .row .btn";
+        $btn = "form[name='openprofile'] .btn";
         //to do check the url
         $this->safeClick(WebDriverBy::cssSelector($btn), 1);
         sleep(2);
