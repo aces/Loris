@@ -376,35 +376,35 @@ class DashboardTest extends LorisIntegrationTest
         $this->safeGet($this->url . '/dashboard/');
         $views = $this->safeFindElement(
             WebDriverBy::cssSelector(
-                "#statistics_widgets .panel:nth-child(2) .views button"
+                "#statistics_widgets .panel:nth-child(1) .views button"
             )
         );
         $views->click();
 
         $assertText1 = $this->safeFindElement(
             WebDriverBy::cssSelector(
-                "#statistics_widgets .panel:nth-child(2)".
+                "#statistics_widgets .panel:nth-child(1)".
                 " .dropdown-menu li:nth-child(1)"
             )
         )->getText();
 
         $assertText2 = $this->safeFindElement(
             WebDriverBy::cssSelector(
-                "#statistics_widgets .panel:nth-child(2)".
+                "#statistics_widgets .panel:nth-child(1)".
                 " .dropdown-menu li:nth-child(2)"
             )
         )->getText();
 
         $assertText3 = $this->safeFindElement(
             WebDriverBy::cssSelector(
-                "#statistics_widgets .panel:nth-child(2)".
+                "#statistics_widgets .panel:nth-child(1)".
                 " .dropdown-menu li:nth-child(3)"
             )
         )->getText();
 
         $assertText4 = $this->safeFindElement(
             WebDriverBy::cssSelector(
-                "#statistics_widgets .panel:nth-child(2)".
+                "#statistics_widgets .panel:nth-child(1)".
                 " .dropdown-menu li:nth-child(4)"
             )
         )->getText();
