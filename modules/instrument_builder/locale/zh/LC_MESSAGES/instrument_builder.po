@@ -34,7 +34,7 @@ msgstr "保存量表"
 msgid "Build Instrument"
 msgstr "创建量表"
 
-msgid "Filename:"
+msgid "File Name:"
 msgstr "文件名："
 
 msgid "Instrument Name:"

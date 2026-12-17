@@ -33,7 +33,7 @@ msgstr ""
 msgid "Build Instrument"
 msgstr ""
 
-msgid "Filename:"
+msgid "File Name:"
 msgstr ""
 
 msgid "Instrument Name:"

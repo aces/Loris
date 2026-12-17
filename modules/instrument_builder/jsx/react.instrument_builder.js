@@ -392,7 +392,7 @@ class SavePane extends Component {
           </div>
           <div className='col-xs-12'>
             <label className='col-sm-2 control-label'>
-              {t('Filename:', {ns: 'instrument_builder'})}{' '}
+              {t('File Name:', {ns: 'instrument_builder'})}{' '}
             </label>
             <div className='col-sm-4'>
               <input className='form-control'

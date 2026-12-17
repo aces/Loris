@@ -34,7 +34,7 @@ msgstr "楽器を保存"
 msgid "Build Instrument"
 msgstr "楽器を作る"
 
-msgid "Filename:"
+msgid "File Name:"
 msgstr "ファイル名："
 
 msgid "Instrument Name:"
