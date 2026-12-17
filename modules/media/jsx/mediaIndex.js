@@ -41,6 +41,22 @@ class MediaIndex extends Component {
     this.formatColumn = this.formatColumn.bind(this);
     this.mapColumn = this.mapColumn.bind(this);
     this.insertRow = this.insertRow.bind(this);
+
+    this.dateFormatter = new Intl.DateTimeFormat(
+      i18n.language.replace('_', '-'),
+      {
+        dateStyle: 'short',
+        timeZone: 'UTC',
+      }
+    );
+
+    this.dateTimeFormatter = new Intl.DateTimeFormat(
+      i18n.language.replace('_', '-'),
+      {
+        dateStyle: 'short',
+        timeStyle: 'short',
+      }
+    );
   }
 
   /**
@@ -149,6 +165,16 @@ class MediaIndex extends Component {
     case t('Project', {ns: 'loris', count: 1}):
       result = <td className={style}>
         {this.state.fieldOptions.projects[cell]}
+      </td>;
+      break;
+    case t('Date Taken', {ns: 'media'}):
+      result = <td className={style}>
+        {cell ? this.dateFormatter.format(new Date(cell)) : ''}
+      </td>;
+      break;
+    case t('Last Modified', {ns: 'media'}):
+      result = <td className={style}>
+        {cell ? this.dateTimeFormatter.format(new Date(cell)) : ''}
       </td>;
       break;
     case t('Edit Metadata', {ns: 'media'}):
