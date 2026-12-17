@@ -3,6 +3,7 @@ import {withTranslation} from 'react-i18next';
 import Loader from 'Loader';
 import FilterableDataTable from 'FilterableDataTable';
 import PropTypes from 'prop-types';
+import i18n from 'I18nSetup';
 
 /**
  * Filterable Datatable for resolved conflicts.
@@ -25,6 +26,14 @@ class ResolvedFilterableDataTable extends Component {
     this.fetchFieldsMeta = this.fetchFieldsMeta.bind(this);
     this.fetchData = this.fetchData.bind(this);
     this.formatColumn = this.formatColumn.bind(this);
+
+    this.dateTimeFormatter = new Intl.DateTimeFormat(
+      i18n.language.replace('_', '-'),
+      {
+        dateStyle: 'short',
+        timeStyle: 'short',
+      }
+    );
   }
 
   /**
@@ -46,6 +55,14 @@ class ResolvedFilterableDataTable extends Component {
    * @return {*} a formated table cell for a given column
    */
   formatColumn(column, cell, rowData, rowHeaders) {
+    const {t} = this.props;
+
+    if (column === t('Resolution Timestamp', {ns: 'conflict_resolver'})) {
+      return (
+        <td>{cell ? this.dateTimeFormatter.format(new Date(cell)) : ''}</td>
+      );
+    }
+
     return (
       <td>{cell}</td>
     );
