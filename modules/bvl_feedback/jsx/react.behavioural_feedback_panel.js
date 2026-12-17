@@ -1190,10 +1190,27 @@ class FeedbackPanel extends Component {
    * @return {JSX} - React markup for the component
    */
   render() {
-    let title = this.props.t(
-      'New {{feedbacklevel}} level feedback',
-      {ns: 'bvl_feedback', feedbacklevel: this.props.feedbackLevel}
-    );
+    let title;
+    switch (this.props.feedbackLevel) {
+    case 'instrument':
+      title = this.props.t(
+        'New instrument level feedback',
+        {ns: 'bvl_feedback'}
+      );
+      break;
+    case 'visit':
+      title = this.props.t(
+        'New visit level feedback',
+        {ns: 'bvl_feedback'}
+      );
+      break;
+    case 'profile':
+      title = this.props.t(
+        'New profile level feedback',
+        {ns: 'bvl_feedback'}
+      );
+      break;
+    }
 
     return (
       <TSliderPanel pscid={this.props.pscid}>

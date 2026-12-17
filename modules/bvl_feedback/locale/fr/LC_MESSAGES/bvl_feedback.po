@@ -97,9 +97,14 @@ msgstr "# Fils de discussion"
 msgid "This candidate has no behavioural feedback."
 msgstr "Ce candidat n'a reçu aucun commentaire sur son comportement."
 
-#, fuzzy
-msgid "New {{feedbacklevel}} level feedback"
-msgstr "Nouvelle rétroaction au niveau de l’{{feedbacklevel}}"
+msgid "New instrument level feedback"
+msgstr "Nouvelle rétroaction au niveau de l’instrument"
+
+msgid "New visit level feedback"
+msgstr "Nouvelle rétroaction au niveau de la visite"
+
+msgid "New profile level feedback"
+msgstr "Nouvelle rétroaction au niveau du profil"
 
 #, fuzzy
 msgid "Open Thread Summary"

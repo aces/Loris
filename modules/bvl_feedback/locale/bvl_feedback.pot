@@ -84,7 +84,13 @@ msgstr ""
 msgid "This candidate has no behavioural feedback."
 msgstr ""
 
-msgid "New {{feedbacklevel}} level feedback"
+msgid "New instrument level feedback"
+msgstr ""
+
+msgid "New visit level feedback"
+msgstr ""
+
+msgid "New profile level feedback"
 msgstr ""
 
 msgid "Open Thread Summary"

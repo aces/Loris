@@ -84,8 +84,14 @@ msgstr "反馈数量"
 msgid "This candidate has no behavioural feedback."
 msgstr "该受试者暂无行为数据反馈"
 
-msgid "New {{feedbacklevel}} level feedback"
-msgstr "新增 {{feedbacklevel}} 级反馈"
+msgid "New instrument level feedback"
+msgstr "新增量表级反馈"
+
+msgid "New visit level feedback"
+msgstr "新增访视级反馈"
+
+msgid "New profile level feedback"
+msgstr "新增档案级反馈"
 
 msgid "Open Thread Summary"
 msgstr "未关闭反馈摘要"

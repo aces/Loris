@@ -85,8 +85,14 @@ msgstr "スレッド数"
 msgid "This candidate has no behavioural feedback."
 msgstr "この候補者には行動フィードバックがありません。"
 
-msgid "New {{feedbacklevel}} level feedback"
-msgstr "新しい {{feedbacklevel}} レベルのフィードバック"
+msgid "New instrument level feedback"
+msgstr "新しい検査レベルのフィードバック"
+
+msgid "New visit level feedback"
+msgstr "新しい訪問レベルのフィードバック"
+
+msgid "New profile level feedback"
+msgstr "新しいプロフィールレベルのフィードバック"
 
 msgid "Open Thread Summary"
 msgstr "オープンスレッドの概要"
