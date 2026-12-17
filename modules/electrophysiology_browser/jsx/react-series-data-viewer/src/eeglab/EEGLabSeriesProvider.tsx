@@ -391,6 +391,7 @@ class EEGLabSeriesProvider extends Component<CProps, any> {
       <Provider store={this.store}>
         <div id='tag-modal-container'>
           <TriggerableModal
+            id='tag-modal'
             title={
               <>
                 <div

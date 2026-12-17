@@ -651,12 +651,12 @@ li.hed-comment::before {
   width: unset;
 }
 
-#tag-modal-container > div > div {
+#tag-modal > div {
   width: 75vw !important;
   height: 75vh;
 }
 
-#tag-modal-container > div > div > div > div:last-child {
+#tag-modal > div > div > div:last-child {
   display: none;
 }
 

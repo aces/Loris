@@ -1,4 +1,13 @@
-import {useState, PropsWithChildren, CSSProperties, ReactNode} from 'react';
+import {
+  useState,
+  useRef,
+  useLayoutEffect,
+  PropsWithChildren,
+  CSSProperties,
+  FormEvent,
+  ReactNode,
+} from 'react';
+import {createPortal} from 'react-dom';
 import Swal from 'sweetalert2';
 import Loader from './Loader';
 import {
@@ -8,6 +17,7 @@ import {
 import {useTranslation} from 'react-i18next';
 
 export type ModalProps = PropsWithChildren<{
+  id?: string;
   throwWarning?: boolean;
   show: boolean;
   onClose: () => void;
@@ -28,6 +38,7 @@ export type ModalProps = PropsWithChildren<{
  * @returns {JSX.Element} - A modal dialog box w/ optional submit functionality
  */
 const Modal = ({
+  id,
   throwWarning = false,
   show = false,
   onClose,
@@ -40,6 +51,15 @@ const Modal = ({
   const [loading, setLoading] = useState(false); // Tracks loading during submit
   const [success, setSuccess] = useState(false); // Tracks success after submit
   const {t} = useTranslation('loris'); // Initialize translation
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  // Slide the content in each time the modal opens
+  useLayoutEffect(() => {
+    contentRef.current?.animate(
+      {opacity: [0, 1], top: ['-300px', '0px']},
+      {duration: 400, easing: 'ease'}
+    );
+  }, [show]);
 
   /**
    * Handles modal close event. Shows a confirmation if `throwWarning` is true.
@@ -64,8 +84,14 @@ const Modal = ({
   /**
    * Manages form submission with loading and success states, calling
    * `onSubmit` and handling modal state based on success or failure.
+   *
+   * @param {FormEvent<HTMLFormElement>} e - The form submit event
    */
-  const handleSubmit = async () => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    // If the modal is inside another form, React also sends the event to
+    // that form, so stop it here.
+    e.stopPropagation();
+
     if (!onSubmit) return; // Ensure onSubmit exists
 
     setLoading(true); // Show loader
@@ -132,12 +158,9 @@ const Modal = ({
     height: '100%',
     overflow: 'auto',
     backgroundColor: 'rgba(0,0,0,0.7)',
-    visibility: show ? 'visible' : 'hidden',
   };
 
   const modalContent: CSSProperties = {
-    opacity: show ? 1 : 0,
-    top: show ? 0 : '-300px',
     position: 'relative',
     backgroundColor: '#fefefe',
     borderRadius: '7px',
@@ -146,7 +169,6 @@ const Modal = ({
     border: '1px solid #888',
     width: width ?? '700px',
     boxShadow: '0 4px 8px 0 rbga(0,0,0,0.2), 0 6px 20px 0 rgba(0,0,0,0.19)',
-    transition: '0.4s ease',
   };
 
   const footerStyle: CSSProperties = {
@@ -197,7 +219,7 @@ const Modal = ({
 
   const content = (
     <>
-      <div style={bodyStyle}>{show && children}</div>
+      <div style={bodyStyle}>{children}</div>
       <div style={footerStyle}>
         {loader}
         {successDisplay}
@@ -206,9 +228,19 @@ const Modal = ({
     </>
   );
 
-  return (
-    <div style={modalContainer} onClick={handleClose}>
-      <div style={modalContent} onClick={(e) => e.stopPropagation()}>
+  if (!show) {
+    return null;
+  }
+
+  // All modals have the same z-index, so the last one added to the body is
+  // displayed on top.
+  return createPortal(
+    <div id={id} style={modalContainer} onClick={handleClose}>
+      <div
+        ref={contentRef}
+        style={modalContent}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div style={headerStyle}>
           {title}
           <span style={glyphStyle} onClick={handleClose}>×</span>
@@ -224,7 +256,8 @@ const Modal = ({
           ) : content}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

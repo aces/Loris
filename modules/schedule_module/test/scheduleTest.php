@@ -116,8 +116,7 @@ class ScheduleTest extends LorisIntegrationTest
 
         $bodyText = $this->safeFindElement(
             WebDriverBy::cssSelector(
-                "#lorisworkspace > div > div >".
-                " div > div:nth-child(1)"
+                "body > div:last-child > div > div:nth-child(1)"
             )
         )->getText();
         $this->assertStringContainsString("Add Appointment", $bodyText);

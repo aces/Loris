@@ -285,12 +285,10 @@ class GenomicBrowserTestIntegrationTest extends LorisIntegrationTest
         );sleep(2);
         $this->safeFindElement(
             WebDriverBy::cssSelector(
-                "div.panel:nth-child(2) > div:nth-child(1)".
-                  " > div:nth-child(1) > div:nth-child(2) > div:nth-child(1) >".
-                " div:nth-child(1) > div:nth-child(1) > button:nth-child(1)"
+                "#tabFiles .btn-primary"
             )
         )->click();
-        $value    = "#tabFiles > div:nth-child(1) > div > div:nth-child(1)";
+        $value    = "body > div:last-child > div > div:nth-child(1)";
             $text = $this->webDriver->executescript(
                 "return document.querySelector('$value').textContent"
             );
