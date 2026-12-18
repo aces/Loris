@@ -86,8 +86,6 @@ class ImagingBrowserTestIntegrationTest extends LorisIntegrationTest
             "candidate",
             [
                 'ID'                    => 1,
-                'CandID'                => '000001',
-                'PSCID'                 => 'DCC0001',
                 'RegistrationCenterID'  => 1,
                 'RegistrationProjectID' => 1,
                 'Active'                => 'Y',
@@ -99,8 +97,6 @@ class ImagingBrowserTestIntegrationTest extends LorisIntegrationTest
             "candidate",
             [
                 'ID'                    => 2,
-                'CandID'                => '000002',
-                'PSCID'                 => 'AOL0002',
                 'RegistrationCenterID'  => 253,
                 'RegistrationProjectID' => 1,
                 'Active'                => 'Y',
@@ -112,14 +108,38 @@ class ImagingBrowserTestIntegrationTest extends LorisIntegrationTest
             "candidate",
             [
                 'ID'                    => 3,
-                'CandID'                => 000003,
-                'PSCID'                 => 'BOL0003',
                 'RegistrationCenterID'  => 254,
                 'RegistrationProjectID' => 1,
                 'Active'                => 'Y',
                 'Entity_type'           => 'Human',
             ]
         );
+
+        $identifiers = [
+            1 => ['1', 'DCC0001'],
+            2 => ['2', 'AOL0002'],
+            3 => ['3', 'BOL0003'],
+        ];
+
+        foreach ($identifiers as $candidateID => [$candID, $pscid]) {
+            $this->DB->insert(
+                'candidate_identifiers',
+                [
+                    'CandidateID'               => $candidateID,
+                    'CandidateIdentifierTypeID' => 2,
+                    'Value'                     => $candID,
+                ]
+            );
+
+            $this->DB->insert(
+                'candidate_identifiers',
+                [
+                    'CandidateID'               => $candidateID,
+                    'CandidateIdentifierTypeID' => 1,
+                    'Value'                     => $pscid,
+                ]
+            );
+        }
 
         $this->DB->insert(
             'session',
@@ -344,9 +364,13 @@ class ImagingBrowserTestIntegrationTest extends LorisIntegrationTest
         $this->DB->delete("session", array('ID' => '999997'));
         $this->DB->delete("session", array('ID' => '999998'));
         $this->DB->delete("session", array('ID' => '999999'));
-        $this->DB->delete("candidate", array('CandID' => '000001'));
-        $this->DB->delete("candidate", array('CandID' => '000002'));
-        $this->DB->delete("candidate", array('CandID' => '000003'));
+        foreach ([1, 2, 3] as $candidateID) {
+            $this->DB->delete(
+                'candidate_identifiers',
+                ['CandidateID' => $candidateID]
+            );
+            $this->DB->delete('candidate', ['ID' => $candidateID]);
+        }
         $this->DB->delete("psc", array('CenterID' => '253'));
         $this->DB->delete("psc", array('CenterID' => '254'));
         $this->DB->run('SET foreign_key_checks =1');

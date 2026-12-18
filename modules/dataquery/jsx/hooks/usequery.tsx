@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useState, useEffect} from 'react';
 import {QueryGroup, QueryTerm} from '../querydef';
 import {APIQueryField} from '../types';
 
@@ -44,14 +44,21 @@ type useQueryReturnType = [
 /**
  * React hook to manage loading of queries.
  *
+ * @param defaultFields - The initial fields for a new query
+ *
  * @returns - A veritable plethora of actions and values
  */
-function useQuery(): useQueryReturnType {
-  const [fields, setFields] = useState<APIQueryField[]>([{
-    'module': 'candidate_parameters',
-    'category': 'Identifiers',
-    'field': 'PSCID',
-  }]);
+function useQuery(
+  defaultFields: APIQueryField[] | null,
+): useQueryReturnType {
+  const [selectedFields, setFields] = useState<APIQueryField[] | null>(null);
+  const fields = selectedFields ?? defaultFields ?? [];
+
+  useEffect(() => {
+    if (defaultFields !== null) {
+      setFields((previous) => previous ?? defaultFields);
+    }
+  }, [defaultFields]);
   const [criteria, setCriteria] = useState<QueryGroup>(new QueryGroup('and'));
 
   /**

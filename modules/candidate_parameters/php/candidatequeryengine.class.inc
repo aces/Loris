@@ -7,8 +7,8 @@ use LORIS\Data\Dictionary\DictionaryItem;
 use LORIS\Data\Types\Enumeration;
 
 /**
- * A CandidateQueryEngine providers a QueryEngine interface to query
- * against general candidate data such as identifiers, DoB, Entity Type,
+ * A CandidateQueryEngine provides a QueryEngine interface to query
+ * against general candidate data such as DoB, Entity Type,
  * etc.
  *
  * @license http://www.gnu.org/licenses/gpl-3.0.txt GPLv3
@@ -29,28 +29,11 @@ class CandidateQueryEngine extends \LORIS\Data\Query\SQLQueryEngine
 
         $ids = new \LORIS\Data\Dictionary\Category(
             "Identifiers",
-            dgettext("candidate_parameters", "Candidate Identifiers")
+            dgettext("candidate_parameters", "Caveat Emptor")
         );
 
         $ids = $ids->withItems(
             [
-                new DictionaryItem(
-                    "CandID",
-                    dgettext("candidate_parameters", "LORIS Candidate Identifier"),
-                    $candscope,
-                    new \LORIS\Data\Types\IntegerType(999999),
-                    new Cardinality(Cardinality::UNIQUE),
-                ),
-                new DictionaryItem(
-                    "PSCID",
-                    dgettext(
-                        "candidate_parameters",
-                        "Project Candidate Identifier"
-                    ),
-                    $candscope,
-                    new \LORIS\Data\Types\StringType(255),
-                    new Cardinality(Cardinality::UNIQUE),
-                ),
                 new DictionaryItem(
                     "flagged_caveatemptor",
                     dgettext(
@@ -326,10 +309,6 @@ class CandidateQueryEngine extends \LORIS\Data\Query\SQLQueryEngine
         \LORIS\Data\Dictionary\DictionaryItem $item
     ) : string {
         switch ($item->getName()) {
-        case 'CandID':
-            return 'c.CandID';
-        case 'PSCID':
-            return 'c.PSCID';
         case 'flagged_caveatemptor':
             return 'c.flagged_caveatemptor';
         case 'flagged_reason':

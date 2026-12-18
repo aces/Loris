@@ -15,7 +15,6 @@
  * @license  http://www.gnu.org/licenses/gpl-3.0.txt GPLv3
  * @link     https://www.github.com/aces/Loris/
  */
-use \LORIS\StudyEntities\Candidate\CandID;
 
 /**
  * Implementation of factory class described in this file's file comment
@@ -365,19 +364,18 @@ class NDB_Factory
     /**
      * Retrieve a candidate object representing this candidate
      *
-     * @param CandID $CandID The CandID of the candidate
+     * @param string $CandID The CandID of the candidate
      *
      * @return Candidate object
      */
-    public function candidate(CandID $CandID): \Candidate
+    public function candidate(string $CandID): \Candidate
     {
-        $key = (string) $CandID;
+        $key = $CandID;
         if (isset(self::$_candidates[$key])) {
             return self::$_candidates[$key];
         }
         self::$_candidates[$key] = Candidate::singleton($CandID);
         return self::$_candidates[$key];
-
     }
 
     /**

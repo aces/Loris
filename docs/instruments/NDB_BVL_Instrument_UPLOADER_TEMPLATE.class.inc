@@ -108,7 +108,7 @@ class NDB_BVL_Instrument_TEST_NAME extends NDB_BVL_Instrument
     function _saveValues($values) :void
     {
          $timepoint = TimePoint::singleton($this->getSessionID());
-         $candidate = Candidate::singleton($timepoint->getCandID());
+         $candidate = Candidate::singleton($timepoint->getCandID()->value);
 
          if(isset($values['upload_file']) && !empty($values['upload_file']['name'])) {
             require_once "File_Upload.class.inc";
@@ -135,7 +135,7 @@ class NDB_BVL_Instrument_TEST_NAME extends NDB_BVL_Instrument
             //set the the IDs to the handler functions.
             $user =& User::singleton();
             $file->setHandlerArgs(array("CommentID"=>$this->getCommentID(),
-                        "candID"=>$candidate->getCandID(),
+                        "candID"=>$candidate->getCandID()->value,
                         "PSCID"=>$candidate->getPSCID(),
                         "visitLabel"=>$timepoint->getVisitLabel(),
                         "username"=>$user->getUsername(),

@@ -18,7 +18,7 @@ use \Psr\Http\Message\ServerRequestInterface;
 use \Psr\Http\Message\ResponseInterface;
 use \LORIS\api\Endpoint;
 use \LORIS\Data\Filters\HasAnyPermissionOrUserSiteMatch;
-use \LORIS\StudyEntities\Candidate\CandID;
+use LORIS\StudyEntities\Candidate\CandidateIdentifier;
 
 /**
  * A class for handling the /candidates endpoint.
@@ -119,9 +119,8 @@ class Candidates extends Endpoint implements \LORIS\Middleware\ETagCalculator
         }
 
         // Delegate to candidate specific endpoint.
-        try {
-            $candID = new CandID($pathparts[1]);
-        } catch (\DomainException $e) {
+        $candID = $pathparts[1];
+        if (!\Candidate::validateCandID($candID)) {
             $apiversion = $request->getAttribute("LORIS-API-Version") ?? "unknown";
             if ($apiversion != "v0.0.4-dev") {
                 return new \LORIS\Http\Response\JSON\NotFound('Candidate not found');
@@ -130,7 +129,16 @@ class Candidates extends Endpoint implements \LORIS\Middleware\ETagCalculator
             $loris  = $request->getAttribute('loris');
             $db     = $loris->getDatabaseConnection();
             $pscids = $db->pselect(
-                "SELECT CandID FROM candidate WHERE PSCID=:pscid",
+                "SELECT candid.Value AS CandID
+                FROM candidate_identifiers pscid
+                JOIN candidate_identifier_types pt
+                    ON pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID
+                JOIN candidate_identifiers candid
+                    ON candid.CandidateID=pscid.CandidateID
+                JOIN candidate_identifier_types ct
+                    ON candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID
+                WHERE pt.Name='PSCID' AND ct.Name='CandID'
+                    AND pscid.Value=:pscid",
                 ["pscid" => $pathparts[1]]
             );
 
@@ -147,7 +155,10 @@ class Candidates extends Endpoint implements \LORIS\Middleware\ETagCalculator
             // something goes wrong at this point we should definitely
             // propagate an exception..
             assert($pscids instanceof \LORIS\Database\Query);
-            $candID = new CandID(strval($pscids->getFirstRow()["CandID"]));
+            $candID = strval($pscids->getFirstRow()["CandID"]);
+            if (!\Candidate::validateCandID($candID)) {
+                throw new \DomainException('The value is not valid');
+            }
         }
 
         try {
@@ -203,6 +214,205 @@ class Candidates extends Endpoint implements \LORIS\Middleware\ETagCalculator
         );
 
         return $this->_cache;
+    }
+
+    /**
+     * Get identifier types applicable to a project.
+     *
+     * @param \ProjectID $projectID Registration project
+     *
+     * @return \LORIS\IdentifierType[] Applicable identifier types
+     */
+    private function _getApplicableIdentifierTypes(
+        \ProjectID $projectID
+    ): array {
+        $database = \NDB_Factory::singleton()->database();
+
+        $controller = new \LORIS\IdentifierTypeController(
+            $database
+        );
+
+        $applicableTypes = [];
+
+        foreach ($controller->getAllIdentifierTypes() as $type) {
+
+            if (!empty($type->projects)) {
+                $projectAllowed = false;
+
+                foreach ($type->projects as $project) {
+                    if ($project->getId() == $projectID) {
+                        $projectAllowed = true;
+                        break;
+                    }
+                }
+
+                if (!$projectAllowed) {
+                    continue;
+                }
+            }
+
+            $applicableTypes[] = $type;
+        }
+
+        return $applicableTypes;
+    }
+
+    /**
+     * Validate that all required manual identifiers are provided.
+     *
+     * @param \User                   $user            User creating the candidate
+     * @param \LORIS\IdentifierType[] $identifierTypes Applicable types
+     * @param array                   $identifiers     Submitted identifiers
+     * @param \ProjectID              $projectID       Registration project
+     *
+     * @return void
+     *
+     * @throws \InvalidArgumentException
+     */
+    private function _validateRequiredIdentifiers(
+        \User $user,
+        array $identifierTypes,
+        array $identifiers,
+        \ProjectID $projectID
+    ): void {
+        foreach ($identifierTypes as $type) {
+            if (!$type->isRequired || $type->autoGenerate) {
+                continue;
+            }
+
+            if (!$this->_canAccessIdentifierType($user, $type, $projectID)) {
+                throw new \InvalidArgumentException(
+                    "You do not have permission to create required identifier "
+                        . "'{$type->name}'"
+                );
+            }
+
+            $found = false;
+
+            foreach ($identifiers as $identifier) {
+                $submittedTypeID = $identifier['CandidateIdentifierTypeID'] ?? null;
+
+                if ($submittedTypeID == $type->candidateIdentifierTypeID
+                    && isset($identifier['Value'])
+                    && is_string($identifier['Value'])
+                    && trim($identifier['Value']) !== ''
+                ) {
+                    $found = true;
+                    break;
+                }
+            }
+
+            if (!$found) {
+                throw new \InvalidArgumentException(
+                    "Required identifier '{$type->name}' must be provided"
+                );
+            }
+        }
+    }
+
+    /**
+     * Validate submitted identifier types, values, and permissions.
+     *
+     * @param \User                   $user            User creating the candidate
+     * @param \LORIS\IdentifierType[] $identifierTypes Applicable identifier types
+     * @param array                   $identifiers     Submitted identifiers
+     * @param \ProjectID              $projectID       Registration project
+     *
+     * @return void
+     *
+     * @throws \InvalidArgumentException If an identifier is invalid or unauthorized
+     */
+    private function _validateSubmittedIdentifiers(
+        \User $user,
+        array $identifierTypes,
+        array $identifiers,
+        \ProjectID $projectID
+    ): void {
+        $allowedTypes = [];
+
+        foreach ($identifierTypes as $type) {
+            $allowedTypes[$type->candidateIdentifierTypeID] = $type;
+        }
+
+        $seen = [];
+
+        foreach ($identifiers as $identifier) {
+            if (!is_array($identifier)
+                || !isset($identifier['CandidateIdentifierTypeID'])
+                || !is_int($identifier['CandidateIdentifierTypeID'])
+            ) {
+                throw new \InvalidArgumentException(
+                    'Each identifier must have a valid integer type ID'
+                );
+            }
+
+            $typeID = $identifier['CandidateIdentifierTypeID'];
+
+            if (!isset($allowedTypes[$typeID])) {
+                throw new \InvalidArgumentException(
+                    'Identifier type is not applicable to this project'
+                );
+            }
+
+            $type = $allowedTypes[$typeID];
+            if (!$this->_canAccessIdentifierType($user, $type, $projectID)) {
+                throw new \InvalidArgumentException(
+                    "You do not have permission to create identifier "
+                        . "'{$type->name}'"
+                );
+            }
+
+            if (isset($seen[$typeID]) && !$type->allowMultiple) {
+                throw new \InvalidArgumentException(
+                    "Multiple values are not allowed for '{$type->name}'"
+                );
+            }
+
+            $seen[$typeID] = true;
+
+            if ($type->autoGenerate) {
+                if (($identifier['Generate'] ?? null) !== true
+                    || array_key_exists('Value', $identifier)
+                ) {
+                    throw new \InvalidArgumentException(
+                        "Identifier '{$type->name}' must be generated"
+                    );
+                }
+            } elseif (!isset($identifier['Value'])
+                || !is_string($identifier['Value'])
+                || trim($identifier['Value']) === ''
+                || array_key_exists('Generate', $identifier)
+            ) {
+                throw new \InvalidArgumentException(
+                    "Identifier '{$type->name}' requires a manual value"
+                );
+            }
+        }
+    }
+
+    /**
+     * Check whether a user can access an identifier type for a project.
+     *
+     * @param \User                 $user      User creating the candidate
+     * @param \LORIS\IdentifierType $type      Identifier type
+     * @param \ProjectID            $projectID Registration project
+     *
+     * @return bool Whether the user has access
+     */
+    private function _canAccessIdentifierType(
+        \User $user,
+        \LORIS\IdentifierType $type,
+        \ProjectID $projectID
+    ): bool {
+        $controller = new \LORIS\IdentifierTypeController(
+            \NDB_Factory::singleton()->database()
+        );
+
+        return $controller->canAccessIdentifierTypeForProject(
+            $user,
+            $type,
+            $projectID
+        );
     }
 
     /**
@@ -284,28 +494,165 @@ class Candidates extends Endpoint implements \LORIS\Middleware\ETagCalculator
 
         $pscid = $data['Candidate']['PSCID'] ?? null;
 
+        $identifiers = $data['Candidate']['Identifiers'] ?? [];
+
+        if (!is_array($identifiers) || !array_is_list($identifiers)) {
+            return new \LORIS\Http\Response\JSON\BadRequest(
+                'Identifiers must be an array'
+            );
+        }
+
+        $identifierTypes = $this->_getApplicableIdentifierTypes(
+            $project->getId()
+        );
+
+        foreach ($identifierTypes as $type) {
+            if ($type->name === 'PSCID' && !$type->autoGenerate) {
+                if (is_string($pscid) && trim($pscid) !== '') {
+                    $identifiers[] = [
+                        'CandidateIdentifierTypeID' =>
+                            $type->candidateIdentifierTypeID,
+                        'Value'                     => $pscid,
+                    ];
+                }
+                break;
+            }
+        }
+
+        try {
+
+            $this->_validateSubmittedIdentifiers(
+                $user,
+                $identifierTypes,
+                $identifiers,
+                $project->getId()
+            );
+
+            $this->_validateRequiredIdentifiers(
+                $user,
+                $identifierTypes,
+                $identifiers,
+                $project->getId()
+            );
+
+            foreach ($identifierTypes as $type) {
+                if ($type->isRequired
+                    && $type->autoGenerate
+                    && !$this->_canAccessIdentifierType(
+                        $user,
+                        $type,
+                        $project->getId()
+                    )
+                ) {
+                    throw new \InvalidArgumentException(
+                        "You do not have permission to create required identifier "
+                            . "'{$type->name}'"
+                    );
+                }
+            }
+        } catch (\InvalidArgumentException $e) {
+            return new \LORIS\Http\Response\JSON\BadRequest(
+                $e->getMessage()
+            );
+        }
+
         $sex = new Sex($data['Candidate']['Sex']);
 
         $db = \NDB_Factory::singleton()->database();
         try {
             $db->beginTransaction();
-            $candid = \Candidate::createNew(
+
+            $requiredTypes = [];
+
+            foreach ($identifierTypes as $type) {
+                if (in_array($type->name, ['CandID', 'PSCID'], true)) {
+                    $requiredTypes[$type->name] = $type;
+                }
+            }
+
+            foreach (['CandID', 'PSCID'] as $name) {
+                if (!isset($requiredTypes[$name])) {
+                    throw new \InvalidArgumentException(
+                        "$name identifier type is not configured for this project"
+                    );
+                }
+
+                if (!$requiredTypes[$name]->isRequired
+                    || !$requiredTypes[$name]->isUnique
+                    || $requiredTypes[$name]->allowMultiple
+                ) {
+                    throw new \InvalidArgumentException(
+                        "$name must be configured as a required, "
+                        . "unique, single identifier"
+                    );
+                }
+            }
+
+            $candidateID = \Candidate::createNew(
                 \CenterID::singleton($centerid),
                 $data['Candidate']['DoB'] ?? null,
                 $data['Candidate']['EDC'] ?? null,
                 $sex,
-                $pscid,
                 $project->getId(),
                 $registrationCohortID
             );
 
+            $identifierController = new \LORIS\CandidateIdentifierController($db);
+
+            $candid = null;
+
+            foreach ($identifierTypes as $type) {
+                $submittedIdentifiers = array_filter(
+                    $identifiers,
+                    fn($identifier) =>
+                    $identifier['CandidateIdentifierTypeID']
+                        === $type->candidateIdentifierTypeID
+                );
+
+                if ($type->autoGenerate) {
+                    if ($type->isRequired || !empty($submittedIdentifiers)) {
+                        $candidateIdentifier
+                            = $identifierController->generateCandidateIdentifier(
+                                $candidateID,
+                                $type
+                            );
+
+                        if ($type->name === 'CandID') {
+                            $candid = $candidateIdentifier->value;
+                        }
+                    }
+                } else {
+                    foreach ($submittedIdentifiers as $identifier) {
+                        $candidateIdentifier = new CandidateIdentifier(
+                            candidateIdentifierID: null,
+                            candidateID: $candidateID,
+                            type: $type,
+                            value: $identifier['Value']
+                        );
+
+                        $identifierController->createCandidateIdentifier(
+                            $candidateIdentifier
+                        );
+
+                        if ($type->name === 'CandID') {
+                            $candid = $candidateIdentifier->value;
+                        }
+                    }
+                }
+            }
+
+            if ($candid === null) {
+                throw new \InvalidArgumentException(
+                    'CandID identifier was not created'
+                );
+            }
+
             if (!empty($parameters)) {
-                $candidate = \NDB_Factory::singleton()->candidate($candid);
                 foreach ($parameters as $parameterTypeID => $value) {
                     $db->insert(
                         'parameter_candidate',
                         [
-                            'CandidateID'     => $candidate->getID(),
+                            'CandidateID'     => $candidateID,
                             'ParameterTypeID' => $parameterTypeID,
                             'Value'           => $value,
                             'InsertTime'      => time(),

@@ -17,8 +17,6 @@ namespace LORIS\instrument_list;
 use \Psr\Http\Message\ServerRequestInterface;
 use \Psr\Http\Message\ResponseInterface;
 
-use LORIS\StudyEntities\Candidate\CandID;
-
 /**
  * Class module implements the basic LORIS module functionality
  *
@@ -70,9 +68,9 @@ class Module extends \Module
         try {
             $attribute = $request->getAttribute("CandID");
             if ($attribute !== null) {
-                $candidate = \Candidate::singleton(new CandID($attribute));
+                $candidate = \Candidate::singleton($attribute);
             } else {
-                $candidate = \Candidate::singleton(new CandID($gets['candID']));
+                $candidate = \Candidate::singleton($gets['candID']);
             }
             $request = $request->withAttribute("Candidate", $candidate);
 

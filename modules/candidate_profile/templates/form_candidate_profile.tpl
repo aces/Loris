@@ -20,7 +20,7 @@ window.addEventListener('load', () => {
 
     async function loadCandidate() {
         let response = await fetchProfileData(
-            'candidates/{$candidate->getCandID()}'
+            'candidates/{$candidate->getCandID()->value}'
         );
         if (!response.ok) {
             return new Error('Failed to load candidate (' + response.status + ')');

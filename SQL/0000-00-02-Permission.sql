@@ -351,7 +351,12 @@ INSERT INTO `candidate_identifier_types`
 VALUES
     (
         'PSCID',
-        '{SITE:ALIAS}{SEQUENCE:4,FORMAT:alphanumeric}',
+        '{SITE:ALIAS}{SEQUENCE:4,FORMAT:alphanumeric,PADDING:0}',
+        1, 1, 1, 0
+    ),
+    (
+        'CandID',
+        '{RANDOM:10,FORMAT:numeric,MIN:100000,MAX:4294967295}',
         1, 1, 1, 0
     );
 

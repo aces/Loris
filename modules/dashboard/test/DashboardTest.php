@@ -93,13 +93,27 @@ class DashboardTest extends LorisIntegrationTest
             "candidate",
             [
                 'ID'                    => 1,
-                'CandID'                => '999888',
                 'RegistrationCenterID'  => '55',
                 'UserID'                => '1',
-                'PSCID'                 => '8888',
                 'RegistrationProjectID' => '7777',
                 'Entity_type'           => 'Human',
                 'Active'                => 'Y',
+            ]
+        );
+        $this->DB->insert(
+            "candidate_identifiers",
+            [
+                'CandidateID'               => 1,
+                'CandidateIdentifierTypeID' => 2,
+                'Value'                     => '999888',
+            ]
+        );
+        $this->DB->insert(
+            "candidate_identifiers",
+            [
+                'CandidateID'               => 1,
+                'CandidateIdentifierTypeID' => 1,
+                'Value'                     => '8888',
             ]
         );
         $this->DB->insert(
@@ -280,9 +294,13 @@ class DashboardTest extends LorisIntegrationTest
             ['ID' => '222222']
         );
         $this->DB->delete(
+            "candidate_identifiers",
+            ['CandidateID' => 1]
+        );
+        $this->DB->delete(
             "candidate",
             [
-                'CandID'               => '999888',
+                'ID'                   => 1,
                 'RegistrationCenterID' => '55',
             ]
         );

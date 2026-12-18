@@ -136,12 +136,18 @@ foreach ($testNames as $test) {
     logMessage("------------------------------");
 
     $query = "
-        SELECT c.CandID,
+        SELECT candid.Value AS CandID,
             s.Visit_label,
             s.ID as SessionID,
             f.CommentID,
-            c.PSCID
+            pscid.Value AS PSCID
         FROM candidate c
+            JOIN candidate_identifier_types ct ON ct.Name='CandID'
+            JOIN candidate_identifiers candid ON (candid.CandidateID=c.ID
+                AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
+            LEFT JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+            LEFT JOIN candidate_identifiers pscid ON (pscid.CandidateID=c.ID
+                AND pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID)
             JOIN session s ON c.ID=s.CandidateID
             JOIN flag f ON s.ID=f.SessionID
             JOIN test_names tn ON tn.ID = f.TestID
@@ -156,7 +162,7 @@ foreach ($testNames as $test) {
 
     // only want to score one instrument for one candidate
     if ($action=='one') {
-        $query .= " AND s.ID = :sid AND c.CandID= :cid";
+        $query .= " AND s.ID = :sid AND candid.Value= :cid";
         $params = array_merge(
             $params,
             [

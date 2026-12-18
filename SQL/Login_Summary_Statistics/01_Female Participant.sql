@@ -1,6 +1,6 @@
 SELECT 
     IFNULL(Project.Name, 'All Projects') as ProjectName, 
-    COUNT(DISTINCT c.CandID) AS count
+    COUNT(DISTINCT c.ID) AS count
     FROM candidate c
     JOIN Project ON c.RegistrationProjectID = Project.ProjectID
 WHERE Project.showSummaryOnLogin = 1

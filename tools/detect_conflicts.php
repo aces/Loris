@@ -458,9 +458,15 @@ function getInfoUsingCommentID($commentid)
 {
     global $db;
     $data =  $db->pselectRow(
-        "SELECT c.PSCID, c.CandID, s.Visit_label FROM flag f
+        "SELECT pscid.Value AS PSCID, candid.Value AS CandID,
+            s.Visit_label FROM flag f
         JOIN session s on (f.sessionid=s.ID)
-        JOIN candidate c on (c.ID=s.CandidateID)
+        LEFT JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+        LEFT JOIN candidate_identifiers pscid ON (pscid.CandidateID=s.CandidateID
+            AND pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID)
+        LEFT JOIN candidate_identifier_types ct ON ct.Name='CandID'
+        LEFT JOIN candidate_identifiers candid ON (candid.CandidateID=s.CandidateID
+            AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
         WHERE f.CommentID = :cid",
         ['cid' => $commentid]
     );

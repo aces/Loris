@@ -116,7 +116,7 @@ class SpecimenDAO extends \LORIS\Data\ProvisionerInstance
                       GROUP_CONCAT(DISTINCT bc2.Barcode)
                         as ParentSpecimenBarcodes,
                       s.CandidateID,
-                      c.PSCID as CandidatePSCID,
+                      ci.Value as CandidatePSCID,
                       bs.SessionID,
                       s.CenterID as SessionCenterID,
                       (
@@ -155,6 +155,11 @@ class SpecimenDAO extends \LORIS\Data\ProvisionerInstance
                  ON bs.SessionID=s.ID
                LEFT JOIN candidate c
                  ON s.CandidateID=c.ID
+               LEFT JOIN candidate_identifier_types cit
+                ON cit.Name = 'PSCID'
+                LEFT JOIN candidate_identifiers ci
+                ON ci.CandidateID = c.ID
+                AND ci.CandidateIdentifierTypeID = cit.CandidateIdentifierTypeID
                LEFT JOIN biobank_specimen_pool_rel bspor
                  ON bs.SpecimenID=bspor.SpecimenID
                LEFT JOIN biobank_specimen_collection bsc

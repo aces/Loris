@@ -17,7 +17,6 @@
  */
 
 namespace LORIS\bvl_feedback;
-use \LORIS\StudyEntities\Candidate\CandID;
 
 $user = \User::singleton();
 if (!$user->hasPermission('bvl_feedback')) {
@@ -34,7 +33,7 @@ $username = $user->getUsername();
 $data = \Utility::parseFormData($_POST);
 
 if (isset($data['candID']) && !empty($data['candID'])) {
-    $candID    = new CandID($data['candID']);
+    $candID    = $data['candID'];
     $candidate = \Candidate::singleton($candID);
 
     if (!$candidate->isAccessibleBy($user)) {
@@ -59,7 +58,7 @@ if (isset($data['candID']) && !empty($data['candID'])) {
 
     $feedbackThread =& \NDB_BVL_Feedback::Singleton(
         $username,
-        $candID,
+        $candidate->getCandID(),
         $sessionID,
         $commentID
     );
