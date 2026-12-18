@@ -2757,7 +2757,6 @@ export class LorisElement extends Component {
    */
   render() {
     let elementProps = this.props.element;
-    elementProps.ref = elementProps.name;
     elementProps.onUserInput = this.props.onUserInput;
 
     let elementHtml = <div></div>;
