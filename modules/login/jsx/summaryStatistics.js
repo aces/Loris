@@ -1,6 +1,7 @@
 import React, {useState} from 'react';
 import PropTypes from 'prop-types';
 import {SelectElement} from 'jsx/Form';
+import Icon from 'jsx/Icon';
 import SummaryStatisticsPhone from '../assets/summaryStatisticsPhone.js';
 import {useTranslation} from 'react-i18next';
 
@@ -59,10 +60,11 @@ const SummaryStatistics = ({data}) => {
         {/* Copy to clipboard */}
         <div className='stats-copy'>
           <span
-            className='glyphicon glyphicon-copy'
             style={{cursor: 'pointer', opacity: '0.1'}}
             onClick={() => navigator.clipboard.writeText(data.csv)}
-          />
+          >
+            <Icon name='copy' />
+          </span>
         </div>
       </div>
     </div>

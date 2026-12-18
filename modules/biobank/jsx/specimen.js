@@ -1,6 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import SpecimenProcessForm from './processForm';
+import Icon from 'jsx/Icon';
 
 import {
   FormElement,
@@ -113,9 +114,11 @@ function ProcessPanel(props) {
     if (loris.userHasPermission('biobank_specimen_alter')) {
       return (
         <span
-          className={editable[process] ? null : 'glyphicon glyphicon-pencil'}
+          className={editable[process] ? null : 'edit-pencil'}
           onClick={editable[process] ? null : () => props.alterProcess(process)}
-        />
+        >
+          {!editable[process] && <Icon name='pencil'/>}
+        </span>
       );
     }
   };
@@ -152,7 +155,7 @@ function ProcessPanel(props) {
     panel = (
       <div className='panel specimen-panel inactive'>
         <div className='add-process' onClick={addProcess}>
-          <span className='glyphicon glyphicon-plus'/>
+          <Icon name='plus'/>
         </div>
         <div>ADD {process.toUpperCase()}</div>
       </div>

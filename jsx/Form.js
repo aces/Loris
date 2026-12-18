@@ -11,6 +11,7 @@ import InputLabel from 'jsx/form/InputLabel';
 import Field from 'jsx/form/Field';
 import TextareaInput from 'jsx/form/TextareaInput';
 import NumberInput from 'jsx/form/NumberInput';
+import Icon from 'jsx/Icon';
 import {withTranslation} from 'react-i18next';
 
 /**
@@ -766,7 +767,7 @@ export class TagsElement extends Component {
    * @param {object} e -  Event
    */
   handleRemove(e) {
-    let value = e.target.getAttribute('data-item');
+    let value = e.currentTarget.getAttribute('data-item');
     this.props.onUserRemove(this.props.name, value);
   }
 
@@ -911,10 +912,7 @@ export class TagsElement extends Component {
         >
           {itmTxt}
             &nbsp;
-          <span
-            className="glyphicon glyphicon-remove"
-            data-item={item}
-          />
+          <Icon name="close" />
         </button>
       );
     });
@@ -931,7 +929,7 @@ export class TagsElement extends Component {
             type="button"
             onClick={this.handleAdd}
           >
-            <span className="glyphicon glyphicon-plus"/>
+            <Icon name="plus" />
             {this.props.btnLabel}
           </button>
         </div>
@@ -1343,11 +1341,11 @@ export class PasswordElement extends Component {
     super(props);
     this.state = {
       on: { // password is visible.
-        icon: 'close',
+        icon: 'hide',
         type: 'text',
       },
       off: { // password hidden.
-        icon: 'open',
+        icon: 'show',
         type: 'password',
       },
       active: false, // is password visible.
@@ -1434,11 +1432,12 @@ export class PasswordElement extends Component {
             placeholder={this.props.placeholder}
           />
           <span
-            className={'form-control-feedback glyphicon glyphicon-eye-'
-            + passwordDisplayIcon}
+            className='form-control-feedback password-toggle'
             style={{marginRight: '15px'}}
             onClick={this.toggleVisibility}
-          />
+          >
+            <Icon name={passwordDisplayIcon} />
+          </span>
           {errorMessage}
         </div>
       </div>
@@ -2318,7 +2317,7 @@ class FileElement extends Component {
             </div>
             <div className="input-group-btn">
               <div className="btn btn-primary btn-file">
-                <i className="glyphicon glyphicon-folder-open"></i>
+                <Icon name="folderOpen" />
                 {' ' + this.props.t('Browse', {ns: 'loris'})}
                 <input
                   type="file"

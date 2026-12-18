@@ -428,7 +428,7 @@ class Instrument_List_ControlPanel extends \TimePoint
 
             // highlight the current option if it's the current status
             if ($currentStatus == $option) {
-                $this->tpl_data['status'][$i]['icon'] = 'far fa-check-square';
+                $this->tpl_data['status'][$i]['icon'] = 'checkboxChecked';
             } elseif (in_array($currentStage, $this->_dynamicStageOptions)
                 && (!$this->isSubmitted()
                 || ($this->isSubmitted() && $hasAccess)                )
@@ -450,11 +450,11 @@ class Instrument_List_ControlPanel extends \TimePoint
                 ) {
                     $this->tpl_data['status'][$i]['showlink'] = true;
                 } else {
-                    $this->tpl_data['status'][$i]['icon'] = 'fas fa-times';
+                    $this->tpl_data['status'][$i]['icon'] = 'close';
                 }
 
             } else {
-                $this->tpl_data['status'][$i]['icon'] = 'fas fa-times';
+                $this->tpl_data['status'][$i]['icon'] = 'close';
             }
             $i++;
         }
@@ -497,7 +497,7 @@ class Instrument_List_ControlPanel extends \TimePoint
             $type       = strtolower($type ?? 'none');
             if ($isSelected) {
                 $this->tpl_data['bvl_qc_type_'.$type]['icon']
-                    = 'far fa-check-square';
+                    = 'checkboxChecked';
             }
 
             // ensure the variable checked is set the same way as in display()
@@ -533,7 +533,7 @@ class Instrument_List_ControlPanel extends \TimePoint
             $status     = strtolower($status ?? 'none');
             if ($isSelected) {
                 $this->tpl_data['bvl_qc_status_'.$status]['icon']
-                    = 'far fa-check-square';
+                    = 'checkboxChecked';
             }
             //If a BVLQC type is selected,
             // and this status is not already chosen, show the link.
@@ -576,7 +576,7 @@ class Instrument_List_ControlPanel extends \TimePoint
         }
 
         if ($this->isSubmitted()) {
-            $this->tpl_data['send_to_dcc']['icon']    = 'far fa-check-square';
+            $this->tpl_data['send_to_dcc']['icon']    = 'checkboxChecked';
             $this->tpl_data['send_to_dcc']['reverse'] = 'Reverse Send To DCC';
         }
 

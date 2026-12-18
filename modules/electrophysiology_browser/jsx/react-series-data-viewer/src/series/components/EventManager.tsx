@@ -22,6 +22,7 @@ import {connect} from 'react-redux';
 import {setTimeSelection} from '../store/state/timeSelection';
 import {setRightPanel} from '../store/state/rightPanel';
 import * as R from 'ramda';
+import Icon from 'jsx/Icon';
 import {RootState} from '../store';
 import {setFilteredEpochs} from '../store/state/dataset';
 import {CheckboxElement} from './Form';
@@ -308,22 +309,19 @@ const EventManager = ({
           </p>
           <div style={{display: 'flex', flexDirection: 'row'}}>
             <i
-              className={
-                'glyphicon glyphicon-option-'
-                + (allCommentsVisible ? 'show' : 'show')
-                + (epochsInRange.length >= MAX_RENDERED_EPOCHS ? ' glyphicon-greyed' : '')}
+              className={epochsInRange.length >= MAX_RENDERED_EPOCHS ? 'greyed' : ''}
               style={{cursor: 'pointer', paddingTop: '0.375em', paddingRight: '0.5em',}}
               onClick={() => setCommentsInRangeVisibility(!allCommentsVisible)}
-            ></i>
+            >
+              <Icon name="more" />
+            </i>
             <i
-              className={
-                'glyphicon glyphicon-eye-'
-                + (allEpochsVisible ? 'open' : 'close')
-                + (epochsInRange.length >= MAX_RENDERED_EPOCHS ? ' glyphicon-greyed' : '')
-              }
+              className={epochsInRange.length >= MAX_RENDERED_EPOCHS ? 'greyed' : ''}
               style={{cursor: 'pointer', padding: '0.5em'}}
               onClick={() => setEpochsInViewVisibility(!allEpochsVisible)}
-            ></i>
+            >
+              <Icon name={allEpochsVisible ? 'show' : 'hide'} />
+            </i>
           </div>
         </div>
         <div>
@@ -364,7 +362,7 @@ const EventManager = ({
               }}
             >
               {activeLabel}&nbsp;
-              <span className="glyphicon glyphicon-menu-down"></span>
+              <Icon name="chevronDown" />
             </button>
             <ul className='dropdown-menu pull-left'
                 role='menu'
@@ -610,10 +608,7 @@ const EventManager = ({
                           + 'btn btn-xs btn-primary'}
                         onClick={() => toggleEpoch(epochIndex)}
                       >
-                        <i className={
-                          'glyphicon glyphicon-eye-'
-                          + (epochVisible ? 'open' : 'close')
-                        }></i>
+                        <Icon name={epochVisible ? 'show' : 'hide'} />
                       </button>
                       <button
                         type="button"
@@ -625,9 +620,7 @@ const EventManager = ({
                         // onMouseEnter={() => setHoveredItem(`jumpToSelected-${i}`)}
                         // onMouseLeave={() => setHoveredItem('')}
                       >
-                        <i
-                          className='glyphicon glyphicon-map-marker'
-                        />
+                        <Icon name="location" />
                       </button>
                       {
                         /*
@@ -645,9 +638,7 @@ const EventManager = ({
                               + 'btn btn-xs btn-primary'}
                             onClick={() => handleCommentVisibilityChange()}
                           >
-                            <i className={
-                              'glyphicon glyphicon-option-show'
-                            }/>
+                            <Icon name="more" />
                           </button>
                         )
                       }
@@ -659,9 +650,7 @@ const EventManager = ({
                           onClick={() => handleEditClick()}
                           disabled={!canEdit}
                         >
-                          <i className={
-                            'glyphicon glyphicon-edit'
-                          }></i>
+                          <Icon name="edit" />
                         </button>
                       }
                     </div>

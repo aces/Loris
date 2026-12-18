@@ -8,6 +8,7 @@ import React, {
   useMemo,
 } from 'react';
 import * as R from 'ramda';
+import Icon from 'jsx/Icon';
 import {vec2} from 'gl-matrix';
 import swal from 'sweetalert2';
 import {Group} from '@visx/group';
@@ -1173,9 +1174,7 @@ const SeriesRenderer: FunctionComponent<CProps> = ({
                           style={{paddingLeft: '5px'}}
                           className="pull-right"
                         >
-                          <span
-                            className="glyphicon glyphicon-menu-down"
-                          ></span>
+                          <Icon name="chevronDown" />
                         </div>
                       </button>
                       <ul className="dropdown-menu">
@@ -1215,9 +1214,7 @@ const SeriesRenderer: FunctionComponent<CProps> = ({
                           style={{paddingLeft: '5px'}}
                           className="pull-right"
                         >
-                          <span
-                            className="glyphicon glyphicon-menu-down"
-                          ></span>
+                          <Icon name="chevronDown" />
                         </div>
                       </button>
                       <ul className="dropdown-menu">

@@ -1,5 +1,6 @@
 import React, {MutableRefObject, useEffect, useRef, useState} from 'react';
 import * as R from 'ramda';
+import Icon from 'jsx/Icon';
 import {connect} from "react-redux";
 import {RootState} from "../store";
 import {CheckboxElement, SelectDropdown} from './Form';
@@ -1383,7 +1384,7 @@ const DatasetTagger = ({
               onClick={downloadEventsJSON}
               download={`${filenamePrefix}_events.json`}
             >
-              <span className="glyphicon glyphicon-download-alt"/>
+              <Icon name="download" />
               &nbsp;&nbsp;{t('Download', {ns: 'electrophysiology_browser'})}
             </a>
           </div>
@@ -1566,14 +1567,15 @@ const DatasetTagger = ({
                                 return <React.Fragment key={`flag-${endorsement.EndorsedByID}-${i}`}>
                                   {endorsement.EndorsedBy}
                                   <i
-                                    className='glyphicon glyphicon-flag'
                                     style={{
                                       color: endorsement.EndorsementStatus === 'Endorsed'
                                         ? 'green'
                                         : 'red',
                                       paddingLeft: '5px',
                                     }}
-                                  />
+                                  >
+                                    <Icon name="flag" />
+                                  </i>
                                 </React.Fragment>
                               })
                             : 'n/a'
@@ -1810,9 +1812,11 @@ const DatasetTagger = ({
                                   )
                                 ) && (
                                   <i
-                                    className='glyphicon glyphicon-flag glyphicon-endorsement-panel'
+                                    className='endorsement-panel'
                                     style={{color: 'green',}}
-                                  />
+                                  >
+                                    <Icon name="flag" />
+                                  </i>
                                 )
                               }
                               {
@@ -1822,9 +1826,11 @@ const DatasetTagger = ({
                                   )
                                 ) && (
                                   <i
-                                    className='glyphicon glyphicon-flag glyphicon-endorsement-panel'
+                                    className='endorsement-panel'
                                     style={{color: 'red',}}
-                                  />
+                                  >
+                                    <Icon name="flag" />
+                                  </i>
                                 )
                               }
                               {
@@ -1834,9 +1840,11 @@ const DatasetTagger = ({
                                   )
                                 ) && (
                                   <i
-                                    className='glyphicon glyphicon-comment glyphicon-endorsement-panel'
+                                    className='endorsement-panel'
                                     style={{color: '#256eb6',}}
-                                  />
+                                  >
+                                    <Icon name="comment" />
+                                  </i>
                                 )
                               }
                             </>
@@ -1886,6 +1894,7 @@ const DatasetTagger = ({
                                                       className={'hed-endorsement hed-' +
                                                     endorsement.EndorsementStatus.toLowerCase()
                                                   }>
+                                                    <Icon name="flag" className="hed-endorsement-icon" />
                                                     <div
                                                       style={{
                                                         display: 'flex',
@@ -1906,6 +1915,7 @@ const DatasetTagger = ({
                                                 endorsement.EndorsementComment && (
                                                   <li key={`endorsement-${endorsement.EndorsedByID}`}
                                                       className='hed-endorsement hed-comment'>
+                                                    <Icon name="comment" className="hed-endorsement-icon" />
                                                     <div
                                                       style={{
                                                         display: 'flex',
@@ -2121,9 +2131,10 @@ const DatasetTagger = ({
                       {
                         TagAction[activeEndorsementMenuItem.action].icon && (
                           <i
-                            className={'glyphicon glyphicon-' + TagAction[activeEndorsementMenuItem.action].icon}
                             style={{ color: TagAction[activeEndorsementMenuItem.action].color, }}
-                          />
+                          >
+                            <Icon name={TagAction[activeEndorsementMenuItem.action].icon} />
+                          </i>
                         )
                       }
                       &nbsp;{t(
@@ -2132,9 +2143,10 @@ const DatasetTagger = ({
                         }
                       )}&nbsp;
                       <span
-                        className="glyphicon glyphicon-menu-down"
                         style={{ float: 'right', marginTop: '2px', }}
-                      ></span>
+                      >
+                        <Icon name="chevronDown" />
+                      </span>
                     </button>
                     <ul
                       ref={endorsementMenuRef}
@@ -2164,9 +2176,10 @@ const DatasetTagger = ({
                               {
                                 TagAction[tagAction].icon && (
                                   <i
-                                    className={'glyphicon glyphicon-' + TagAction[tagAction].icon}
                                     style={{ color: TagAction[tagAction].color, }}
-                                  />
+                                  >
+                                    <Icon name={TagAction[tagAction].icon} />
+                                  </i>
                                 )
                               }
                               &nbsp;{t(

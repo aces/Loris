@@ -12,7 +12,7 @@
                 </ul>
             </div>
         {/if}
-        <span class="clickable glyphicon glyphicon-chevron-up"></span>
+        <span class="clickable">{icon name="chevronUp" size=20}</span>
     </div>
     {/if}
     <div class="panel-body">

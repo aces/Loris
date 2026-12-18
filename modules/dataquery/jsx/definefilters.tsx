@@ -7,6 +7,7 @@ import QueryTree from './querytree';
 import {CriteriaTerm} from './criteriaterm';
 import InfoPanel from 'jsx/InfoPanel';
 import {ButtonElement} from 'jsx/Form';
+import Icon from 'jsx/Icon';
 import {FullDictionary, DictionaryCategory} from './types';
 import {calcPayload} from './calcpayload';
 import {CategoriesAPIReturn} from './hooks/usedatadictionary';
@@ -345,7 +346,6 @@ function DefineFilters(props: {
               fulldictionary={props.fulldictionary}
             />
             <div style={{alignSelf: 'center'}}><i
-              className="fas fa-trash-alt"
               title={t('Delete Item', {ns: 'dataquery'})}
               onClick={() => {
                 const newquery = props.removeQueryGroupItem(
@@ -357,7 +357,7 @@ function DefineFilters(props: {
               }}
               onMouseEnter={() => setDeleteItemIndex(0)}
               onMouseLeave={() => setDeleteItemIndex(null)}
-              style={{cursor: 'pointer'}} />
+              style={{cursor: 'pointer'}}><Icon name="trash" /></i>
             </div>
           </div>
           <div style={{

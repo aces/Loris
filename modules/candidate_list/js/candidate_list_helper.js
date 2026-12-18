@@ -1,4 +1,4 @@
-/*global document: false, $: false, window: false, unescape: false, Option: false,isElementsSet, alert*/
+/*global document: false, $: false, window: false, unescape: false, Option: false,isElementsSet, alert, loris*/
 function hideFilter(obj) {
     'use strict';
 
@@ -8,12 +8,12 @@ function hideFilter(obj) {
             // expand the panel
             heading.parents('.panel').find('.panel-body').slideDown();
             heading.removeClass('panel-collapsed');
-            arrow.removeClass('glyphicon-chevron-down').addClass('glyphicon-chevron-up');
+            arrow.find('use').attr('href', loris.BaseURL + '/images/icons.svg#chevronUp');
         } else {
             // collapse the panel
             heading.parents('.panel').find('.panel-body').slideUp();
             heading.addClass('panel-collapsed');
-            arrow.removeClass('glyphicon-chevron-up').addClass('glyphicon-chevron-down');
+            arrow.find('use').attr('href', loris.BaseURL + '/images/icons.svg#chevronDown');
         }
 }
 function toggleMe() {

@@ -11,6 +11,7 @@ import {
   TextareaElement,
   TextboxElement,
 } from 'jsx/Form';
+import Icon from 'jsx/Icon';
 import frStrings from '../locale/fr/LC_MESSAGES/configuration.json';
 
 declare const loris: {BaseURL: string};
@@ -319,8 +320,9 @@ function SettingNode(
           onClick={() => setExpanded(!expanded)}
           type="button"
         >
-          <span className={'glyphicon configuration-tree-icon '
-            + (expanded ? 'glyphicon-chevron-down' : 'glyphicon-chevron-right')}
+          <Icon
+            name={expanded ? 'chevronDown' : 'chevronRight'}
+            className="configuration-tree-icon"
           />
           <span className="configuration-tree-label">{item.Label}</span>
           {props.options.sandbox && (
@@ -587,7 +589,7 @@ function MultiValueInput(props: ItemDisplayProps): React.ReactElement {
           onClick={() => setValues([...values, emptyValue])}
           type="button"
         >
-          <span className="glyphicon glyphicon-plus"></span>{' '}
+          <Icon name="plus" />{' '}
           {t('Add field', {ns: 'configuration'})}
         </button>
       </div>
@@ -663,7 +665,7 @@ function MultiValueRow({
           onClick={onRemove}
           type="button"
         >
-          <span className="glyphicon glyphicon-remove"></span>&nbsp;
+          <Icon name="close" />&nbsp;
         </button>
       </div>
     </div>

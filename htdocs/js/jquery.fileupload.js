@@ -3,8 +3,10 @@
   let fileNameDisplay = '<div tabindex="-1" ' +
         'class="form-control file-caption kv-fileinput-caption" ' +
         'title="">' +
-      '<span class="glyphicon glyphicon-file kv-caption-icon" ' +
-        'style="display: none;"></span>' +
+      '<span class="kv-caption-icon" style="display: none;">' +
+        '<svg class="loris-icon" aria-hidden="true" focusable="false">' +
+        '<use href="' + loris.BaseURL + '/images/icons.svg#file"></use>' +
+        '</svg></span>' +
       '<div class="file-caption-name"></div>' +
     '</div>';
   let inputButtonGroup = '<div class="input-group-btn"></div>';
@@ -13,7 +15,9 @@
     const browseLabel = $(element).data('browseLabel');
 
     const buttonText =
-    '<i class="glyphicon glyphicon-folder-open"></i>'
+    '<svg class="loris-icon" aria-hidden="true" focusable="false">' +
+      '<use href="' + loris.BaseURL + '/images/icons.svg#folderOpen"></use>' +
+      '</svg>'
     + '&nbsp;' + browseLabel;
     $(element).wrap(inputGroup);
     $(element).before(fileNameDisplay);

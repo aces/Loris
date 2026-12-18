@@ -1,6 +1,7 @@
 import {useState, PropsWithChildren, CSSProperties, ReactNode} from 'react';
 import Swal from 'sweetalert2';
 import Loader from './Loader';
+import Icon from './Icon';
 import {useTranslation} from 'react-i18next';
 
 export type ModalProps = PropsWithChildren<{
@@ -123,10 +124,9 @@ export function FormModal<T>({
    */
   const successFooter = success && (
     <div style={footerStatusStyle}>
-      <span
-        style={{color: 'green', marginBottom: '2px'}}
-        className='glyphicon glyphicon-ok-circle'
-      />
+      <span style={{color: 'green', marginBottom: '2px'}}>
+        <Icon name='check' />
+      </span>
       <span>{t('Success!', {ns: 'loris'})}</span>
     </div>
   );

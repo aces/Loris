@@ -14,6 +14,7 @@ import {
   TimeElement,
   TextboxElement,
 } from 'jsx/Form';
+import Icon from 'jsx/Icon';
 
 import i18n from 'I18nSetup';
 import {withTranslation} from 'react-i18next';
@@ -367,13 +368,13 @@ formatColumn(column, cell, row) {
   case t('Edit', {ns: 'schedule_module'}):
     result = <td><button className="btn btn-default"
       onClick={() => this.edit(row)}>
-      <span className="glyphicon glyphicon-edit"></span>
+      <Icon name="edit" />
       {t('Edit', {ns: 'schedule_module'})}</button></td>;
     break;
   case t('Delete', {ns: 'schedule_module'}):
     result = <td><button className="btn btn-default"
       onClick={() => this.deleteConfirm(row[DELETE_KEY])}>
-      <span className="glyphicon glyphicon-trash"></span>
+      <Icon name="trash" />
       {t('Delete', {ns: 'schedule_module'})}</button></td>;
     break;
   case t('Data Entry Status', {ns: 'schedule_module'}):

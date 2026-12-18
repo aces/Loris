@@ -11,6 +11,7 @@ import React, {Component} from 'react';
 import ModalImportCSV from './react.importCSV';
 import {getSessions, enumToArray} from '../js/arrayintersect';
 import PropTypes from 'prop-types';
+import Icon from '../../../jsx/Icon';
 
 /**
  * LogicOperator Component
@@ -438,7 +439,7 @@ class FilterRule extends Component {
             <button className='btn btn-danger btn-sm pull-right'
               onClick={this.props.deleteRule.bind(this, this.props.index)}
             >
-              <span className='glyphicon glyphicon-remove'/> Delete
+              <Icon name='close'/> Delete
             </button>
           </div>
         </div>
@@ -647,7 +648,7 @@ class FilterGroup extends Component {
           className='btn btn-danger btn-sm pull-right'
           onClick={this.props.deleteGroup.bind(this, this.props.index)}
         >
-          <span className='glyphicon glyphicon-remove'></span> Delete Group
+          <Icon name='close'/> Delete Group
         </button>
       );
     }
@@ -664,12 +665,12 @@ class FilterGroup extends Component {
                 <button className='btn btn-primary btn-sm pull-right'
                   onClick={() => this.addChild('group')}
                 >
-                  <span className='glyphicon glyphicon-add'></span> Add Group
+                  <Icon name='plus'/> Add Group
                 </button>
                 <button className='btn btn-primary btn-sm pull-right'
                   onClick={() => this.addChild('rule')}
                 >
-                  <span className='glyphicon glyphicon-add'></span> Add Rule
+                  <Icon name='plus'/> Add Rule
                 </button>
               </div>
             </div>
@@ -852,7 +853,7 @@ class FilterBuilder extends Component {
           <button className='import-csv'
             onClick={this.openModalCSV}>
             Import Population from CSV&nbsp;&nbsp;
-            <span className='glyphicon glyphicon-file'/>
+            <Icon name='file'/>
           </button>
         </div>
         <div className='row'>

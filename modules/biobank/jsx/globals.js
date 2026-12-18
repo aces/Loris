@@ -3,6 +3,7 @@ import {withTranslation} from 'react-i18next';
 import PropTypes from 'prop-types';
 import {Link} from 'react-router-dom';
 import {mapFormOptions} from './helpers.js';
+import Icon from 'jsx/Icon';
 
 import {FormModal} from 'Modal';
 import Loader from 'Loader';
@@ -125,13 +126,13 @@ function Globals(props) {
       //           className='action-button update'
       //           onClick={decreaseCycle}
       //         >
-      //           <span className='glyphicon glyphicon-minus'/>
+      //           <Icon name='minus'/>
       //         </span>
       //       </div>
       //     ) : null}
       //     <div className='action' title='Add Cycle'>
       //       <span className='action-button update' onClick={increaseCycle}>
-      //         <span className='glyphicon glyphicon-plus'/>
+      //         <Icon name='plus'/>
       //       </span>
       //     </div>
       //   </div>
@@ -304,7 +305,7 @@ function Globals(props) {
                     editContainer();
                   }}
                 >
-                  <span className='glyphicon glyphicon-chevron-right'/>
+                  <Icon name='chevronRight' size={20}/>
                 </span>
               </div>
               <div>
@@ -596,17 +597,16 @@ function InlineField(props) {
       title={t('Update', {ns: 'biobank'})+' '+props.label}
     >
       <span
-        className={
-          props.pencil
-            ? 'glyphicon glyphicon-pencil'
-            : 'action-button update'
-        }
+        className={props.pencil ? 'edit-pencil' : 'action-button update'}
         onClick={() => {
           props.edit();
           props.editValue();
         }}
       >
-        {!props.pencil && <span className='glyphicon glyphicon-chevron-right'/>}
+        <Icon
+          name={props.pencil ? 'pencil' : 'chevronRight'}
+          size={props.pencil ? 16 : 20}
+        />
       </span>
     </div>
   );

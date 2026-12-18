@@ -1,5 +1,6 @@
 import React, {Component} from 'react';
 import PropTypes from 'prop-types';
+import Icon from 'jsx/Icon';
 
 /**
  * Document Upload Form
@@ -91,7 +92,7 @@ class ChildTree extends Component {
               key={index}
               className="pointer"
             >
-              <i className="fa fa-folder" style={iconStyle}></i>
+              <span style={iconStyle}><Icon name="folder" /></span>
               <div style={spanStyle} className="tool">
                 {Object.values(node)[1]}
               </div>

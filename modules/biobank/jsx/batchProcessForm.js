@@ -10,6 +10,7 @@ import {
   StaticElement,
   SearchableDropdown,
 } from 'jsx/Form';
+import Icon from 'jsx/Icon';
 
 import Swal from 'sweetalert2';
 
@@ -232,11 +233,9 @@ class BatchProcessForm extends React.PureComponent {
         return (
           <div key={key} className='preparation-item'>
             <div>{item.container.barcode}</div>
-            <div
-              className='glyphicon glyphicon-remove'
-              style={glyphStyle}
-              onClick={handleRemoveItem}
-            />
+            <div style={glyphStyle} onClick={handleRemoveItem}>
+              <Icon name='close'/>
+            </div>
           </div>
         );
       });

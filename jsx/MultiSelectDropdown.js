@@ -2,6 +2,7 @@
 
 import React, {Component} from 'react';
 import PropTypes from 'prop-types';
+import Icon from 'jsx/Icon';
 
 /**
  * MultiSelect Dropdown component
@@ -103,7 +104,7 @@ export class SearchField extends Component {
       <li className="dropdownSearch">
         <div className="input-group col-xs-12">
           <span className="input-group-addon">
-            <span className="glyphicon glyphicon-search"></span>
+            <Icon name="search" />
           </span>
           <input
             type="text"
@@ -112,7 +113,7 @@ export class SearchField extends Component {
             value={this.props.filter}
           />
           <span className="input-group-addon" onClick={this.clearFilter}>
-            <span className="glyphicon glyphicon-remove"></span>
+            <Icon name="close" />
           </span>
         </div>
       </li>
@@ -332,7 +333,7 @@ export class SelectDropdown extends Component {
               </span>
             </div>
             <div className="pull-right">
-              <span className="glyphicon glyphicon-menu-down"></span>
+              <Icon name="chevronDown" />
             </div>
           </button>
           <ul className="dropdown-menu">

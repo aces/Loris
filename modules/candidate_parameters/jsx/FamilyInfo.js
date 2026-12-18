@@ -8,6 +8,7 @@ import {
   ButtonElement,
   SelectElement,
 } from 'jsx/Form';
+import Icon from 'jsx/Icon';
 import CandidateParametersClient from './CandidateParametersClient';
 import lorisFetch from 'jslib/lorisFetch';
 
@@ -112,10 +113,7 @@ class FamilyInfo extends Component {
       return (
         <button className="btn-info has-spinner">
           Loading
-          <span
-            className="glyphicon glyphicon-refresh glyphicon-refresh-animate"
-          >
-          </span>
+          <Icon name="loading" spin />
         </button>
       );
     }

@@ -1,4 +1,5 @@
 import {ReactElement, ReactNode} from 'react';
+import Icon from 'jsx/Icon';
 
 /**
  * Display a message in an information panel.
@@ -20,8 +21,11 @@ function InfoPanel(props: {children: ReactNode}): ReactElement {
         alignSelf: 'center',
         padding: '1em',
       }}>
-        <i style={{fontSize: '2em', color: 'blue'}}
-          className="fas fa-info-circle"></i>
+        <i style={
+          {'color': '#BEDFFF', '--icon-fill': 'blue'} as React.CSSProperties
+        }>
+          <Icon name="info" size={24} filled />
+        </i>
       </div>
       <div style={{
         paddingLeft: '1em',

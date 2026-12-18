@@ -11,6 +11,7 @@
   <title>{$study_title}</title>
   <link rel="stylesheet" href="{$baseurl}/bootstrap/css/bootstrap.min.css">
   <link rel="stylesheet" href="{$baseurl}/css/public_layout.css">
+  <link rel="stylesheet" href="{$baseurl}/css/icons.css">
   <link type="image/x-icon" rel="icon" href="{$baseurl}/images/favicon.ico">
   <script>
   const loris = { user: { langpref: "{$language}" }};

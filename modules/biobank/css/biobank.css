@@ -212,13 +212,13 @@
   margin-left: 10px;
 }
 
-.specimen-panel .glyphicon-pencil {
+.specimen-panel .edit-pencil {
   margin-left: auto;
 }
 
-.glyphicon-pencil:hover {
+.edit-pencil:hover {
   cursor: pointer;
-  text-shadow: 0 0 5px #093782;
+  filter: drop-shadow(0 0 5px #093782);
 }
 
 .specimen-panel.inactive {
@@ -365,11 +365,6 @@
 
 .barcodePath {
   font-size: 12px;
-}
-
-.action-button .glyphicon {
-  font-size: 20px;
-  top: 0;
 }
 
 .action-button {

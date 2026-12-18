@@ -11,6 +11,7 @@
 
 import React, {Component} from 'react';
 import PropTypes from 'prop-types';
+import Icon from 'jsx/Icon';
 
 /**
  * Breadcrumbs Component.
@@ -138,7 +139,7 @@ class Breadcrumbs extends Component {
     return (
       <div id='bc2' className='btn-group btn-breadcrumb'>
         <a href={baseURL} className='btn btn-primary'>
-          <span className='glyphicon glyphicon-home' aria-hidden='true'/>
+          <Icon name='home'/>
         </a>
         {breadcrumbDropdown}
         {breadcrumbs}

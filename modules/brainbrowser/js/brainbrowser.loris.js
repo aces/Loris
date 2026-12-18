@@ -1,4 +1,16 @@
-/* global BrainBrowser */
+/* global BrainBrowser, loris */
+
+/**
+ * Points a chevron icon up if it points down, and down otherwise.
+ *
+ * @param {object} arrow - jQuery set holding the icon
+ */
+function toggleArrow(arrow) {
+  const icons = loris.BaseURL + '/images/icons.svg#';
+  const use = arrow.find('use');
+  const down = use.attr('href') === icons + 'chevronDown';
+  use.attr('href', icons + (down ? 'chevronUp' : 'chevronDown'));
+}
 
 /**
  *
@@ -571,42 +583,16 @@ $(function() {
 
       $('#filename-'+volID).on('click', function() {
         $('#filename-additional-info-'+volID).slideToggle('fast');
-        let arrow = $(this).siblings('.arrow');
-        if (arrow.hasClass('glyphicon-chevron-down')) {
-          arrow
-            .removeClass('glyphicon-chevron-down')
-            .addClass('glyphicon-chevron-up');
-        } else {
-          arrow
-            .removeClass('glyphicon-chevron-up')
-            .addClass('glyphicon-chevron-down');
-        }
+        toggleArrow($(this).siblings('.arrow'));
       });
       $('.filename-overlay').on('click', function() {
         $('.filename-overlay-additional-info').slideToggle('fast');
-        let arrow = $(this).siblings('.arrow');
-        if (arrow.hasClass('glyphicon-chevron-down')) {
-          arrow
-            .removeClass('glyphicon-chevron-down')
-            .addClass('glyphicon-chevron-up');
-        } else {
-          arrow
-            .removeClass('glyphicon-chevron-up')
-            .addClass('glyphicon-chevron-down');
-        }
+        toggleArrow($(this).siblings('.arrow'));
       });
 
       $('.arrow').on('click', function() {
         $('#filename-additional-info-'+volID).slideToggle('fast');
-        if ($('.arrow').hasClass('glyphicon-chevron-down')) {
-          $('.arrow')
-            .removeClass('glyphicon-chevron-down')
-            .addClass('glyphicon-chevron-up');
-        } else {
-          $('.arrow')
-            .removeClass('glyphicon-chevron-up')
-            .addClass('glyphicon-chevron-down');
-        }
+        toggleArrow($('.arrow'));
       });
 
       // Contrast controls

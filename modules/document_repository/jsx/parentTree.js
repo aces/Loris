@@ -1,5 +1,6 @@
 import React, {Component} from 'react';
 import PropTypes from 'prop-types';
+import Icon from 'jsx/Icon';
 
 /**
  * Document Upload Form
@@ -55,7 +56,7 @@ class ParentTree extends Component {
         onClick={()=>this.action(Object.values(node))}
         className="pointer"
       >
-        <i className="fa fa-folder-open" aria-hidden="true"></i>
+        <Icon name="folderOpen" />
         <span style={divStyle}>
           {Object.values(node)[1]} >
         </span>

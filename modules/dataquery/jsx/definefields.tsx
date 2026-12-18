@@ -3,6 +3,7 @@ import Select from 'react-select';
 import FilterableSelectGroup from './components/filterableselectgroup';
 import getDictionaryDescription from './getdictionarydescription';
 import {CheckboxElement} from 'jsx/Form';
+import Icon from 'jsx/Icon';
 import {FullDictionary, FieldDictionary, DictionaryCategory} from './types';
 import {CategoriesAPIReturn} from './hooks/usedatadictionary';
 import {APIQueryField, VisitOption} from './types';
@@ -124,7 +125,7 @@ function QueryField(props: {
     }
   }
   const download = value.type == 'URI' ?
-    <i className="fas fa-download" /> : null;
+    <Icon name="download" /> : null;
   return (
     <div className={className}
       ref={scrollRef}
@@ -403,7 +404,7 @@ function DefineFields(props: {
               aria-describedby="input-filter-addon"
               value={activeFilter} />
             <span className="input-group-addon">
-              <span className="glyphicon glyphicon-search"/>
+              <Icon name="search" />
             </span>
           </div>
           <div style={{margin: '1ex',
@@ -605,12 +606,12 @@ function SelectedFieldList(props: {
         onMouseEnter={() => setRemovingIdx(i)}
         onMouseLeave={() => setRemovingIdx(null)}>
         <i
-          className="fas fa-trash-alt" onClick={(e) => {
+          onClick={(e) => {
             e.stopPropagation();
             removeField(item);
             setRemovingIdx(null);
           }}
-          style={{cursor: 'pointer'}} />
+          style={{cursor: 'pointer'}}><Icon name="trash" /></i>
       </div>
     </div>);
   });

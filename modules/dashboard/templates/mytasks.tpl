@@ -8,7 +8,7 @@
                 {$task->Label()}
             </div>
             <div class="col-xs-4 text-right alert-chevron">
-                <span class="glyphicon glyphicon-chevron-right medium"></span>
+                {icon name="chevronRight" size=20}
                 <p class="small task-site">{$task->SiteLabel()}</p>
             </div>
         </div>

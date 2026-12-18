@@ -6,6 +6,7 @@ import {connect} from 'react-redux';
 import {setTimeSelection} from '../store/state/timeSelection';
 import {setRightPanel} from '../store/state/rightPanel';
 import * as R from 'ramda';
+import Icon from 'jsx/Icon';
 import {RootState} from '../store';
 import {setInterval} from '../store/state/bounds';
 import Panel from './Panel';
@@ -607,31 +608,35 @@ const HEDEndorsement = ({
       case HEDFilter['ENDORSED_BY']:
         filterNameDecoration = <i
           key={`filter-decoration-${filterName}`}
-          className='glyphicon glyphicon-flag'
           style={{ color: 'green', }}
-        />;
+        >
+          <Icon name="flag" />
+        </i>;
         break;
       case HEDFilter['CAVEAT']:
       case HEDFilter['CAVEAT_BY']:
         filterNameDecoration = <i
           key={`filter-decoration-${filterName}`}
-          className='glyphicon glyphicon-flag'
           style={{ color: 'red', }}
-        />
+        >
+          <Icon name="flag" />
+        </i>
         break;
       case HEDFilter['WITH_COMMENT']:
         filterNameDecoration = <i
           key={`filter-decoration-${filterName}`}
-          className='glyphicon glyphicon-comment'
           style={{ color: '#256eb6', }}
-        />
+        >
+          <Icon name="comment" />
+        </i>
         break;
       case HEDFilter['TAGGED_BY']:
         filterNameDecoration = <i
           key={`filter-decoration-${filterName}`}
-          className='glyphicon glyphicon-tag'
           style={{ color: '#064785', }}
-        />
+        >
+          <Icon name="tag" />
+        </i>
         break;
 
     }
@@ -741,12 +746,11 @@ const HEDEndorsement = ({
           </p>
           <div style={{display: 'flex', flexDirection: 'row'}}>
             <i
-              className={
-                'glyphicon glyphicon-tag'
-                + (showLongFormHED ? 's' : '')}
               style={{padding: '0.5em'}}
               onClick={() => setShowLongFormHED(!showLongFormHED)}
-            ></i>
+            >
+              <Icon name={showLongFormHED ? 'tags' : 'tag'} />
+            </i>
           </div>
         </div>
         <div
@@ -785,7 +789,7 @@ const HEDEndorsement = ({
                   ? ':'
                   : ''
               }
-              &nbsp;<span className='glyphicon glyphicon-menu-down'/>
+              &nbsp;<Icon name="chevronDown" />
             </button>
             {
               [HEDFilter.TAGGED_BY, HEDFilter.ENDORSED_BY, HEDFilter.CAVEAT_BY].includes(activeFilter)
@@ -887,9 +891,10 @@ const HEDEndorsement = ({
                         {getFilterDecoration(filterName)}&nbsp;
                         {t(filterName, {ns: 'electrophysiology_browser'})}&nbsp;
                         <span
-                          className="glyphicon glyphicon-menu-right"
                           style={{ float: 'right', }}
-                        ></span>
+                        >
+                          <Icon name="chevronRight" />
+                        </span>
                         <ul
                           className="dropdown-menu"
                           style={{
@@ -1043,7 +1048,7 @@ const HEDEndorsement = ({
                 onMouseEnter={() => setHoveredItem('jumpToSelected')}
                 onMouseLeave={() => setHoveredItem('')}
               >
-                <i className={'glyphicon glyphicon-map-marker'} />
+                <Icon name="location" />
               </button>
               <Tooltip
                 key={`tooltip-scrollToSelected`}
@@ -1110,7 +1115,7 @@ const HEDEndorsement = ({
                 onClick={() => jumpToEpoch(getActiveEvent())}
                 style={{ marginLeft: '-1px', }}
               >
-                <i className={'glyphicon glyphicon-step-forward'} />
+                <Icon name="next" />
               </button>
             </div>
           </div>
@@ -1133,9 +1138,15 @@ const HEDEndorsement = ({
               onMouseLeave={() => setHoveredItem('')}
             >
               <i
-                className={'glyphicon glyphicon-step-forward'}
-                style={{ transform: 'rotate(-90deg)', top: '2px', }}
-              />
+                style={{
+                  display: 'inline-block',
+                  position: 'relative',
+                  transform: 'rotate(-90deg)',
+                  top: '2px',
+                }}
+              >
+                <Icon name="next" />
+              </i>
             </button>
             <Tooltip
               key={`tooltip-selectPrevious`}
@@ -1205,7 +1216,7 @@ const HEDEndorsement = ({
               onMouseEnter={() => setHoveredItem('selectPrevious')}
               onMouseLeave={() => setHoveredItem('')}
             >
-              <i className={'glyphicon glyphicon-triangle-top'} />
+              <Icon name="chevronUp" />
             </button>
             <button
               type='button'
@@ -1214,7 +1225,7 @@ const HEDEndorsement = ({
               onMouseEnter={() => setHoveredItem('selectNext')}
               onMouseLeave={() => setHoveredItem('')}
             >
-              <i className={'glyphicon glyphicon-triangle-bottom'} />
+              <Icon name="chevronDown" />
             </button>
             <Tooltip
               key={`tooltip-jumpSelectPrevious`}
@@ -1289,9 +1300,15 @@ const HEDEndorsement = ({
 
             >
               <i
-                className={'glyphicon glyphicon-step-forward'}
-                style={{ transform: 'rotate(90deg)', top: '2px', }}
-              />
+                style={{
+                  display: 'inline-block',
+                  position: 'relative',
+                  transform: 'rotate(90deg)',
+                  top: '2px',
+                }}
+              >
+                <Icon name="next" />
+              </i>
             </button>
           </div>
         </div>
@@ -1375,9 +1392,7 @@ const HEDEndorsement = ({
                         onMouseEnter={() => setHoveredItem(`jumpToSelected-${i}`)}
                         onMouseLeave={() => setHoveredItem('')}
                       >
-                        <i
-                          className='glyphicon glyphicon-map-marker'
-                        />
+                        <Icon name="location" />
                       </button>
                     </div>
                     <div style={{
@@ -1473,9 +1488,7 @@ const HEDEndorsement = ({
                         onMouseEnter={() => setHoveredItem(`editSelected-${i}`)}
                         onMouseLeave={() => setHoveredItem('')}
                       >
-                        <i
-                          className='glyphicon glyphicon-edit'
-                        />
+                        <Icon name="edit" />
                         &nbsp;{t(
                           'Edit', {
                             ns: 'electrophysiology_browser'
@@ -1514,9 +1527,11 @@ const HEDEndorsement = ({
                               )
                             ) && (
                               <i
-                                className='glyphicon glyphicon-comment glyphicon-endorsement-panel'
+                                className='endorsement-panel'
                                 style={{ color: '#256eb6', }}
-                              />
+                              >
+                                <Icon name="comment" />
+                              </i>
                             )
                           }
                           {
@@ -1526,9 +1541,11 @@ const HEDEndorsement = ({
                               )
                             ) && (
                               <i
-                                className='glyphicon glyphicon-flag glyphicon-endorsement-panel'
+                                className='endorsement-panel'
                                 style={{ color: 'green', }}
-                              />
+                              >
+                                <Icon name="flag" />
+                              </i>
                             )
                           }
                           {
@@ -1538,9 +1555,11 @@ const HEDEndorsement = ({
                               )
                             ) && (
                               <i
-                                className='glyphicon glyphicon-flag glyphicon-endorsement-panel'
+                                className='endorsement-panel'
                                 style={{ color: 'red', }}
-                              />
+                              >
+                                <Icon name="flag" />
+                              </i>
                             )
                           }
                         </>
@@ -1573,6 +1592,7 @@ const HEDEndorsement = ({
                                                 className={'hed-endorsement hed-' +
                                                 endorsement.EndorsementStatus.toLowerCase()
                                               }>
+                                                <Icon name="flag" className="hed-endorsement-icon" />
                                                 <span key={`hed-endorsement-status-${i}`}>
                                                   {endorsement.EndorsedBy}
                                                 </span>
@@ -1583,6 +1603,7 @@ const HEDEndorsement = ({
                                             endorsement.EndorsementComment && (
                                               <li
                                                   className='hed-endorsement hed-comment'>
+                                                <Icon name="comment" className="hed-endorsement-icon" />
                                                 <span>
                                                   {endorsement.EndorsedBy}:&nbsp;
                                                 </span>
@@ -1725,16 +1746,18 @@ const HEDEndorsement = ({
                                           ].icon && (
                                           <>
                                             <i
-                                              className={'glyphicon glyphicon-' +
-                                                TagAction[openCommentPanels
-                                                  .find(panel => panel.ID === event.tagGroup[0].ID).tagAction
-                                                  ].icon}
                                               style={{ color: TagAction[
                                                   openCommentPanels
                                                     .find(panel => panel.ID === event.tagGroup[0].ID).tagAction
                                                   ].color,
                                               }}
-                                            />
+                                            >
+                                              <Icon
+                                                name={TagAction[openCommentPanels
+                                                  .find(panel => panel.ID === event.tagGroup[0].ID).tagAction
+                                                  ].icon}
+                                              />
+                                            </i>
                                             &nbsp;
                                           </>
                                         )
@@ -1760,7 +1783,7 @@ const HEDEndorsement = ({
                                   )
                               }
                               </div>
-                              <span className="glyphicon glyphicon-menu-down"></span>
+                              <Icon name="chevronDown" />
                             </button>
                             <ul className='dropdown-menu pull-left'
                                 role='menu'
@@ -1799,9 +1822,10 @@ const HEDEndorsement = ({
                                       {
                                         TagAction[tagAction].icon && (
                                           <i
-                                            className={'glyphicon glyphicon-' + TagAction[tagAction].icon}
                                             style={{ color: TagAction[tagAction].color, }}
-                                          />
+                                          >
+                                            <Icon name={TagAction[tagAction].icon} />
+                                          </i>
                                         )
                                       }
                                       &nbsp;{t(

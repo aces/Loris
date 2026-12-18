@@ -4,6 +4,7 @@ import {withTranslation, WithTranslation} from 'react-i18next';
 import swal from 'sweetalert2';
 
 import i18n from 'I18nSetup';
+import Icon from 'jsx/Icon';
 
 import frStrings from '../locale/fr/LC_MESSAGES/user_accounts.json';
 import hiStrings from '../locale/hi/LC_MESSAGES/user_accounts.json';
@@ -184,13 +185,14 @@ function PasswordField(props: PasswordFieldProps): React.ReactElement {
         />
         <button
           aria-label={props.field.label}
-          className={`form-control-feedback btn btn-link glyphicon `
-            + `glyphicon-eye-${visible ? 'close' : 'open'}`}
+          className="form-control-feedback password-toggle btn btn-link"
           disabled={props.disabled}
           onClick={() => setVisible((current) => !current)}
           style={{marginRight: '15px', pointerEvents: 'auto'}}
           type="button"
-        />
+        >
+          <Icon name={visible ? 'hide' : 'show'} />
+        </button>
         {props.error && <span className="help-block">{props.error}</span>}
       </div>
       {props.companion && <InlineCheckbox {...props.companion} />}

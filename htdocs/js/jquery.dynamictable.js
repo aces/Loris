@@ -157,11 +157,19 @@
     headerAlign(table, headers);
 
     // Add links for carousel
+    const chevronStyle = 'position: absolute; top: 50%; z-index: 5; ' +
+      'width: 30px; height: 30px; margin-top: -15px; ';
     $(table).after(
       '<a class="left leftScrollBar carousel-control" href="#">' +
-      '<span class="glyphicon glyphicon-chevron-left"></span>' +
+      '<svg class="loris-icon" aria-hidden="true" focusable="false" ' +
+      'style="' + chevronStyle + 'left: 50%; margin-left: -10px;">' +
+      '<use href="' + loris.BaseURL + '/images/icons.svg#chevronLeft"></use>' +
+      '</svg>' +
       '</a><a class="right carousel-control" href="#" data-slide="next">' +
-      '<span class="glyphicon glyphicon-chevron-right"></span></a>'
+      '<svg class="loris-icon" aria-hidden="true" focusable="false" ' +
+      'style="' + chevronStyle + 'right: 50%; margin-right: -10px;">' +
+      '<use href="' + loris.BaseURL + '/images/icons.svg#chevronRight">' +
+      '</use></svg></a>'
     );
   };
   let unwrapTable = function(table) {

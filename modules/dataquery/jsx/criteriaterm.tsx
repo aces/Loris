@@ -3,6 +3,7 @@ import {QueryTerm} from './querydef';
 import {Operators} from './types';
 import {FieldDictionary, FullDictionary} from './types';
 import {useTranslation, Trans} from 'react-i18next';
+import Icon from 'jsx/Icon';
 
 /**
  * Convert an operator serialization back to unicode for
@@ -133,7 +134,7 @@ export function CriteriaTerm(props: {
     // This sometimes happens when first loading, before the dictionary
     // is retrieved, so we do not print an error.
   } else if (dict.cardinality == 'many') {
-    cardinalityWarning = <i className="fas fa-exclamation-circle"
+    cardinalityWarning = <i
       style={{fontSize: '2em',
         color: 'rgb(58, 61, 255)',
         paddingLeft: '0.2em',
@@ -145,7 +146,7 @@ export function CriteriaTerm(props: {
         {ns: 'dataquery', scope: dict.scope}
         )
       }
-    ></i>;
+    ><Icon name="alert" /></i>;
   }
   return (
     <div style={containerStyle}>

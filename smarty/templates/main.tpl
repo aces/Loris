@@ -3,7 +3,7 @@
     {if $dynamictabs neq "dynamictabs"}
     <head>
         <link rel="stylesheet" href="{$baseurl}/{$css}" type="text/css" />
-        <link rel="stylesheet" href="{$baseurl}/fontawesome/css/all.css" type="text/css" />
+        <link rel="stylesheet" href="{$baseurl}/css/icons.css" type="text/css" />
         <link rel="stylesheet" href="{$baseurl}/css/tooltip.css" type="text/css" />
         <link type="image/x-icon" rel="icon" href="/images/favicon.ico">
 
@@ -66,18 +66,17 @@
               }
             {/if}
 
-            // Make Navigation bar toggle change glyphicon up/down
+            // Make Navigation bar toggle change chevron up/down
             let navBtn = document.querySelector('.nav-button');
             navBtn.addEventListener('click', function() {
-              let toggleIcon = document.querySelector('.toggle-icon');
+              let toggleIcon = document.querySelector('.toggle-icon use');
+              let iconURL = loris.BaseURL + '/images/icons.svg#';
               if (navBtn.classList.contains('collapsed')) {
                 // change chevron to up
-                toggleIcon.classList.remove('glyphicon-chevron-down');
-                toggleIcon.classList.add('glyphicon-chevron-up');
+                toggleIcon.setAttribute('href', iconURL + 'chevronUp');
               } else {
                 // change chevron to down
-                toggleIcon.classList.remove('glyphicon-chevron-up');
-                toggleIcon.classList.add('glyphicon-chevron-down');
+                toggleIcon.setAttribute('href', iconURL + 'chevronDown');
               }
             });
 
@@ -119,13 +118,13 @@
                         <button type="button" class="navbar-toggle collapsed nav-button" data-toggle="collapse"
                             data-target="#example-navbar-collapse">
                             <span class="sr-only">Toggle navigation</span>
-                            <span class="toggle-icon glyphicon glyphicon-chevron-down" style="color:white"></span>
+                            <span class="toggle-icon" style="color:white">{icon name="chevronDown"}</span>
                         </button>
                         <span class='help-container navbar-toggle'></span>
                        {if $bvl_feedback|default}
                        <button type="button" class="navbar-toggle">
                             <span class="sr-only">Toggle navigation</span>
-                            <span class="glyphicon glyphicon-edit" style="color:white"></span>
+                            <span style="color:white">{icon name="edit"}</span>
                         </button>
                        {/if}
 
@@ -133,7 +132,7 @@
                        <!-- toggle sidebar in mobile view -->
                         {if $control_panel|default}
                             <a id="menu-toggle" href="#" class="navbar-brand">
-                                <span class="glyphicon glyphicon-th-list"></span>
+                                {icon name="list"}
                             </a>
                         {/if}
 
@@ -159,7 +158,7 @@
                             {if $bvl_feedback|default}
                             <li class="hidden-xs hidden-sm">
                                 <a href="#" class="navbar-toggle" data-toggle="offcanvas" data-target=".navmenu" data-canvas="body">
-                                    <span class="glyphicon glyphicon-edit"></span>
+                                    {icon name="edit"}
                                 </a>
                             </li>
                             {/if}

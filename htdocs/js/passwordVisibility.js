@@ -34,15 +34,15 @@ class PwdInput {
   constructor(pwdInput) {
     // state when the password is displayed
     this.on = {
-      // icon: open|close, the glyph suffix to display either glyphicon-eye-open or glyphicon-eye-close
-      icon: 'close',
+      // icon: show|hide, the name of the icon to display
+      icon: 'hide',
       // type: text|password, the type of the input
       type: 'text',
     };
 
     // state when the password is hidden
     this.off = {
-      icon: 'open',
+      icon: 'show',
       type: 'password',
     };
 
@@ -74,17 +74,15 @@ class PwdInput {
 
   /**
    * Create a button to toggle the visibility
-   * Icon state: open|close
+   * Icon state: show|hide
    *
    * @return {object} - A span DOM element
    */
   createButton() {
     const button = document.createElement('span');
-    button.classList.add(
-      'form-control-feedback',
-      'glyphicon',
-      'glyphicon-eye-' + this.state.icon
-    );
+    button.classList.add('form-control-feedback', 'password-toggle');
+    button.innerHTML = '<svg class="loris-icon" aria-hidden="true" ' +
+      'focusable="false"><use href="' + this.iconURL() + '"></use></svg>';
     button.onclick = this.toggleVisibility.bind(this);
 
     return button;
@@ -96,8 +94,6 @@ class PwdInput {
    * If mode is text, password is visible
    */
   toggleVisibility() {
-    this.button.classList.remove('glyphicon-eye-' + this.state.icon);
-
     if (this.state.type === 'password') {
       this.state = this.on;
     } else {
@@ -105,6 +101,15 @@ class PwdInput {
     }
 
     this.pwdInput.type = this.state.type;
-    this.button.classList.add('glyphicon-eye-' + this.state.icon);
+    this.button.querySelector('use').setAttribute('href', this.iconURL());
+  }
+
+  /**
+   * URL of the icon for the current state
+   *
+   * @return {string} - The icon URL
+   */
+  iconURL() {
+    return loris.BaseURL + '/images/icons.svg#' + this.state.icon;
   }
 }

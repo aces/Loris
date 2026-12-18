@@ -16,6 +16,7 @@ import {setCurrentAnnotation} from '../store/state/currentAnnotation';
 import {NumericElement, SelectElement, TextboxElement} from './Form';
 import Panel from './Panel';
 import Modal from 'jsx/Modal';
+import Icon from 'jsx/Icon';
 import EEGMontage from "./EEGMontage";
 import swal from 'sweetalert2';
 import {InfoIcon} from "./components";
@@ -903,14 +904,15 @@ const AnnotationForm = ({
                           return <React.Fragment key={`hed-tag-${hedTag.ID}-endorsement-${i}`}>
                             {endorsement.EndorsedBy}
                             <i
-                              className='glyphicon glyphicon-flag'
                               style={{
                                 color: endorsement.EndorsementStatus === 'Endorsed'
                                   ? 'green'
                                   : '#256eb6',
                                 paddingLeft: '5px',
                               }}
-                            />
+                            >
+                              <Icon name="flag" />
+                            </i>
                           </React.Fragment>
                         })
                       : 'n/a'

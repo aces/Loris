@@ -3,7 +3,7 @@
         {if $subject.backURL|default}
             <li><a href="{$subject.backURL|default}">
                     <span class="text-default">
-                        <span class="glyphicon glyphicon-backward"></span>&nbsp;{dgettext("imaging_browser","Back to list")}
+                        {icon name="rewind"}&nbsp;{dgettext("imaging_browser","Back to list")}
                     </span>
                 </a>
              </li>
@@ -12,7 +12,7 @@
             <li>
                 <a href="{$subject.prevTimepoint.URL}">
                    <span class="text-default">
-                       <span class="glyphicon glyphicon-step-backward"></span>&nbsp;{dgettext("loris","Previous")}
+                       {icon name="previous"}&nbsp;{dgettext("loris","Previous")}
                    </span>
                  </a>
             </li>
@@ -20,7 +20,7 @@
                {if $subject.nextTimepoint.URL != ''}
                 <a href="{$subject.nextTimepoint.URL}">
                   <span class="text-default">
-                      &nbsp;&nbsp;{dgettext("loris","Next")}&nbsp;<span class="glyphicon glyphicon-step-forward"></span>
+                      &nbsp;&nbsp;{dgettext("loris","Next")}&nbsp;{icon name="next"}
                   </span>
                 </a>
            </li>
@@ -40,7 +40,7 @@
         {foreach from=$subject.tarchiveIDLoc key=tarchive item=tarchiveLoc}
             <li><a href="{$baseurl|default}/dicom_archive/viewDetails/?tarchiveID={$tarchive}&backURL={$backURL|default|escape:"url"}">DICOM Archive {$tarchive}</a></li>
             <li><a href="/mri/jiv/get_file.php?file={$tarchiveLoc['ArchiveLocation']}&patientName={$tarchiveLoc['PatientName']}" class="btn btn-primary btn-small">
-                    <span class="glyphicon glyphicon-cloud-download"></span><span class="hidden-xs"> {dgettext("imaging_browser","Download DICOM")} {$tarchive}</span>
+                    {icon name="downloadCloud"}<span class="hidden-xs"> {dgettext("imaging_browser","Download DICOM")} {$tarchive}</span>
                 </a>
             </li>
         {/foreach}
@@ -55,7 +55,7 @@
           <a class="btn btn-default" href="#"
                onClick="javascript:open_popup('{$baseurl|default}/imaging_browser/feedback_mri_popup/sessionID={$subject.sessionID}')">
                  <span class="text-default">
-                     <span class="glyphicon glyphicon-pencil feedback-text"></span>
+                     {icon name="pencil" class="feedback-text"}
                      <span class="hidden-xs feedback-text"> {dgettext("imaging_browser","Visit Level Feedback")}</span>
                  </span>
         </a>

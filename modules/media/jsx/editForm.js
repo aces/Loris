@@ -20,6 +20,7 @@ import {
   FileElement,
   ButtonElement,
 } from 'jsx/Form';
+import Icon from 'jsx/Icon';
 import {withTranslation} from 'react-i18next';
 /**
  * Media Edit Form component
@@ -106,9 +107,7 @@ class MediaEditForm extends Component {
       return (
         <button className='btn-info has-spinner'>
           {t('Loading', {ns: 'media'})}
-          <span
-            className='glyphicon glyphicon-refresh glyphicon-refresh-animate'>
-          </span>
+          <Icon name='loading' spin />
         </button>
       );
     }

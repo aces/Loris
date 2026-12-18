@@ -5,6 +5,7 @@ import {Link} from 'react-router-dom';
 
 import {mapFormOptions} from './helpers.js';
 import ContainerDisplay from './containerDisplay';
+import Icon from 'jsx/Icon';
 
 /**
  * Biobank Container
@@ -54,7 +55,7 @@ class BiobankContainer extends Component {
             title={this.props.t('Checkout Child Containers', {ns: 'biobank'})}
             onClick={()=> this.props.edit('containerCheckout')}
           >
-            <span className='glyphicon glyphicon-share'/>
+            <Icon name='share' size={20}/>
           </div>
         </div>
       );
