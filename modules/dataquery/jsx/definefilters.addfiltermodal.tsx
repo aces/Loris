@@ -186,9 +186,10 @@ function AddFilterModal(props: {
         }}>
         <i
           style={{
-            color: '#ffde2e',
-            paddingLeft: '0.2em',
-          }}><Icon name="alert" size={24} /></i>
+            'color': '#064785',
+            '--icon-fill': '#ffde2e',
+            'paddingLeft': '0.2em',
+          } as React.CSSProperties}><Icon name="alert" size={24} filled /></i>
         <div style={{
           color: 'white',
           padding: '1em',
