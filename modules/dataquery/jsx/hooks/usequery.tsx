@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {QueryGroup, QueryTerm} from '../querydef';
 import {APIQueryField} from '../types';
+import {calcPayload} from '../calcpayload';
 
 type FieldActions = {
     clear: () => void,
@@ -22,9 +23,21 @@ type FieldActions = {
     setFields: (fields: APIQueryField[]) => void,
 }
 
+// The saved query that was last loaded and whether it has changed since
+export type LoadedQuery = {
+    name: string|null,
+    edited: boolean,
+    discardChanges: () => void,
+    markSaved: (name: string) => void,
+};
+
 type useQueryReturnType = [
   QueryGroup,
-  (fields: APIQueryField[], filters: QueryGroup|null) => void,
+  (
+    fields: APIQueryField[],
+    filters: QueryGroup|null,
+    name?: string|null
+  ) => void,
   APIQueryField[],
   FieldActions,
   {
@@ -39,7 +52,22 @@ type useQueryReturnType = [
       addNewQueryGroup: (parentgroup: QueryGroup) => void,
       setCriteria: (newcriteria: QueryGroup) => void,
   },
+  LoadedQuery|null,
 ];
+
+/**
+ * Returns a copy of a list of fields, so that changing the visits
+ * of a field in one list does not change the other.
+ *
+ * @param {APIQueryField[]} fields - The fields to copy
+ * @returns {APIQueryField[]} - The copy
+ */
+function copyFields(fields: APIQueryField[]): APIQueryField[] {
+  return fields.map((field) => field.visits
+    ? {...field, visits: [...field.visits]}
+    : {...field}
+  );
+}
 
 /**
  * React hook to manage loading of queries.
@@ -53,6 +81,12 @@ function useQuery(): useQueryReturnType {
     'field': 'PSCID',
   }]);
   const [criteria, setCriteria] = useState<QueryGroup>(new QueryGroup('and'));
+  const [loaded, setLoaded] = useState<{
+    name: string|null,
+    fields: APIQueryField[],
+    filters: QueryGroup,
+    payload: string,
+  }|null>(null);
 
   /**
    * Add a term to the current QueryGroup
@@ -126,19 +160,59 @@ function useQuery(): useQueryReturnType {
    *
    * @param {APIQueryField[]} fields - The fields of the new query
    * @param {QueryGroup} filters - The filters of the new query.
+   * @param {string|null} name - The name of the new query, if it has one
    * @returns {void}
    */
   const loadQuery = (
     fields: APIQueryField[],
-    filters: QueryGroup|null
+    filters: QueryGroup|null,
+    name: string|null = null,
   ): void => {
-    setFields(fields);
-    if (!filters) {
-      setCriteria(new QueryGroup('and'));
-    } else {
-      setCriteria(filters);
-    }
+    const newfilters = filters ? filters.clone() : new QueryGroup('and');
+    setFields(copyFields(fields));
+    setCriteria(newfilters.clone());
+    setLoaded({
+      name: name,
+      fields: copyFields(fields),
+      filters: newfilters,
+      payload: JSON.stringify(calcPayload(fields, newfilters)),
+    });
   };
+
+  let loadedQuery: LoadedQuery|null = null;
+  if (loaded) {
+    /**
+     * Put the fields and filters back to the ones the query was loaded with
+     *
+     * @returns {void}
+     */
+    const discardChanges = (): void => {
+      setFields(copyFields(loaded.fields));
+      setCriteria(loaded.filters.clone());
+    };
+    /**
+     * Make the current fields and filters the loaded query, under the
+     * name they were saved with
+     *
+     * @param {string} name - The name the query was saved with
+     * @returns {void}
+     */
+    const markSaved = (name: string): void => {
+      setLoaded({
+        name: name,
+        fields: copyFields(fields),
+        filters: criteria.clone(),
+        payload: JSON.stringify(calcPayload(fields, criteria)),
+      });
+    };
+    loadedQuery = {
+      name: loaded.name,
+      edited: JSON.stringify(calcPayload(fields, criteria))
+        !== loaded.payload,
+      discardChanges: discardChanges,
+      markSaved: markSaved,
+    };
+  }
   const fieldActions: FieldActions = {
     /**
      * Clear all fields from this query
@@ -326,6 +400,7 @@ function useQuery(): useQueryReturnType {
       addNewQueryGroup: addNewQueryGroup,
       setCriteria: setCriteria,
     },
+    loadedQuery,
   ];
 }
 

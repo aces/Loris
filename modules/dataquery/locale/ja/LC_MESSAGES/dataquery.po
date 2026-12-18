@@ -533,3 +533,31 @@ msgstr "無効なタブ"
 
 msgid "or"
 msgstr "または"
+
+#, fuzzy
+msgid "Loaded query: {{name}}"
+msgstr "読み込んだクエリ: {{name}}"
+
+#, fuzzy
+msgid "Loaded an unnamed query"
+msgstr "名前のないクエリを読み込みました"
+
+#, fuzzy
+msgid "(edited)"
+msgstr "（編集済み）"
+
+#, fuzzy
+msgid "Discard changes"
+msgstr "変更を破棄"
+
+#, fuzzy
+msgid "Discard your changes?"
+msgstr "変更を破棄しますか？"
+
+#, fuzzy
+msgid "Save as new query"
+msgstr "新しいクエリとして保存"
+
+#, fuzzy
+msgid "Could not save the query."
+msgstr "クエリを保存できませんでした。"

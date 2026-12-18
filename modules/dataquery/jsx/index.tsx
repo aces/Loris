@@ -103,6 +103,7 @@ function DataQueryApp(props: {
     selectedFields,
     fieldActions,
     criteriaActions,
+    loadedQuery,
   ] = useQuery();
 
   useLoadQueryFromURL(loadQuery);
@@ -235,6 +236,7 @@ function DataQueryApp(props: {
       filters={query}
       fulldictionary={fulldictionary}
       onRun={reloadQueries}
+      loadedQuery={loadedQuery}
     />;
     break;
   default:
@@ -244,6 +246,7 @@ function DataQueryApp(props: {
     <div>{content}</div>
     <NextSteps page={activeTab} fields={selectedFields}
       filters={query}
+      loadedQuery={loadedQuery}
       changePage={
         (page) => setActiveTab(page)
       }/>

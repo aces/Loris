@@ -99,7 +99,11 @@ function Welcome(props: {
     starQuery: (queryID: number) => void,
     unstarQuery: (queryID: number) => void,
     getModuleFields: (module: string) => void,
-    loadQuery: (fields: APIQueryField[], filters: QueryGroup|null) => void,
+    loadQuery: (
+      fields: APIQueryField[],
+      filters: QueryGroup|null,
+      name?: string|null
+    ) => void,
     mapModuleName: (module: string) => string,
     mapCategoryName: (module: string, category: string) => string,
     fulldictionary:FullDictionary,
@@ -246,7 +250,11 @@ function QueryList(props: {
     unshareQuery?: (queryID: number) => void,
 
     reloadQueries?: () => void,
-    loadQuery: (fields: APIQueryField[], filters: QueryGroup|null) => void,
+    loadQuery: (
+      fields: APIQueryField[],
+      filters: QueryGroup|null,
+      name?: string|null
+    ) => void,
 
     getModuleFields: (module: string) => void,
     mapModuleName: (module: string) => string,
@@ -756,7 +764,11 @@ function Pager(props: {
  */
 function SingleQueryDisplay(props: {
     query: FlattenedQuery,
-    loadQuery: (fields: APIQueryField[], filters: QueryGroup|null) => void,
+    loadQuery: (
+      fields: APIQueryField[],
+      filters: QueryGroup|null,
+      name?: string|null
+    ) => void,
     includeRuns: boolean,
     showFullQueryDefault: boolean,
 
@@ -860,6 +872,7 @@ function SingleQueryDisplay(props: {
     props.loadQuery(
       newfields,
       query.criteria || null,
+      (props.useAdminName && query.AdminName) || query.Name || null,
     );
     swal.fire({
       type: 'success',
@@ -1040,7 +1053,11 @@ function QueryRunList(props:{
     unshareQuery: (queryID: number) => void,
 
     reloadQueries: () => void,
-    loadQuery: (fields: APIQueryField[], filters: QueryGroup|null) => void,
+    loadQuery: (
+      fields: APIQueryField[],
+      filters: QueryGroup|null,
+      name?: string|null
+    ) => void,
 
     getModuleFields: (module: string) => void,
     mapModuleName: (module: string) => string,

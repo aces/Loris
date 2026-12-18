@@ -533,3 +533,31 @@ msgstr "无效标签"
 
 msgid "or"
 msgstr "或者"
+
+#, fuzzy
+msgid "Loaded query: {{name}}"
+msgstr "已加载查询：{{name}}"
+
+#, fuzzy
+msgid "Loaded an unnamed query"
+msgstr "已加载未命名查询"
+
+#, fuzzy
+msgid "(edited)"
+msgstr "（已编辑）"
+
+#, fuzzy
+msgid "Discard changes"
+msgstr "放弃更改"
+
+#, fuzzy
+msgid "Discard your changes?"
+msgstr "放弃您的更改？"
+
+#, fuzzy
+msgid "Save as new query"
+msgstr "另存为新查询"
+
+#, fuzzy
+msgid "Could not save the query."
+msgstr "无法保存查询。"
