@@ -14,7 +14,7 @@ type CProps = {
   children?: any,
   domain?: [number, number],
   showOverflow?: boolean,
-  cssClass: string,
+  cssClass?: string,
 };
 
 /**
@@ -32,16 +32,24 @@ type CProps = {
  * @param root0.cssClass
  */
 const ResponsiveViewer : FunctionComponent<CProps> = ({
-  parentWidth,
-  parentHeight,
-  mouseDown,
-  mouseMove,
-  mouseUp,
-  mouseLeave,
+  parentWidth = 400,
+  parentHeight = 300,
+  mouseDown = () => {
+    // do nothing
+  },
+  mouseMove = () => {
+    // do nothing
+  },
+  mouseUp = () => {
+    // do nothing
+  },
+  mouseLeave = () => {
+    // do nothing
+  },
   children,
   domain,
   showOverflow,
-  cssClass,
+  cssClass = '',
 }) => {
   /**
    *
@@ -125,36 +133,6 @@ const ResponsiveViewer : FunctionComponent<CProps> = ({
       {layers}
     </svg>
   );
-};
-
-ResponsiveViewer.defaultProps = {
-  parentWidth: 400,
-  parentHeight: 300,
-  cssClass: '',
-  /**
-   *
-   */
-  mouseMove: () => {
-    // do nothing
-  },
-  /**
-   *
-   */
-  mouseDown: () => {
-    // do nothing
-  },
-  /**
-   *
-   */
-  mouseUp: () => {
-    // do nothing
-  },
-  /**
-   *
-   */
-  mouseLeave: () => {
-    // do nothing
-  },
 };
 
 export default withParentSize<CProps & WithParentSizeProps>(ResponsiveViewer);

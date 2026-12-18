@@ -90,19 +90,19 @@ export type ChannelTypeState = {
 type CProps = {
   ref: MutableRefObject<any>,
   viewerWidth: number,
-  viewerHeight: number,
-  interval: [number, number],
+  viewerHeight?: number,
+  interval?: [number, number],
   domain: [number, number],
-  amplitudeScale: number,
+  amplitudeScale?: number,
   rightPanel: RightPanel,
   timeSelection?: [number, number],
   setCursor: (number) => void,
   setRightPanel: (_: RightPanel | void) => void,
   chunksURL: string,
-  channels: Channel[],
-  channelMetadata: ChannelMetadata[],
-  hidden: number[],
-  epochs: EpochType[],
+  channels?: Channel[],
+  channelMetadata?: ChannelMetadata[],
+  hidden?: number[],
+  epochs?: EpochType[],
   filteredEpochs: EpochFilter,
   activeEpoch: number,
   bidsChannels: ChannelInfo[],
@@ -116,7 +116,7 @@ type CProps = {
   dragStart: (_: number) => void,
   dragContinue: (_: number) => void,
   dragEnd: (_: number) => void,
-  limit: number,
+  limit?: number,
   loadedChannels: number,
   setInterval: (_: [number, number]) => void,
   setCurrentAnnotation: (_: EpochType) => void,
@@ -131,21 +131,21 @@ type CProps = {
  *
  */
 const SeriesRenderer: FunctionComponent<CProps> = ({
-  viewerHeight,
+  viewerHeight = 400,
   viewerWidth,
-  interval,
+  interval = [0.25, 0.75],
   setInterval,
   domain,
-  amplitudeScale,
+  amplitudeScale = 1,
   rightPanel,
   timeSelection,
   setCursor,
   setRightPanel,
   chunksURL,
-  channels,
-  channelMetadata,
-  hidden,
-  epochs,
+  channels = [],
+  channelMetadata = [],
+  hidden = [],
+  epochs = [],
   filteredEpochs,
   activeEpoch,
   bidsChannels: bidsChannels,
@@ -159,7 +159,7 @@ const SeriesRenderer: FunctionComponent<CProps> = ({
   dragStart,
   dragContinue,
   dragEnd,
-  limit,
+  limit = DEFAULT_MAX_CHANNELS,
   loadedChannels,
   setCurrentAnnotation,
   physioFileID,
@@ -1611,17 +1611,6 @@ const SeriesRenderer: FunctionComponent<CProps> = ({
       )}*/}
     </>
   );
-};
-
-SeriesRenderer.defaultProps = {
-  interval: [0.25, 0.75],
-  amplitudeScale: 1,
-  viewerHeight: 400,
-  channels: [],
-  epochs: [],
-  hidden: [],
-  channelMetadata: [],
-  limit: DEFAULT_MAX_CHANNELS,
 };
 
 export default connect(

@@ -124,7 +124,6 @@ class CandidateDOD extends Component {
         <FormElement
           name='candidateDOD'
           onSubmit={this.handleSubmit}
-          ref='form'
           class='col-md-6'>
           <StaticElement
             label={t('PSCID', {ns: 'loris'})}

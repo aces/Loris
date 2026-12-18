@@ -13,9 +13,15 @@ import {useTranslation} from 'react-i18next';
  * QueryChartForm - a form used for statistics query to modify graphs/charts.
  *
  * @param  {object} props
+ * @param {object} props.data
+ * @param {boolean} props.showCandidateAge
  * @return {JSX.Element}
  */
-const QueryChartForm = (props) => {
+const QueryChartForm = ({
+  data = {},
+  showCandidateAge = false,
+  ...props
+}) => {
   const [formDataObj, setFormDataObj] = useState({});
   const {t} = useTranslation();
   const [options, setOptions] = useState({
@@ -29,7 +35,7 @@ const QueryChartForm = (props) => {
   // Load options from props.data when rendered
   useEffect(
     () => {
-      const json = props.data;
+      const json = data;
       if (json && Object.keys(json).length !== 0) {
         setOptions({
           projects: json['options']['projects'] || {},
@@ -40,7 +46,7 @@ const QueryChartForm = (props) => {
         });
       }
     },
-    [props.data]
+    [data]
   );
 
   const getCallbackData = (formData) => {
@@ -131,7 +137,7 @@ const QueryChartForm = (props) => {
     >
       <div className ="filter-grid">
         {/* Project Section */}
-        {Object.keys(props.data['options']['projects']).length > 0 && (
+        {Object.keys(data['options']['projects']).length > 0 && (
           <div>
             <label style ={{fontWeight: 'bold',
               marginBottom: '5px', display: 'block'}}>
@@ -154,7 +160,7 @@ const QueryChartForm = (props) => {
         )}
 
         {/* Cohort Section */}
-        {Object.keys(props.data['options']['cohorts']).length > 0 && (
+        {Object.keys(data['options']['cohorts']).length > 0 && (
           <div>
             <label style ={{fontWeight: 'bold',
               marginBottom: '5px',
@@ -177,7 +183,7 @@ const QueryChartForm = (props) => {
         )}
 
         {/* Site Section */}
-        {Object.keys(props.data['options']['sites']).length > 0 && (
+        {Object.keys(data['options']['sites']).length > 0 && (
           <div>
             <label style ={{fontWeight: 'bold',
               marginBottom: '5px',
@@ -199,7 +205,7 @@ const QueryChartForm = (props) => {
         )}
 
         {/* Visit Section */}
-        {Object.keys(props.data['options']['visits']).length > 0 && (
+        {Object.keys(data['options']['visits']).length > 0 && (
           <div>
             <label style ={{fontWeight: 'bold',
               marginBottom: '5px',
@@ -223,7 +229,7 @@ const QueryChartForm = (props) => {
         )}
 
         {/* Status Section */}
-        {Object.keys(props.data['options']['participantStatus']).length > 0
+        {Object.keys(data['options']['participantStatus']).length > 0
         && (
           <div>
             <label style ={{fontWeight: 'bold',
@@ -249,7 +255,7 @@ const QueryChartForm = (props) => {
         )}
 
         {/* Candidate Age Section */}
-        {props.showCandidateAge && (
+        {showCandidateAge && (
           <div>
             <NumericRangeElement
               name='candidateAge'
@@ -301,10 +307,6 @@ QueryChartForm.propTypes = {
   name: PropTypes.string,
   id: PropTypes.string,
   showCandidateAge: PropTypes.bool,
-};
-QueryChartForm.defaultProps = {
-  data: {},
-  showCandidateAge: false,
 };
 
 export {

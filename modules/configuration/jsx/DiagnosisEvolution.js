@@ -173,7 +173,6 @@ class DiagnosisEvolution extends Component {
           <FormElement
             name='diagnosisEvolution'
             onSubmit={this.handleSubmit}
-            ref='form'
           >
             <FieldsetElement
               legend={t('Register Trajectory', {ns: 'configuration'})}

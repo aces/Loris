@@ -143,11 +143,19 @@ Step.propTypes = {
  *
  * @description guides the user with steps to complete a task.
  * @param {object} props - React Component properties
+ * @param {number} props.activeStep
+ * @param {boolean} props.highlightSteps
+ * @param {boolean} props.visible
  * @return {JSX} - React markup for the component
  */
-const Stepper = (props) => {
+const Stepper = ({
+  activeStep = 0,
+  highlightSteps = false,
+  visible = true,
+  ...props
+}) => {
   return (
-    <div className={'stepperContainer'} style={(props.visible
+    <div className={'stepperContainer'} style={(visible
       ? null
       : {opacity: 0, position: 'absolute', right: '9999px'}
     )}>
@@ -160,19 +168,14 @@ const Stepper = (props) => {
             width={100 / props.steps.length}
             title={step.title}
             onClick={step.onClick}
-            active={index === props.activeStep}
-            activeIndex={props.activeStep}
-            highlightSteps={props.highlightSteps}
+            active={index === activeStep}
+            activeIndex={activeStep}
+            highlightSteps={highlightSteps}
           />
         ))}
       </div>
     </div>
   );
-};
-Stepper.defaultProps = {
-  activeStep: 0,
-  highlightSteps: false,
-  visible: true,
 };
 Stepper.propTypes = {
   steps: PropTypes.array,
@@ -201,26 +204,28 @@ StepperPanel.propTypes = {
  * @description ProgressBar used for DQT loading status
  * and showing or hiding the Stepper component.
  * @param {object} props - React Component properties
+ * @param {boolean} props.visible
+ * @param {number} props.percentage
+ * @param {string} props.message
  * @return {JSX} - React markup for the component
  */
-const ProgressBar = (props) => {
-  return props.visible ? (
+const ProgressBar = ({
+  visible = true,
+  percentage = 0,
+  message = '',
+}) => {
+  return visible ? (
     <div className={'progressBar'}>
       <div className={'progressBarContainer'}>
         <label className={'progress-bar-loading-text'}>
-          {props.message}
+          {message}
         </label>
-        <progress value={props.percentage} max='100'>
-          {props.percentage}%
+        <progress value={percentage} max='100'>
+          {percentage}%
         </progress>
       </div>
     </div>
   ) : null;
-};
-ProgressBar.defaultProps = {
-  visible: true,
-  percentage: 0,
-  message: '',
 };
 ProgressBar.propTypes = {
   message: PropTypes.string,

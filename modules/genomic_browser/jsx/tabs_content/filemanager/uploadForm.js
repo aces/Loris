@@ -118,7 +118,6 @@ class GenomicUploadForm extends Component {
             name='file'
             id='mediaUploadEl'
             onUserInput={this.setFileUploadFormData}
-            ref='file'
             label={t('File to upload', {ns: 'loris'})}
             required={true}
             value={this.state.formData.file}
@@ -147,14 +146,12 @@ class GenomicUploadForm extends Component {
             name='genomicUpload'
             fileUpload={true}
             onSubmit={this.handleSubmit}
-            ref='form'
           >
             <SelectElement
               name='fileType'
               label={t('File type', {ns: 'genomic_browser'})}
               options={this.state.options.fileTypes}
               onUserInput={this.setFileUploadFormData}
-              ref='fileType'
               required={true}
               value={this.state.formData.fileType}
             />

@@ -108,7 +108,6 @@ class ModalImportCSV extends Component {
             name='file'
             id='importCSV'
             onUserInput={this.getFileCSV}
-            ref='file'
             label='CSV file'
             required={true}
             value={this.state.file}

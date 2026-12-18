@@ -754,8 +754,6 @@ const EventManager = ({
   );
 };
 
-EventManager.defaultProps = {};
-
 export default connect(
   (state: RootState)=> ({
     timeSelection: state.timeSelection,

@@ -579,7 +579,6 @@ class CommentEntryForm extends Component {
               value={this.state.value}
               style={{resize: 'none'}}
               rows='2'
-              ref='threadEntry'
               onChange={this.handleChange}>
             </textarea>
             <span

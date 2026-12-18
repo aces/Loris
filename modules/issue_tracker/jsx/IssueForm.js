@@ -49,7 +49,6 @@ class IssueForm extends Component {
     this.getFormData = this.getFormData.bind(this);
     this.handleSubmit = this.handleSubmit.bind(this);
     this.setFormData = this.setFormData.bind(this);
-    this.isValidForm = this.isValidForm.bind(this);
     this.showAlertMessage = this.showAlertMessage.bind(this);
     this.closeAttachmentUploadModal = this.closeAttachmentUploadModal
       .bind(this);
@@ -179,7 +178,6 @@ class IssueForm extends Component {
             <StaticElement
               name='lastUpdate'
               label={t('Last Update', {ns: 'issue_tracker'}) + ': '}
-              ref='lastUpdate'
               text={lastUpdateValue}
             />
           </div>
@@ -187,7 +185,6 @@ class IssueForm extends Component {
             <StaticElement
               name='lastUpdatedBy'
               label={t('Last Updated By', {ns: 'issue_tracker'}) + ': '}
-              ref='lastUpdatedBy'
               text={lastUpdatedByValue}
             />
           </div>
@@ -195,7 +192,6 @@ class IssueForm extends Component {
             <StaticElement
               name='dateCreated'
               label={t('Date Created', {ns: 'issue_tracker'}) + ': '}
-              ref='dateCreated'
               text={dateCreated}
             />
           </div>
@@ -203,7 +199,6 @@ class IssueForm extends Component {
             <StaticElement
               name='reporter'
               label={t('Reporter', {ns: 'issue_tracker'}) + ': '}
-              ref='reporter'
               text={this.state.issueData.reporter}
             />
           </div>
@@ -447,13 +442,7 @@ class IssueForm extends Component {
       return;
     }
     const myFormData = state.formData;
-    const formRefs = this.refs;
     const formData = new FormData();
-
-    // Validate the form
-    if (!this.isValidForm(formRefs, myFormData)) {
-      return;
-    }
 
     // Prevent multiple submissions
     this.setState({submissionResult: 'pending'});
@@ -523,36 +512,6 @@ class IssueForm extends Component {
     this.setState({
       formData: formDataUpdate,
     });
-  }
-
-  /**
-   * Validates the form.
-   * Except not entirely because PSCID and visitLabel are not validated.
-   *
-   * @param {object} formRefs - Object containing references to React form elements
-   * @param {object} formDataToCheck - Object containing form data inputed by user
-   * @return {boolean} - true if all required fields are filled, false otherwise
-   */
-  isValidForm(formRefs, formDataToCheck) {
-    const {t} = this.props;
-    let isValidForm = true;
-    const requiredFields = {
-      title: null,
-      assignee: null,
-    };
-
-    Object.keys(requiredFields).map(function(field) {
-      if (formDataToCheck[field]) {
-        requiredFields[field] = formDataToCheck[field];
-      } else if (formRefs[field]) {
-        formRefs[field].props.errorMessage = t('This field is required',
-          {ns: 'issue_tracker'});
-        isValidForm = false;
-      }
-    });
-
-    this.forceUpdate();
-    return isValidForm;
   }
 
   /**

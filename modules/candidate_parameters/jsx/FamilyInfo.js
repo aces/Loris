@@ -21,6 +21,7 @@ class FamilyInfo extends Component {
    */
   constructor(props) {
     super(props);
+    this.alertRef = React.createRef();
     this.state = {
       Data: [],
       formData: {},
@@ -191,13 +192,12 @@ class FamilyInfo extends Component {
 
     return (
       <div className="row">
-        <div className={alertClass} role="alert" ref="alert-message">
+        <div className={alertClass} role="alert" ref={this.alertRef}>
           {alertMessage}
         </div>
         <FormElement
           name="familyInfo"
           onSubmit={this.handleSubmit}
-          ref="form"
           class="col-md-6"
         >
           <StaticElement
@@ -215,7 +215,6 @@ class FamilyInfo extends Component {
             name="FamilyCandID"
             options={candidateList}
             onUserInput={this.setFormData}
-            ref="FamilyCandID"
             disabled={disabled}
             required={true}
             value={this.state.formData.FamilyCandID}
@@ -225,7 +224,6 @@ class FamilyInfo extends Component {
             name="Relationship_type"
             options={relationshipOptions}
             onUserInput={this.setFormData}
-            ref="Relationship_type"
             disabled={disabled}
             required={true}
             value={this.state.formData.Relationship_type}
@@ -246,7 +244,6 @@ class FamilyInfo extends Component {
     let myFormData = this.state.formData;
     let self = this;
     let formData = new FormData();
-    let formRefs = this.refs;
 
     let familyMembers = this.state.familyMembers;
     let familyMember = {};
@@ -292,16 +289,6 @@ class FamilyInfo extends Component {
           formData: {},
         });
         self.showAlertMessage();
-
-        // Iterates through child components and resets state
-        // to initial state in order to clear the form
-        Object.keys(formRefs).map(function(ref) {
-          if (formRefs[ref].state && formRefs[ref].state.value) {
-            formRefs[ref].state.value = '';
-          }
-        });
-        // rerender components
-        self.forceUpdate();
       })
       .catch((err) => {
         let errorMessage = err.lorisMessage || '';
@@ -320,11 +307,11 @@ class FamilyInfo extends Component {
    */
   showAlertMessage() {
     let self = this;
-    if (this.refs['alert-message'] === null) {
+    if (this.alertRef.current === null) {
       return;
     }
 
-    let alertMsg = this.refs['alert-message'];
+    let alertMsg = this.alertRef.current;
     $(alertMsg).fadeTo(2000, 500).delay(3000).slideUp(
       500,
       function() {

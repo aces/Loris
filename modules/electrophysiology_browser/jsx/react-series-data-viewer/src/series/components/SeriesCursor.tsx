@@ -21,13 +21,13 @@ type CursorContentProps = {
 type CProps = {
   cursorRef: MutableRefObject<any>,
   cursorPosition: [number, number],
-  channels: Channel[],
-  epochs: Epoch[],
-  filteredEpochs: number[],
-  CursorContent: (_: CursorContentProps) => JSX.Element,
+  channels?: Channel[],
+  epochs?: Epoch[],
+  filteredEpochs?: number[],
+  CursorContent?: (_: CursorContentProps) => JSX.Element,
   interval: [number, number],
-  showEvents: boolean,
-  enabled: boolean,
+  showEvents?: boolean,
+  enabled?: boolean,
   hoveredChannels: number[],
   channelMetadata: ChannelMetadata[],
 };
@@ -51,13 +51,13 @@ const SeriesCursor = (
   {
     cursorRef,
     cursorPosition,
-    channels,
-    epochs,
-    filteredEpochs,
-    CursorContent,
+    channels = [],
+    epochs = [],
+    filteredEpochs = [],
+    CursorContent = DefaultCursorContent,
     interval,
-    showEvents,
-    enabled,
+    showEvents = false,
+    enabled = false,
     hoveredChannels,
     channelMetadata,
   }: CProps
@@ -280,7 +280,7 @@ const computeValue = (chunk, time) => {
  * @param root0.hoveredChannels
  * @param root0.channelMetadata
  */
-const CursorContent = (
+const DefaultCursorContent = (
   {
     time,
     channel,
@@ -319,15 +319,6 @@ const CursorContent = (
       })}
     </div>
   );
-};
-
-SeriesCursor.defaultProps = {
-  channels: [],
-  epochs: [],
-  filteredEpochs: [],
-  CursorContent,
-  showEvents: false,
-  enabled: false,
 };
 
 export default connect(

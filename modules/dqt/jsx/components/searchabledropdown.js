@@ -6,9 +6,55 @@ import PropTypes from 'prop-types';
  * React wrapper for a searchable dropdown
  *
  * @param {object} props - React Component properties
+ * @param {string} props.name
+ * @param {object} props.options
+ * @param {boolean} props.strictSearch
+ * @param {string} props.label
+ * @param {string} props.value
+ * @param {?string} props.id
+ * @param {string} props.class
+ * @param {boolean} props.disabled
+ * @param {boolean} props.required
+ * @param {boolean} props.sortByValue
+ * @param {string} props.errorMessage
+ * @param {string} props.placeHolder
+ * @param {function} props.onUserInput
  * @return {JSX} - React markup for the component
  */
-const SearchableDropdown = (props) => {
+const SearchableDropdown = ({
+  name = '',
+  options: optionsProp = {},
+  strictSearch = true,
+  label = '',
+  value: valueProp,
+  id = null,
+  class: classProp = '',
+  disabled: disabledProp = false,
+  required: requiredProp = false,
+  sortByValue: sortByValueProp = true,
+  errorMessage: errorMessageProp = '',
+  placeHolder = '',
+  onUserInput = function() {
+    console.warn('onUserInput() callback is not set');
+  },
+  ...rest
+}) => {
+  const props = {
+    name,
+    options: optionsProp,
+    strictSearch,
+    label,
+    value: valueProp,
+    id,
+    class: classProp,
+    disabled: disabledProp,
+    required: requiredProp,
+    sortByValue: sortByValueProp,
+    errorMessage: errorMessageProp,
+    placeHolder,
+    onUserInput,
+    ...rest,
+  };
   const [currentInput, setCurrentInput] = useState();
 
   const getKeyFromValue = (value) => {
@@ -157,23 +203,6 @@ SearchableDropdown.propTypes = {
   placeHolder: PropTypes.string,
   onUserInput: PropTypes.func,
   sortByValue: PropTypes.bool,
-};
-SearchableDropdown.defaultProps = {
-  name: '',
-  options: {},
-  strictSearch: true,
-  label: '',
-  value: undefined,
-  id: null,
-  class: '',
-  disabled: false,
-  required: false,
-  sortByValue: true,
-  errorMessage: '',
-  placeHolder: '',
-  onUserInput: function() {
-    console.warn('onUserInput() callback is not set');
-  },
 };
 
 export default SearchableDropdown;

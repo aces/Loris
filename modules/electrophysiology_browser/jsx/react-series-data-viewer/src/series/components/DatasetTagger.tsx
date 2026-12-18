@@ -2313,8 +2313,6 @@ const DatasetTagger = ({
   }
 };
 
-DatasetTagger.defaultProps = {};
-
 export default connect(
   (state: RootState) => ({
     physioFileID: state.dataset.physioFileID,
