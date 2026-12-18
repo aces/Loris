@@ -3,6 +3,8 @@ import {useTranslation} from 'react-i18next';
 import {APIQueryField} from './types';
 import {ButtonElement} from 'jsx/Form';
 import {QueryGroup} from './querydef';
+import {LoadedQuery} from './hooks/usequery';
+import swal from 'sweetalert2';
 
 /**
  * Next steps options for query navigation
@@ -12,6 +14,7 @@ import {QueryGroup} from './querydef';
  * @param {QueryGroup} props.filters - The filters selected
  * @param {string} props.page - The current page name
  * @param {function} props.changePage - A function to change the current page
+ * @param {LoadedQuery|null} props.loadedQuery - The saved query that was loaded, if any
  * @returns {React.ReactElement} - The "Next Steps" menu
  */
 function NextSteps(props: {
@@ -19,6 +22,7 @@ function NextSteps(props: {
     filters: QueryGroup,
     page: string,
     changePage: (newpage: string) => void,
+    loadedQuery: LoadedQuery|null,
 }) {
   const {t} = useTranslation('dataquery');
   const [expanded, setExpanded] = useState(true);
@@ -113,6 +117,47 @@ function NextSteps(props: {
     break;
   }
 
+  let loadedInfo: React.ReactElement|null = null;
+  if (props.loadedQuery) {
+    const loadedQuery = props.loadedQuery;
+    /**
+     * Confirm with the user, then discard the changes.
+     */
+    const confirmDiscard = () => {
+      swal.fire({
+        title: t('Discard your changes?', {ns: 'dataquery'}),
+        type: 'warning',
+        showCancelButton: true,
+        confirmButtonText: t('Discard changes', {ns: 'dataquery'}),
+        cancelButtonText: t('Cancel', {ns: 'loris'}),
+      }).then((result) => result.value && loadedQuery.discardChanges());
+    };
+    loadedInfo = <div style={{
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: '1rem',
+    }}>
+      <span style={{paddingBottom: '15px'}}>
+        {loadedQuery.name
+          ? t('Loaded query: {{name}}', {ns: 'dataquery',
+            name: loadedQuery.name})
+          : t('Loaded an unnamed query', {ns: 'dataquery'})}
+        {loadedQuery.edited
+          ? <i> {t('(edited)', {ns: 'dataquery'})}</i>
+          : null}
+      </span>
+      {loadedQuery.edited
+        ? <ButtonElement
+          label={t('Discard changes', {ns: 'dataquery'})}
+          buttonClass='btn btn-default'
+          columnSize='col-sm-12'
+          onUserInput={confirmDiscard}
+        />
+        : null}
+    </div>;
+  }
+
   const expandIcon = <i
     style={{
       fontSize: '2em',
@@ -161,6 +206,7 @@ function NextSteps(props: {
         alignItems: 'stretch',
       }}>
         <div style={style}>
+          {loadedInfo}
           <div style={{display: 'flex', justifyContent: 'center', gap: '1rem'}}>
             {steps}
           </div>

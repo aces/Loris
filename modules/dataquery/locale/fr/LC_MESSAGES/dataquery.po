@@ -657,3 +657,31 @@ msgstr "Onglet invalide"
 
 msgid "or"
 msgstr "ou"
+
+#, fuzzy
+msgid "Loaded query: {{name}}"
+msgstr "Requête chargée : {{name}}"
+
+#, fuzzy
+msgid "Loaded an unnamed query"
+msgstr "Requête sans nom chargée"
+
+#, fuzzy
+msgid "(edited)"
+msgstr "(modifiée)"
+
+#, fuzzy
+msgid "Discard changes"
+msgstr "Annuler les modifications"
+
+#, fuzzy
+msgid "Discard your changes?"
+msgstr "Annuler vos modifications ?"
+
+#, fuzzy
+msgid "Save as new query"
+msgstr "Enregistrer comme nouvelle requête"
+
+#, fuzzy
+msgid "Could not save the query."
+msgstr "Impossible d’enregistrer la requête."

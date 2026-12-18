@@ -49,6 +49,19 @@
    1. Assert that: the saved query still shows its original fields and filters.
    2. Run the modified query and go back to the welcome page.
    3. Assert that: the saved query is unchanged, and the modified query is a new, unnamed entry in `Recent Queries`.
+7. Load a named query from the welcome page.
+   1. Assert that: the `Next Steps` panel shows `Loaded query:` and the query's name, without `(edited)`.
+   2. Add a field or a filter.
+   3. Assert that: the panel shows `(edited)` and a `Discard changes` button, on every page of the module.
+   4. Remove the field or filter you added.
+   5. Assert that: `(edited)` and the `Discard changes` button are gone.
+   6. Change the fields and filters again, click `Discard changes` and confirm.
+   7. Assert that: the fields and filters are back to the saved query's, and `(edited)` is gone.
+   8. Change the fields or filters again and run the query.
+   9. Assert that: the results page shows a `Save as new query` button.
+   10. Click it, enter a name and submit.
+   11. Assert that: the panel shows `Loaded query:` and the new name, without `(edited)`, and `Recent Queries` lists the new query under that name with the original unchanged.
+   12. Load a query from a `queryID` link, such as a pinned query on the LORIS main page, and repeat the steps above.
 
 ## Fields selection page
 

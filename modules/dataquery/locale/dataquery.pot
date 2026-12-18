@@ -538,3 +538,24 @@ msgstr ""
 
 msgid "or"
 msgstr ""
+
+msgid "Loaded query: {{name}}"
+msgstr ""
+
+msgid "Loaded an unnamed query"
+msgstr ""
+
+msgid "(edited)"
+msgstr ""
+
+msgid "Discard changes"
+msgstr ""
+
+msgid "Discard your changes?"
+msgstr ""
+
+msgid "Save as new query"
+msgstr ""
+
+msgid "Could not save the query."
+msgstr ""

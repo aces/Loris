@@ -5,12 +5,14 @@ import {useTranslation} from 'react-i18next';
 import fetchDataStream from 'jslib/fetchDataStream';
 
 import DataTable from 'jsx/DataTable';
-import {SelectElement, CheckboxElement} from 'jsx/Form';
+import {SelectElement, CheckboxElement, ButtonElement} from 'jsx/Form';
 import {APIQueryField, APIQueryObject} from './types';
 import {QueryGroup} from './querydef';
 import {FullDictionary, FieldDictionary} from './types';
 import {calcPayload} from './calcpayload';
 import getDictionaryDescription from './getdictionarydescription';
+import NameQueryModal from './welcome.namequerymodal';
+import {LoadedQuery} from './hooks/usequery';
 
 type TableRow = (string|null)[];
 
@@ -172,6 +174,7 @@ type RunQueryType = {
   loading: boolean,
   data: string[][],
   totalcount: number,
+  queryID: number|null,
 };
 /**
  * React hook to run a given query.
@@ -189,9 +192,11 @@ function useRunQuery(
   const [expectedResults, setExpectedResults] = useState<number>(0);
   const [resultData, setResultData] = useState<string[][]>([]);
   const [loading, setLoading] = useState<boolean>(false);
+  const [queryID, setQueryID] = useState<number|null>(null);
 
   useEffect(() => {
     setLoading(true);
+    setQueryID(null);
     const payload: APIQueryObject = calcPayload(fields, filters);
     fetch(
       '/dataquery/queries',
@@ -209,6 +214,7 @@ function useRunQuery(
       }
     ).then(
       (data) => {
+        setQueryID(data.QueryID);
         const resultbuffer: any[] = [];
         fetch(
           '/dataquery/queries/'
@@ -252,6 +258,7 @@ function useRunQuery(
     loading: loading,
     data: resultData,
     totalcount: expectedResults,
+    queryID: queryID,
   };
 }
 
@@ -330,6 +337,7 @@ function useDataOrganization(
  * @param {QueryGroup} props.filters - The selected filters
  * @param {object} props.fulldictionary - the data dictionary
  * @param {function} props.onRun - Callback for when the query is run
+ * @param {LoadedQuery|null} props.loadedQuery - The saved query that was loaded, if any
  * @returns {React.ReactElement} - The ViewData tab
  */
 function ViewData(props: {
@@ -338,6 +346,7 @@ function ViewData(props: {
     filters: QueryGroup,
     onRun: () => void
     fulldictionary: FullDictionary,
+    loadedQuery: LoadedQuery|null,
 }) {
   const {t} = props;
   const [visitOrganization, setVisitOrganization]
@@ -355,6 +364,34 @@ function ViewData(props: {
     props.fulldictionary
   );
   const [emptyVisits, setEmptyVisits] = useState<boolean>(true);
+  const [showNameModal, setShowNameModal] = useState<boolean>(false);
+
+  /**
+   * Save the query that was run as a new query with the given name
+   *
+   * @param {string} name - The name of the new query
+   * @returns {Promise<void>} - Resolves once the name is stored
+   */
+  const saveAsNewQuery = (name: string): Promise<void> => {
+    return fetch(
+      '/dataquery/queries/' + queryData.queryID
+        + '?name=' + encodeURIComponent(name),
+      {
+        method: 'PATCH',
+        credentials: 'same-origin',
+      },
+    ).then((response) => {
+      if (!response.ok) {
+        swal.fire({
+          type: 'error',
+          text: t('Could not save the query.', {ns: 'dataquery'}),
+        });
+        throw new Error('Could not save the query.');
+      }
+      props.loadedQuery?.markSaved(name);
+      props.onRun();
+    });
+  };
 
   let queryTable;
   if (queryData.loading) {
@@ -436,7 +473,24 @@ function ViewData(props: {
       }
     />
     : <div />);
+  const saveButton = props.loadedQuery?.edited && queryData.queryID
+    ? <ButtonElement
+      label={t('Save as new query', {ns: 'dataquery'})}
+      buttonClass='btn btn-default'
+      onUserInput={() => setShowNameModal(true)}
+    />
+    : null;
+  const nameModal = showNameModal && queryData.queryID
+    ? <NameQueryModal
+      QueryID={queryData.queryID}
+      defaultName=''
+      closeModal={() => setShowNameModal(false)}
+      onSubmit={saveAsNewQuery}
+    />
+    : null;
   return <div>
+    {saveButton}
+    {nameModal}
     <SelectElement
       name='headerdisplay'
       options={{

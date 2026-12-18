@@ -298,7 +298,11 @@ function unserializeSavedQuery(query: APIQueryCriteriaGroup): QueryGroup {
  * @param {function} loadQuery - function to load the query into React state
  */
 function useLoadQueryFromURL(
-  loadQuery: (fields: APIQueryField[], filters: QueryGroup|null) => void
+  loadQuery: (
+    fields: APIQueryField[],
+    filters: QueryGroup|null,
+    name?: string|null
+  ) => void
 ) {
   // Load query if queryID was passed
   useEffect(() => {
@@ -324,7 +328,11 @@ function useLoadQueryFromURL(
           result.Query.criteria
         );
       }
-      loadQuery(result.Query.fields, result.Query.criteria);
+      loadQuery(
+        result.Query.fields,
+        result.Query.criteria,
+        result.AdminName || result.Name || null,
+      );
       swal.fire({
         type: 'success',
         text: 'Loaded query',

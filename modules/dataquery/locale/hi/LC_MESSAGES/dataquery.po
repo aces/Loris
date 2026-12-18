@@ -529,3 +529,31 @@ msgstr "अमान्य उत्तर"
 
 msgid "Invalid tab"
 msgstr "अमान्य टैब"
+
+#, fuzzy
+msgid "Loaded query: {{name}}"
+msgstr "लोड की गई क्वेरी: {{name}}"
+
+#, fuzzy
+msgid "Loaded an unnamed query"
+msgstr "बिना नाम की क्वेरी लोड की गई"
+
+#, fuzzy
+msgid "(edited)"
+msgstr "(संपादित)"
+
+#, fuzzy
+msgid "Discard changes"
+msgstr "बदलाव रद्द करें"
+
+#, fuzzy
+msgid "Discard your changes?"
+msgstr "अपने बदलाव रद्द करें?"
+
+#, fuzzy
+msgid "Save as new query"
+msgstr "नई क्वेरी के रूप में सहेजें"
+
+#, fuzzy
+msgid "Could not save the query."
+msgstr "क्वेरी सहेजी नहीं जा सकी।"
