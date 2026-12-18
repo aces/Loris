@@ -7,15 +7,15 @@ $(function () {
 
 $(document).ready(function () {
    "use strict";
-   $('#panel-main-heading .clickable').on("click", function () {
+   $('#panel-main-heading span.clickable').on("click", function () {
         if ($(this).hasClass('panel-collapsed')) {
             // expand the panel
-            $(this).parents('.panel').find('.panel-mri-body').slideDown();
+            $(this).closest('.panel').children('.panel-body').slideDown();
             $(this).removeClass('panel-collapsed');
             $(this).find('use').attr('href', loris.BaseURL + '/images/icons.svg#chevronUp');
         } else {
             // collapse the panel
-            $(this).parents('.panel').find('.panel-mri-body').slideUp();
+            $(this).closest('.panel').children('.panel-body').slideUp();
             $(this).addClass('panel-collapsed');
             $(this).find('use').attr('href', loris.BaseURL + '/images/icons.svg#chevronDown');
         }

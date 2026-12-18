@@ -2,7 +2,7 @@ $(document).ready(function () {
     "use strict";
 
     // Make dashboard panels collapsible
-    $('.panel-heading .clickable').on("click", function () {
+    $('.panel-heading span.clickable').on("click", function () {
         if ($(this).hasClass('panel-collapsed')) {
             // expand the panel
             $(this).parents('.panel').find('.panel-body').slideDown();
