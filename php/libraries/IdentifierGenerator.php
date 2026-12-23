@@ -27,8 +27,8 @@
  */
 abstract class IdentifierGenerator
 {
-    private const RANGE_FULL = 'Cannot create new identifier because all ' .
-        ' valid identifiers are in use!';
+    private const RANGE_FULL = 'Cannot create new identifier because all'
+        . ' valid identifiers are in use!';
     /**
      * How the ID will be generated. 'sequential' or 'random'.
      *
@@ -42,6 +42,14 @@ abstract class IdentifierGenerator
      *                              range() which is used to generate the alphabet.
      */
     protected $alphabet = [];
+
+    /**
+     * Character used to pad identifiers to their configured length.
+     *
+     * @var string|null
+     */
+    protected ?string $padding = null;
+
     /**
      * The length of the "suffix" portion of the ID.
      * e.g. for an ID `MON1234` with prefix `MON`, the suffix is length 4.
@@ -85,13 +93,45 @@ abstract class IdentifierGenerator
     protected $projectAlias = '';
 
     /**
+     * Initializes generation settings from an identifier format.
+     *
+     * @param string $structure The identifier format
+     *
+     * @return void
+     */
+    protected function initializeFromFormat(string $structure): void
+    {
+        $settings = \LORIS\IdentifierFormat::parseGeneration($structure);
+
+        $this->generationMethod = $settings['generation'];
+        $this->length           = $settings['length'];
+        $this->alphabet         = $settings['alphabet'];
+        $this->padding          = $settings['padding'];
+        $this->minValue         = $settings['min'];
+        $this->maxValue         = $settings['max'];
+
+        $this->prefix = str_ireplace(
+            ['{SITE:ALIAS}', '{PROJECT:ALIAS}'],
+            [$this->siteAlias, $this->projectAlias],
+            $settings['prefix']
+        );
+
+        $this->validateNumericRange();
+    }
+
+    /**
      * Generates a new unused identifier to represent a Candidate in LORIS.
      *
      * @return string The new identifier
      */
     protected function createNewID(): string
     {
-        // Check that it is possible to create a new ID.
+        $this->validateNumericRange();
+
+        if ($this->alphabet === range('0', '9')) {
+            return $this->prefix . $this->_generateNumericID();
+        }
+
         $this->checkIDRangeFull();
 
         $id = '';
@@ -118,6 +158,102 @@ abstract class IdentifierGenerator
     }
 
     /**
+     * Retrieves existing identifiers and their numeric values.
+     *
+     * @return array<string|int, int>
+     */
+    private function _getExistingNumericIDs(): array
+    {
+        $existing = [];
+
+        foreach ($this->getExistingIDs() as $id) {
+            $id = strval($id);
+
+            if (!ctype_digit($id)) {
+                continue;
+            }
+
+            $values = \LORIS\IdentifierFormat::unpaddedValues(
+                $id,
+                $this->padding
+            );
+
+            foreach (array_reverse($values) as $value) {
+                $value = ltrim($value, '0') ?: '0';
+
+                if ($this->padID($value) === $id
+                    && \LORIS\IdentifierFormat::compareValues(
+                        $value,
+                        $this->minValue,
+                        'numeric'
+                    ) >= 0
+                    && \LORIS\IdentifierFormat::compareValues(
+                        $value,
+                        $this->maxValue,
+                        'numeric'
+                    ) <= 0
+                ) {
+                    $existing[$id] = intval($value);
+                    break;
+                }
+            }
+        }
+
+        return $existing;
+    }
+
+    /**
+     * Generates a numeric identifier within the configured range.
+     *
+     * @return string
+     */
+    private function _generateNumericID(): string
+    {
+        $min      = intval($this->minValue);
+        $max      = intval($this->maxValue);
+        $existing = $this->_getExistingNumericIDs();
+        $next     = $min;
+
+        if (count($existing) > $max - $min) {
+            throw new \LorisException(self::RANGE_FULL);
+        }
+
+        if ($this->generationMethod === 'sequential') {
+            if ($existing !== []) {
+                $last = max($existing);
+
+                if ($last === $max) {
+                    throw new \LorisException(self::RANGE_FULL);
+                }
+
+                $next = $last + 1;
+            }
+        } elseif ($this->generationMethod === 'random') {
+            for ($attempt = 0; $attempt < 32; $attempt++) {
+                $id = $this->padID(strval(random_int($min, $max)));
+
+                if (!isset($existing[$id])) {
+                    return $id;
+                }
+            }
+        }
+
+        while (true) {
+            $id = $this->padID(strval($next));
+
+            if (!isset($existing[$id])) {
+                return $id;
+            }
+
+            if ($next === $max) {
+                throw new \LorisException(self::RANGE_FULL);
+            }
+
+            $next++;
+        }
+    }
+
+    /**
      * Creates a new ID representing the next ID in a given sequence as defined
      * by configuration settings. By default this function will increment the
      * value of the largest existing ID in the database. If $id is passed,
@@ -137,12 +273,7 @@ abstract class IdentifierGenerator
                     "minimum ID length not configured in project/config.xml"
                 );
             }
-            return str_pad(
-                strval($this->minValue),
-                $this->length,
-                "0",
-                STR_PAD_LEFT
-            );
+            return $this->padID(strval($this->minValue));
         }
         // Create the new ID by incrementing the value of the $id parameter OR
         // by incrementing the highest existing ID.
@@ -207,8 +338,8 @@ abstract class IdentifierGenerator
     abstract protected function getExistingIDs(): array;
 
     /**
-     * Ensure that an ID is the correct length by prepending the first character
-     * of the alphabet to the ID if the ID's length is shorter than it should be.
+     * Ensure that an ID is the correct length by prepending the configured
+     * padding character if the ID's length is shorter than it should be.
      *
      * @param string $id The ID to pad.
      *
@@ -216,12 +347,43 @@ abstract class IdentifierGenerator
      */
     protected function padID(string $id): string
     {
+        if ($this->padding === null) {
+            return $id;
+        }
+
         return str_pad(
             $id,
             $this->length,
-            strval($this->alphabet[0]),
+            $this->padding,
             STR_PAD_LEFT
         );
+    }
+
+    /**
+     * Validates the configured range for numeric identifiers.
+     *
+     * @return void
+     *
+     * @throws \ConfigurationException
+     */
+    protected function validateNumericRange(): void
+    {
+        if ($this->alphabet !== range('0', '9')) {
+            return;
+        }
+
+        if (!ctype_digit($this->minValue)
+            || !ctype_digit($this->maxValue)
+            || strlen($this->minValue) > $this->length
+            || strlen($this->maxValue) > $this->length
+            || $this->minValue > PHP_INT_MAX
+            || $this->maxValue > PHP_INT_MAX
+            || intval($this->minValue) > intval($this->maxValue)
+        ) {
+            throw new \ConfigurationException(
+                'Invalid numeric identifier range.'
+            );
+        }
     }
 
     /**
@@ -235,6 +397,16 @@ abstract class IdentifierGenerator
      */
     protected function checkIDRangeFull(): void
     {
+        if ($this->alphabet === range('0', '9')) {
+            $min = intval($this->minValue);
+            $max = intval($this->maxValue);
+
+            if (count($this->_getExistingNumericIDs()) > $max - $min) {
+                throw new \LorisException(self::RANGE_FULL);
+            }
+
+            return;
+        }
         // Check that the number of existing IDs does not exceed the range of
         // possible values (given by the size of the alphabet to the power of
         // number of characters in the ID).
