@@ -7,6 +7,7 @@
  * @license GPLv3 <http://www.gnu.org/licenses/gpl-3.0.en.html>
  */
 
+use LORIS\IdentifierTypeController;
 use LORIS\StudyEntities\Candidate\CandID;
 use LORIS\StudyEntities\Candidate\EntityType;
 use LORIS\StudyEntities\Candidate\Sex;
@@ -254,6 +255,7 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
      *                                           if available
      * @param ?ProjectID  $registrationProjectID The project ID, if available
      * @param ?int        $registrationCohortID  The cohort ID, if available
+     * @param bool        $useGenericIdentifiers Whether to use generic identifiers
      *
      * @return CandID   $candID      candidate id of the new candidate
      * @throws Exception
@@ -266,7 +268,8 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
         Sex $sex,
         ?string $PSCID = null,
         ?ProjectID $registrationProjectID = null,
-        ?int $registrationCohortID = null
+        ?int $registrationCohortID = null,
+        bool $useGenericIdentifiers = false
     ): CandID {
         $factory = NDB_Factory::singleton();
         $db      = $factory->database();
@@ -296,10 +299,13 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
             );
         }
 
-        // figure out how to generate PSCID
-        $config        = $factory->config();
-        $PSCIDSettings = $config->getSetting('PSCID');
-        $useEDC        = $config->getSetting('useEDC');
+        // Get PSCID configuration from the database
+        $config = $factory->config();
+
+        $identifierTypeController = new IdentifierTypeController($db);
+        $PSCIDType = $identifierTypeController->getIdentifierTypeFromName('PSCID');
+
+        $useEDC = $config->getSetting('useEDC');
 
         // Get expected format from config
         $dobFormat = $config->getSetting('dobFormat');
@@ -355,7 +361,7 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
             }
         }
 
-        if ($PSCIDSettings['generation'] == 'user') {
+        if ($useGenericIdentifiers || !$PSCIDType->autoGenerate) {
             // check pscid is specified
             if (empty($PSCID)) {
                 throw new Exception(
@@ -383,25 +389,31 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
                 );
             }
 
-            // check pscid structure
-            if (!Candidate::validatePSCID(
-                $PSCID,
-                $site->getSiteAlias(),
-                $project->getAlias()
-            )
-            ) {
-                throw new LorisException(
-                    "PSCID has an invalid structure",
-                    PSCID_INVALID_STRUCTURE
-                );
-            }
-
         } else {
             $PSCID = (new \PSCIDGenerator(
                 $site->getSiteAlias(),
                 $project->getAlias()
             )
             )->generate();
+        }
+
+        // check pscid structure
+        if (!Candidate::validatePSCID(
+            $PSCID,
+            $site->getSiteAlias(),
+            $project->getAlias()
+        )
+        ) {
+            $expected = Candidate::structureToPattern(
+                $PSCIDType->format,
+                $site->getSiteAlias(),
+                $project->getAlias()
+            );
+
+            throw new LorisException(
+                "PSCID has an invalid structure. Expected format: $expected",
+                PSCID_INVALID_STRUCTURE
+            );
         }
 
         // Insert the new candidate into the database if everything is fine.
@@ -420,7 +432,9 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
             'UserID'                => $user->getUsername(),
         ];
 
-        if ($config->getSetting('useExternalID') === 'true') {
+        if (!$useGenericIdentifiers
+            && $config->getSetting('useExternalID') === 'true'
+        ) {
             $externalID = (new \ExternalIDGenerator(
                 $site->getSiteAlias(),
                 $project->getAlias()
@@ -1032,16 +1046,17 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
     ): bool {
 
         $factory = NDB_Factory::singleton();
-        $config  = $factory->config();
+        $db      = $factory->database();
 
-        $PSCIDSettings = $config->getSetting('PSCID');
-        $regex         = self::structureToPCRE(
-            $PSCIDSettings['structure'],
+        $identifierTypeController = new IdentifierTypeController($db);
+        $PSCIDType = $identifierTypeController->getIdentifierTypeFromName('PSCID');
+
+        return \LORIS\IdentifierFormat::matches(
+            $PSCIDType->format,
+            $PSCID,
             $siteAbbrev,
             $projectAbbrev
         );
-        //preg_match returns 1 on success.
-        return preg_match($regex, $PSCID) === 1;
     }
 
     /**
@@ -1221,10 +1236,31 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
     }
 
     /**
+     * Transforms an identifier template into a human-readable pattern.
+     *
+     * @param string      $structure     the identifier template
+     * @param string|null $siteAbbrev    the site abbreviation
+     * @param string|null $projectAbbrev the project abbreviation
+     *
+     * @return string the human-readable identifier pattern
+     */
+    static function structureToPattern(
+        string $structure,
+        ?string $siteAbbrev = null,
+        ?string $projectAbbrev = null
+    ): string {
+        return \LORIS\IdentifierFormat::toPattern(
+            $structure,
+            $siteAbbrev,
+            $projectAbbrev
+        );
+    }
+
+    /**
      * Transforms a config structure (such as in PSCID) into a
      * Perl-compatible regex expression for validation
      *
-     * @param array       $structure     the structure root
+     * @param string      $structure     the identifier template
      * @param string|null $siteAbbrev    the site abbreviation, sometimes used as
      *                                   part of the PSCID
      * @param string|null $projectAbbrev the project abbreviation
@@ -1236,78 +1272,15 @@ class Candidate implements \LORIS\StudyEntities\AccessibleResource,
      * @cleanup
      */
     static function structureToPCRE(
-        array $structure,
+        string $structure,
         ?string $siteAbbrev = null,
         ?string $projectAbbrev = null
     ): string {
-        $seqs = $structure['seq'];
-        // handle the situation where there exists only one seq
-        if (isset($seqs['#'])) {
-            $seqs = [$seqs];
-        }
-        $regex = "";
-        foreach ($seqs AS $seq) {
-            $unit = "";
-
-            switch ($seq['@']['type']) {
-            case 'alpha':
-                $unit .= '[a-z]';
-                break;
-
-            case 'alphanumeric':
-                $unit .= '[0-9a-z]';
-                break;
-
-            case 'numeric':
-                $unit .= '[0-9]';
-                break;
-
-            case 'static':
-                $unit .= '('.$seq['#'].')';
-                break;
-
-            case 'set':
-                if (strpos($seq['#'], '|') !== false) {
-                    $unit .= '('.$seq['#'].')';
-                } else {
-                    $unit .= '['.$seq['#'].']';
-                }
-                break;
-
-            case 'siteAbbrev':
-                $unit .= $siteAbbrev;
-                break;
-            case 'projectAbbrev':
-                $unit .= $projectAbbrev;
-                break;
-            } // end switch
-
-            $length = "";
-            if (isset($seq['@']['length'])) {
-                $length .= $seq['@']['length'];
-            } elseif (isset($seq['@']['minLength'])) {
-                $length .= $seq['@']['minLength'];
-            } else {
-                $length .= '1';
-            }
-
-            $length .= ',';
-
-            if (isset($seq['@']['length'])) {
-                $length .= $seq['@']['length'];
-            } elseif (isset($seq['@']['maxLength'])) {
-                $length .= $seq['@']['maxLength'];
-            } elseif (!isset($seq['@']['length'])
-                && !isset($seq['@']['minLength'])
-            ) {
-                $length .= '1';
-            }
-
-            $regex .= $unit.'{'.$length.'}';
-
-        } // end foreach seq
-
-        return '/^'.$regex.'$/i';
+        return \LORIS\IdentifierFormat::toPCRE(
+            $structure,
+            $siteAbbrev,
+            $projectAbbrev
+        );
     }
 
     /**
