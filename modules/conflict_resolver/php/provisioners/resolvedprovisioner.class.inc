@@ -35,8 +35,8 @@ class ResolvedProvisioner extends \LORIS\Data\Provisioners\DBObjectProvisioner
              SELECT
               conflicts_resolved.ResolvedID as resolvedid,
               conflicts_resolved.TestName as instrument,
-              candidate.CandID as candid,
-              candidate.PSCID as pscid,
+              candid.Value as candid,
+              pscid.Value as pscid,
               session.Visit_label as visitlabel,
               Project.Name as project,
 	      conflicts_resolved.FieldName as question,
@@ -79,6 +79,14 @@ class ResolvedProvisioner extends \LORIS\Data\Provisioners\DBObjectProvisioner
              LEFT JOIN flag ON (conflicts_resolved.CommentId1=flag.CommentID)
              LEFT JOIN session ON (flag.SessionID=session.ID)
              LEFT JOIN candidate ON (candidate.ID=session.CandidateID)
+             LEFT JOIN candidate_identifier_types ct ON ct.Name = "CandID"
+             LEFT JOIN candidate_identifiers candid
+                 ON candid.CandidateID = candidate.ID
+                 AND candid.CandidateIdentifierTypeID = ct.CandidateIdentifierTypeID
+             LEFT JOIN candidate_identifier_types pt ON pt.Name = "PSCID"
+             LEFT JOIN candidate_identifiers pscid
+                 ON pscid.CandidateID = candidate.ID
+                 AND pscid.CandidateIdentifierTypeID = pt.CandidateIdentifierTypeID
              LEFT JOIN Project ON (session.ProjectID=Project.ProjectID )
              LEFT JOIN psc ON (session.CenterID = psc.CenterID)
              LEFT JOIN cohort ON (session.CohortID=cohort.CohortID)

@@ -20,20 +20,41 @@
    error messages are displayed under the relevant form elements.
 
    Try to upload a valid `tar.gz` file for each scenario below:
-   - A `CandID` that does not exist in the `candidate` table (e.g. try appending letters to an existing `CandID`)
-   - A `PSCID` that is invalid for a specific `CandID` in the `candidate` table
-   - A `Visit_label` that is invalid for a specific `CandID` in the `session` table
+   - A `CandID` that does not exist in the `candidate_identifiers` table
+     for the `CandID` identifier type (e.g. try appending letters to an
+     existing `CandID`)
+   - A `PSCID` that is invalid for a specific `CandID`, as associated
+     through the `candidate_identifiers` table
+   - A `Visit_label` that is invalid for the candidate associated with
+     a specific `CandID`, as linked through `session.CandidateID`
    - A candidate that has `Active` set to 'N' in the `candidate` table
    - A session that has `Active` set to 'N' in the `session` table
    - You should also consider scenarios where there are a combination of these errors or no error at all
 
    _e.g. SQL command to set candidate associated with CandID X as inactive:_
 
-   `UPDATE candidate SET Active = 'N' WHERE CandID = X;`
+   ```sql
+   UPDATE candidate c
+   JOIN candidate_identifiers ci ON ci.CandidateID = c.ID
+   JOIN candidate_identifier_types cit
+       ON cit.CandidateIdentifierTypeID = ci.CandidateIdentifierTypeID
+   SET c.Active = 'N'
+   WHERE cit.Name = 'CandID'
+       AND ci.Value = 'X';
+   ```
 
    _e.g. SQL command to set session associated with CandID X and Visit Label Y as inactive:_
 
-   `UPDATE session SET Active = 'N' WHERE CandID = X AND Visit_label = 'Y';`
+   ```sql
+   UPDATE session s
+   JOIN candidate_identifiers ci ON ci.CandidateID = s.CandidateID
+   JOIN candidate_identifier_types cit
+       ON cit.CandidateIdentifierTypeID = ci.CandidateIdentifierTypeID
+   SET s.Active = 'N'
+   WHERE cit.Name = 'CandID'
+       AND ci.Value = 'X'
+       AND s.Visit_label = 'Y';
+   ```
 
    [Manual Testing]
 7. Test validations for 'File to Upload' in the 'Upload' tab and ensure that the appropriate

@@ -47,11 +47,11 @@ class CandidatesProvisioner extends DBRowProvisioner
             $this->loris,
             '
              SELECT
-               c.CandID as CandID,
+               candid.Value as CandID,
                p.Name as ProjectName,
                c.RegistrationProjectID as ProjectID,
                rc.title as RegistrationCohort,
-               c.PSCID as PSCID,
+               pscid.Value as PSCID,
                c.RegistrationCenterID as CenterID,
                s.Name as SiteName,
                c.EDC as EDC,
@@ -59,6 +59,16 @@ class CandidatesProvisioner extends DBRowProvisioner
                c.Sex as Sex
              FROM
                candidate c
+             LEFT JOIN candidate_identifier_types ct
+                ON ct.Name = "CandID"
+              LEFT JOIN candidate_identifiers candid
+                ON candid.CandidateID = c.ID
+                AND candid.CandidateIdentifierTypeID = ct.CandidateIdentifierTypeID
+             LEFT JOIN candidate_identifier_types pt
+                ON pt.Name = "PSCID"
+              LEFT JOIN candidate_identifiers pscid
+                ON pscid.CandidateID = c.ID
+                AND pscid.CandidateIdentifierTypeID = pt.CandidateIdentifierTypeID
              JOIN psc s
                ON (s.CenterID = c.RegistrationCenterID)
              LEFT JOIN Project p
@@ -66,7 +76,7 @@ class CandidatesProvisioner extends DBRowProvisioner
              LEFT JOIN cohort rc
                ON (c.RegistrationCohortID = rc.CohortID)
              WHERE c.Active=\'Y\'
-             ORDER BY c.CandID
+             ORDER BY CAST(candid.Value AS UNSIGNED)
             ',
             []
         );

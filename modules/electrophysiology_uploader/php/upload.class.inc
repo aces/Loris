@@ -131,26 +131,34 @@ class Upload extends \NDB_Page
             );
         }
 
-        $candStatus = $db->pselectOne(
+        $candidate = $db->pselectRow(
             "
-            SELECT Active
-            FROM candidate
-            WHERE CandID = :candID
-            AND PSCID = :pscid
-            ",
+            SELECT c.ID, c.Active
+            FROM candidate c
+            JOIN candidate_identifier_types ct ON ct.Name='CandID'
+            JOIN candidate_identifiers candid
+                ON candid.CandidateID=c.ID
+                AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID
+            JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+            JOIN candidate_identifiers pscid
+                ON pscid.CandidateID=c.ID
+                AND pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID
+                WHERE candid.Value = :candID
+                AND pscid.Value = :pscid
+                ",
             [
                 'candID' => $candID,
                 'pscid'  => $pscid
             ]
         );
 
-        if (is_null($candStatus)) {
+        if (is_null($candidate)) {
             return new \LORIS\Http\Response\JSON\NotFound(
                 'Candidate with matching CandID/PSCID pair does not exist'
             );
         }
 
-        if ($candStatus !== 'Y') {
+        if ($candidate['Active'] !== 'Y') {
             return new \LORIS\Http\Response\JSON\BadRequest(
                 "Candidate associated with CandID {$candID} is inactive."
             );
@@ -160,13 +168,12 @@ class Upload extends \NDB_Page
             "
             SELECT s.ID, s.Active
             FROM session s
-            JOIN candidate c ON c.ID=s.CandidateID
             WHERE s.Visit_label = :visit
-            AND c.CandID = :candID
+            AND s.CandidateID = :candidateID
             ",
             [
-                'visit'  => $visitLabel,
-                'candID' => $candID
+                'visit'       => $visitLabel,
+                'candidateID' => $candidate['ID']
             ]
         );
 

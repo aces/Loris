@@ -68,12 +68,26 @@ class EEGBrowserIntegrationTest extends LorisIntegrationTestWithCandidate
             "candidate",
             [
                 'ID'                    => 2,
-                'CandID'                => '000002',
-                'PSCID'                 => 'DCC0002',
                 'RegistrationCenterID'  => 253,
                 'RegistrationProjectID' => 2,
                 'Active'                => 'Y',
                 'Entity_type'           => 'Human',
+            ]
+        );
+        $this->DB->insert(
+            "candidate_identifiers",
+            [
+                'CandidateID'               => 2,
+                'CandidateIdentifierTypeID' => 2,
+                'Value'                     => '2',
+            ]
+        );
+        $this->DB->insert(
+            "candidate_identifiers",
+            [
+                'CandidateID'               => 2,
+                'CandidateIdentifierTypeID' => 1,
+                'Value'                     => 'DCC0002',
             ]
         );
         $this->DB->insert(
@@ -153,11 +167,12 @@ class EEGBrowserIntegrationTest extends LorisIntegrationTestWithCandidate
             ]
         );
         $this->DB->delete(
+            "candidate_identifiers",
+            ['CandidateID' => 2]
+        );
+        $this->DB->delete(
             "candidate",
-            [
-                'CandID' => '000002',
-                'PSCID'  => 'DCC0002',
-            ]
+            ['ID' => 2]
         );
         $this->DB->delete(
             "psc",

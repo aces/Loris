@@ -164,29 +164,60 @@ class Feedback_MRI_Popup extends \NDB_Page
 
         // get identifier of subject/volume
         if ($feedbackObj->fileID) {
-            $query = "SELECT c.CandID AS DCCID, c.PSCID,
+            $query = "SELECT candid.Value as DCCID,
+                             COALESCE(pscid.Value, '') AS PSCID,
                              s.Visit_label as Visit_Label,
                              co.title AS Cohort, f.File AS File_name,
                              mst.MriScanTypeName AS ScanType
-                      FROM files AS f, session AS s, candidate AS c,
-                           mri_scan_type AS mst, cohort co
+                      FROM files AS f
+                      JOIN session AS s ON f.SessionID=s.ID
+                      JOIN candidate AS c ON s.CandidateID=c.ID
+                      JOIN mri_scan_type AS mst ON f.MriScanTypeID=mst.MriScanTypeID
+                      CROSS JOIN cohort co
+                      LEFT JOIN candidate_identifier_types ct ON ct.Name='CandID'
+                      LEFT JOIN candidate_identifiers candid
+                          ON candid.CandidateID=c.ID
+                          AND candid.CandidateIdentifierTypeID
+                          =ct.CandidateIdentifierTypeID
+                      LEFT JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+                      LEFT JOIN candidate_identifiers pscid
+                          ON pscid.CandidateID=c.ID
+                          AND pscid.CandidateIdentifierTypeID
+                          =pt.CandidateIdentifierTypeID
                       WHERE f.FileID=:FID
-                          AND f.SessionID=s.ID
-                          AND s.CandidateID=c.ID
-                          AND f.MriScanTypeID=mst.MriScanTypeID
                           AND s.Active='Y'";
 
             $qparams = ['FID' => $feedbackObj->fileID];
         } elseif ($feedbackObj->sessionID) {
-            $query = "SELECT c.CandID AS DCCID,
-                c.PSCID, s.Visit_label as Visit_Label, co.title AS Cohort
-                FROM session AS s, candidate AS c, cohort co
-              WHERE s.ID=:SID AND s.CandidateID=c.ID AND s.Active='Y'";
+            $query = "SELECT candid.Value AS DCCID,
+                COALESCE(pscid.Value, '') AS PSCID,
+                s.Visit_label as Visit_Label, co.title AS Cohort
+                FROM session AS s
+                JOIN candidate AS c ON s.CandidateID=c.ID
+                CROSS JOIN cohort co
+                LEFT JOIN candidate_identifier_types ct ON ct.Name='CandID'
+                LEFT JOIN candidate_identifiers candid
+                    ON candid.CandidateID=c.ID
+                    AND candid.CandidateIdentifierTypeID
+                    =ct.CandidateIdentifierTypeID
+                LEFT JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+                LEFT JOIN candidate_identifiers pscid
+                    ON pscid.CandidateID=c.ID
+                    AND pscid.CandidateIdentifierTypeID
+                    =pt.CandidateIdentifierTypeID
+              WHERE s.ID=:SID AND s.Active='Y'";
 
             $qparams = ['SID' => $feedbackObj->sessionID];
         } else {
-            $query = "SELECT c.CandID FROM session AS s, candidate AS c
-                WHERE s.ID=:SID AND s.CandidateID=c.ID AND s.Active='Y'";
+            $query = "SELECT candid.Value AS DCCID
+                      FROM session AS s
+                      JOIN candidate AS c ON s.CandidateID=c.ID
+                      LEFT JOIN candidate_identifier_types ct ON ct.Name='CandID'
+                      LEFT JOIN candidate_identifiers candid
+                          ON candid.CandidateID=c.ID
+                          AND candid.CandidateIdentifierTypeID
+                          =ct.CandidateIdentifierTypeID
+                      WHERE s.ID=:SID AND s.Active='Y'";
 
             $qparams = ['SID' => $this->session_id];
         }

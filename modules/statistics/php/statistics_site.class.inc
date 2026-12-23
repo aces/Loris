@@ -231,23 +231,33 @@ class Statistics_Site extends \NDB_Menu
         $this->_checkCriteria($centerID, $projectID);
         $DB     = $this->loris->getDatabaseConnection();
         $result = $DB->pselect(
-            "SELECT DISTINCT s.CandidateID,
+            "SELECT DISTINCT candid.Value AS CandID,
                 f.SessionID,
                 f.CommentID,
-                c.PSCID,
+                pscid.Value AS PSCID,
                 s.Visit_label
                 FROM flag f
                     JOIN session s ON (s.ID=f.SessionID)
                     JOIN test_names tn ON tn.ID = f.TestID
                     JOIN candidate c ON (c.ID=s.CandidateID)
-                WHERE s.Active='Y' AND c.Active='Y'
+                    LEFT JOIN candidate_identifier_types ct ON ct.Name='CandID'
+                    LEFT JOIN candidate_identifiers candid
+                        ON (candid.CandidateID=s.CandidateID
+                        AND candid.CandidateIdentifierTypeID
+                            =ct.CandidateIdentifierTypeID)
+                    LEFT JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+                    LEFT JOIN candidate_identifiers pscid
+                        ON (pscid.CandidateID=c.ID
+                        AND pscid.CandidateIdentifierTypeID
+                            =pt.CandidateIdentifierTypeID)
+                    WHERE s.Active='Y' AND c.Active='Y'
                     AND s.CenterID <> '1'
                     AND s.Current_stage <> 'Recycling Bin'
                     $this->query_criteria
                     AND tn.Test_name=:instrument
                     AND (f.Data_entry is NULL OR f.Data_entry<>'Complete')
                     AND f.CommentID NOT LIKE 'DDE%'
-                ORDER BY s.Visit_label, c.PSCID",
+                ORDER BY s.Visit_label, pscid.Value",
             ['instrument'=>$instrument, ...$this->query_vars]
         );
         return iterator_to_array($result);

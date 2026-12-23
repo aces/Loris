@@ -48,7 +48,7 @@ class Recordings
     public function toArray(): array
     {
         $meta = [
-            'CandID' => $this->_timepoint->getCandID(),
+            'CandID' => $this->_timepoint->getCandID()->value,
             'Visit'  => $this->_timepoint->getVisitLabel(),
         ];
 

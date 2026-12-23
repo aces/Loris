@@ -14,11 +14,12 @@
  */
 require_once __DIR__ . '/../generic_includes.php';
 
-use LORIS\StudyEntities\Candidate\CandID;
-
 $candIDs = $DB->pselectCol(
-    "SELECT CandID FROM candidate
-    WHERE Entity_type='Human' AND Active='Y'",
+    "SELECT candid.Value AS CandID FROM candidate c
+    JOIN candidate_identifier_types ct ON ct.Name='CandID'
+    JOIN candidate_identifiers candid ON (candid.CandidateID=c.ID
+        AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
+    WHERE c.Entity_type='Human' AND c.Active='Y'",
     []
 );
 
@@ -42,13 +43,12 @@ foreach ($diagnosisTrajectories as $key => $data) {
 }
 
 foreach ($candIDs as $candID) {
-    $candidate         = \Candidate::singleton(new CandID(strval($candID)));
+    $candidate         = \Candidate::singleton(strval($candID));
     $candidateVisits   = $candidate->getListOfVisitLabels();
     $candidateProjects = $DB->pselectColWithIndexKey(
         "SELECT DISTINCT s.Visit_label, s.ProjectID FROM session s
-        JOIN candidate c ON (c.ID = s.CandidateID)
-        WHERE c.CandID=:candID",
-        ['candID' => $candID],
+        WHERE s.CandidateID=:candidateID",
+        ['candidateID' => $candidate->getID()],
         'Visit_label'
     );
 
@@ -114,10 +114,7 @@ foreach ($candIDs as $candID) {
                         && $timepoint->getApprovalStatus() !== null
                     ) ? 'Y' : 'N';
 
-                    $candidateID = $DB->pselectOne(
-                        "SELECT ID FROM candidate WHERE CandID=:CandID",
-                        ["CandID" => $candID]
-                    );
+                    $candidateID = $candidate->getID();
 
                     $set = [
                         'CandidateID'   => $candidateID,

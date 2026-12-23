@@ -1,6 +1,6 @@
 <?php declare(strict_types=1);
 
-use \Loris\StudyEntities\Candidate\CandID;
+use LORIS\StudyEntities\Candidate\CandidateIdentifier;
 
 /**
  * A class for holding a set of (static) utility/helper functions in a
@@ -686,20 +686,29 @@ class Utility
     /**
      * Looks up visit stage using candidate ID.
      *
-     * @param CandID $Cand_id candidate ID
+     * @param CandidateIdentifier $Cand_id candidate ID
      *
      * @return string
      * @throws DatabaseException
      */
-    static function getStageUsingCandID(CandID $Cand_id): string
+    static function getStageUsingCandID(CandidateIdentifier $Cand_id): string
     {
+        if (!\Candidate::validateCandID($Cand_id->value)) {
+            throw new \DomainException('The value is not valid');
+        }
+
         $factory = NDB_Factory::singleton();
         $db      = $factory->database();
 
-        $query = "SELECT DISTINCT Current_stage FROM session s ".
-            "JOIN candidate c ON c.ID=s.CandidateID WHERE ".
-            "CandID = :Cand_id";
-        $stage = $db->pselect($query, ['Cand_id' => $Cand_id->__toString()]);
+        $query = "SELECT DISTINCT s.Current_stage FROM session s
+        JOIN candidate_identifier_types ct ON ct.Name='CandID'
+        JOIN candidate_identifiers candid ON (candid.CandidateID=s.CandidateID
+            AND candid.CandidateIdentifierTypeID=ct.CandidateIdentifierTypeID)
+        WHERE candid.Value = :Cand_id";
+        $stage = $db->pselect(
+            $query,
+            ['Cand_id' => $Cand_id->value]
+        );
         return $stage->getFirstRow()['Current_stage'];
     }
 
@@ -1111,13 +1120,12 @@ class Utility
         $status  = $isApproved ? 'Y' : 'N';
 
         $dxToUpdate = $DB->pselect(
-            "SELECT c.CandID, cde.DxEvolutionID
+            "SELECT cde.CandidateID, cde.DxEvolutionID
             FROM candidate_diagnosis_evolution_rel cde
             JOIN diagnosis_evolution de USING (DxEvolutionID)
             JOIN session s ON (
                 cde.CandidateID=s.CandidateID AND s.Visit_label=de.visitLabel
             )
-            JOIN candidate c ON c.ID=s.CandidateID
             WHERE s.ID=:sid",
             ['sid' => $sessionID]
         );
@@ -1127,7 +1135,7 @@ class Utility
                 'candidate_diagnosis_evolution_rel',
                 ['Confirmed' => $status],
                 [
-                    'CandID'        => $row['CandID'],
+                    'CandidateID'   => $row['CandidateID'],
                     'DxEvolutionID' => $row['DxEvolutionID']
                 ]
             );

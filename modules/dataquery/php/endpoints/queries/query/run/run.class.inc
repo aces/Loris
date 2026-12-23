@@ -4,9 +4,8 @@ namespace LORIS\dataquery\endpoints\queries\query\run;
 
 use \Psr\Http\Message\ServerRequestInterface;
 use \Psr\Http\Message\ResponseInterface;
-
-use LORIS\StudyEntities\Candidate\CandID;
-
+use LORIS\IdentifierTypeController;
+use LORIS\StudyEntities\Candidate\CandidateIdentifier;
 /**
  * Handles requests to queries under the /queries/{queryID}/run
  * endpoint of the dataquery module.
@@ -58,25 +57,45 @@ class Run extends \LORIS\Http\Endpoint
      */
     public function queryResults(\User $user) : ResponseInterface
     {
-        $db      = $this->loris->getDatabaseConnection();
-        $candIDs = $db->pselectCol(
-            "SELECT c.CandID
+        $db = $this->loris->getDatabaseConnection();
+
+        $typeController = new IdentifierTypeController($db);
+        $type           = $typeController->getIdentifierTypeFromName('CandID');
+
+        $rows = $db->pselect(
+            "SELECT candid.Value AS CandID,
+                    candid.CandidateIdentifierID,
+                    candid.CandidateID,
+                    candid.DateAdded,
+                    candid.DateEdited
                 FROM dataquery_run_results drr
-                JOIN candidate c on c.ID=drr.CandidateID
+                JOIN candidate_identifiers candid
+                    ON candid.CandidateID=drr.CandidateID
+                JOIN candidate_identifier_types ct
+                    ON ct.CandidateIdentifierTypeID=candid.CandidateIdentifierTypeID
+                    AND ct.Name='CandID'
                 WHERE drr.RunID=:rid",
             [
                 'rid' => $this->runID
             ]
         );
+
+        $candIDs = [];
+        foreach ($rows as $row) {
+            $candIDs[] = new CandidateIdentifier(
+                candidateIdentifierID: (int) $row['CandidateIdentifierID'],
+                candidateID: (int) $row['CandidateID'],
+                type: $type,
+                value: $row['CandID'],
+                dateAdded: $row['DateAdded'],
+                dateEdited: $row['DateEdited']
+            );
+        }
+
         $candIDs = \iterator_to_array(
             \Candidate::filterInaccessibleCandIDs(
                 $this->loris,
-                array_map(
-                    function ($candID) {
-                        return new CandID(strval($candID));
-                    },
-                    $candIDs
-                ),
+                $candIDs,
                 $user
             )
         );
@@ -87,9 +106,13 @@ class Run extends \LORIS\Http\Endpoint
             );
         }
         $results = $db->pselect(
-            "SELECT c.CandID, drr.RowData
+            "SELECT candid.Value AS CandID, drr.RowData
                 FROM dataquery_run_results drr
-                JOIN candidate c on c.ID=drr.CandidateID
+                JOIN candidate_identifiers candid
+                    ON candid.CandidateID=drr.CandidateID
+                JOIN candidate_identifier_types ct
+                    ON ct.CandidateIdentifierTypeID=candid.CandidateIdentifierTypeID
+                    AND ct.Name='CandID'
                 WHERE drr.RunID=:rid",
             [
                 'rid' => $this->runID
@@ -107,8 +130,8 @@ class Run extends \LORIS\Http\Endpoint
     /**
      * Convert json encoded database result back to an array
      *
-     * @param iterable $results The results to decode
-     * @param array    $CandIDs The CandIDs to limit the results to
+     * @param iterable              $results The results to decode
+     * @param CandidateIdentifier[] $CandIDs The CandIDs to limit the results to
      *
      * @return \Traversable
      */
@@ -116,7 +139,7 @@ class Run extends \LORIS\Http\Endpoint
     {
         $accessible = [];
         foreach ($CandIDs as $candID) {
-            $accessible[strval($candID)] = true;
+            $accessible[$candID->value] = true;
         }
         foreach ($results as $row ) {
             if (isset($accessible[strval($row['CandID'])])) {

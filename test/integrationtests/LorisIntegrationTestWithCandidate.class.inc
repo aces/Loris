@@ -32,14 +32,30 @@ abstract class LorisIntegrationTestWithCandidate extends LorisIntegrationTest
             "candidate",
             [
                 'ID'                    => 1,
-                'CandID'                => '900000',
-                'PSCID'                 => 'TST0001',
                 'RegistrationCenterID'  => 1,
                 'RegistrationProjectID' => 1,
                 'Active'                => 'Y',
                 'UserID'                => 1,
                 'Entity_type'           => 'Human',
                 'Sex'                   => 'Female'
+            ]
+        );
+
+        $this->DB->insert(
+            'candidate_identifiers',
+            [
+                'CandidateID'               => 1,
+                'CandidateIdentifierTypeID' => 2,
+                'Value'                     => '900000',
+            ]
+        );
+
+        $this->DB->insert(
+            'candidate_identifiers',
+            [
+                'CandidateID'               => 1,
+                'CandidateIdentifierTypeID' => 1,
+                'Value'                     => 'TST0001',
             ]
         );
 
@@ -65,7 +81,8 @@ abstract class LorisIntegrationTestWithCandidate extends LorisIntegrationTest
     public function tearDown(): void
     {
         $this->DB->delete("session", ['CandidateID' => 1]);
-        $this->DB->delete("candidate", ['CandID' => '900000']);
+        $this->DB->delete("candidate_identifiers", ['CandidateID' => 1]);
+        $this->DB->delete("candidate", ['ID' => 1]);
         parent::tearDown();
     }
 }

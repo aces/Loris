@@ -68,7 +68,7 @@ abstract class DataImporter
     protected $candIDMapping = [];
 
     /**
-     * An array of all PSCIDs the `candidate` table of the database.
+     * An array of all candidate PSCIDs in the database.
      *
      * @var string[]
      */
@@ -114,7 +114,12 @@ abstract class DataImporter
         $this->buildIDMappings();
         $this->calculateSharedCandidates();
         $this->existingPSCIDs = \NDB_Factory::singleton()->database()->pselectCol(
-            'SELECT PSCID from candidate',
+            "SELECT pscid.Value AS PSCID
+             FROM candidate_identifiers pscid
+             JOIN candidate_identifier_types pt
+                 ON pt.CandidateIdentifierTypeID
+                     = pscid.CandidateIdentifierTypeID
+             WHERE pt.Name = 'PSCID'",
             []
         );
     }
@@ -343,6 +348,9 @@ SQL;
             foreach ($command['where'] as $column => $value) {
                 $whereString[] = "$column = '$value'";
             }
+            if (isset($command['whereExpression'])) {
+                $whereString[] = $command['whereExpression'];
+            }
             // Interpolate the $setString into the SQL heredoc above and add
             // it to the final $report output.
             $report[] = sprintf(
@@ -382,11 +390,13 @@ SQL;
                 implode(
                     ',',
                     array_map(
-                        [
-                            $this,
-                            'quoteWrapUnlessNULL',
-                        ],
-                        array_values($command['data'])
+                        function ($column) use ($command) {
+                            return $command['valueExpressions'][$column]
+                                ?? $this->quoteWrapUnlessNULL(
+                                    $command['data'][$column]
+                                );
+                        },
+                        array_keys($command['data'])
                     )
                 )
             );

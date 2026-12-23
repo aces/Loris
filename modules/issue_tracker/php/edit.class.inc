@@ -330,12 +330,17 @@ class Edit extends \NDB_Page implements ETagCalculator
             $issueData = $db->pselectRow(
                 "SELECT
                             i.*,
-                            c.PSCID,
+                            pscid.Value AS PSCID,
                             s.Visit_label AS visitLabel,
                             t.Test_name as instrument_name
                         FROM
                             issues AS i
-                            LEFT JOIN candidate c ON (i.CandidateID = c.ID)
+                            LEFT JOIN candidate_identifier_types pt
+                                ON pt.Name = 'PSCID'
+                            LEFT JOIN candidate_identifiers pscid
+                                ON (pscid.CandidateID=i.CandidateID
+                                AND pscid.CandidateIdentifierTypeID
+                                =pt.CandidateIdentifierTypeID)
                             LEFT JOIN session s ON (i.sessionID = s.ID)
                             LEFT JOIN test_names t ON (i.instrument = t.ID)
                         WHERE
@@ -422,7 +427,12 @@ class Edit extends \NDB_Page implements ETagCalculator
                 $comment['fieldChanged'] = 'site';
             } else if ($comment['fieldChanged'] === 'CandidateID') {
                 $PSCID = $db->pselectOne(
-                    "SELECT PSCID FROM candidate WHERE ID=:candidateID",
+                    "SELECT pscid.Value
+                     FROM candidate_identifiers pscid
+                     JOIN candidate_identifier_types pt
+                     ON pt.CandidateIdentifierTypeID
+                     =pscid.CandidateIdentifierTypeID
+                     WHERE pt.Name='PSCID' AND pscid.CandidateID=:candidateID",
                     ['candidateID' => $comment['newValue']]
                 );
                 $comment['newValue']     = $PSCID;
@@ -636,7 +646,11 @@ class Edit extends \NDB_Page implements ETagCalculator
         }
         if (array_key_exists('candID', $validatedInput)) {
             $candidateID = $db->pselectOne(
-                "SELECT ID FROM candidate WHERE CandID=:candID",
+                "SELECT candid.CandidateID
+                 FROM candidate_identifiers candid
+                 JOIN candidate_identifier_types ct
+                    ON ct.CandidateIdentifierTypeID=candid.CandidateIdentifierTypeID
+                 WHERE ct.Name='CandID' AND candid.Value=:candID",
                 ['candID' => $validatedInput['candID']]
             );
             $issueValues['CandidateID'] = $candidateID;
@@ -952,13 +966,12 @@ class Edit extends \NDB_Page implements ETagCalculator
         if (isset($result['PSCID'], $result['centerID'])) {
             $validCenter = $db->pselectOne(
                 "
-                SELECT
-                    RegistrationCenterID = :center_id as CenterID
-                FROM
-                    candidate
-                WHERE
-                    PSCID = :psc_id
-            ",
+                SELECT c.RegistrationCenterID = :center_id as CenterID
+                FROM candidate c
+                JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+                JOIN candidate_identifiers pscid ON (pscid.CandidateID=c.ID
+                    AND pscid.CandidateIdentifierTypeID=pt.CandidateIdentifierTypeID)
+                WHERE pscid.Value = :psc_id",
                 [
                     "center_id" => $result['centerID'],
                     "psc_id"    => $result['PSCID'],
@@ -967,21 +980,17 @@ class Edit extends \NDB_Page implements ETagCalculator
             if (!$validCenter) {
                 $validCenter = $db->pselectOne(
                     "
-                    SELECT
-                        EXISTS (
-                            SELECT
-                                *, c.CandID
-                            FROM
-                                session s
-                            JOIN
-                                candidate c
-                            ON
-                                c.ID = s.CandidateID
-                            WHERE
-                                s.CenterID = :center_id AND
-                                c.PSCID = :psc_id
-                        )
-                ",
+                    SELECT EXISTS (
+                       SELECT 1
+                       FROM session s
+                       JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+                       JOIN candidate_identifiers pscid
+                            ON (pscid.CandidateID=s.CandidateID
+                            AND pscid.CandidateIdentifierTypeID
+                            =pt.CandidateIdentifierTypeID)
+                       WHERE s.CenterID=:center_id
+                           AND pscid.Value = :psc_id
+                       )",
                     [
                         "center_id" => $result['centerID'],
                         "psc_id"    => $result['PSCID'],
@@ -1005,9 +1014,20 @@ class Edit extends \NDB_Page implements ETagCalculator
         if (isset($result['PSCID']) && isset($result['visit'])) {
             $session = iterator_to_array(
                 $db->pselect(
-                    "SELECT s.ID as sessionID, c.CandID as candID FROM candidate c
-                INNER JOIN session s on (c.ID = s.CandidateID)
-                WHERE c.PSCID=:PSCID and s.Visit_label=:visitLabel",
+                    "SELECT s.ID AS sessionID, candid.Value as candID
+                        FROM candidate c
+                        INNER JOIN session s on (c.ID = s.CandidateID)
+                        JOIN candidate_identifier_types ct ON ct.Name='CandID'
+                        JOIN candidate_identifiers candid
+                            ON (candid.CandidateID = c.ID
+                            AND candid.CandidateIdentifierTypeID
+                            = ct.CandidateIdentifierTypeID)
+                        JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+                        JOIN candidate_identifiers pscid
+                            ON (pscid.CandidateID = c.ID
+                            AND pscid.CandidateIdentifierTypeID
+                            =pt.CandidateIdentifierTypeID)
+                        WHERE pscid.Value=:PSCID AND s.Visit_label=:visitLabel",
                     [
                         'PSCID'      => $result['PSCID'],
                         'visitLabel' => $result['visit'],
@@ -1036,12 +1056,24 @@ class Edit extends \NDB_Page implements ETagCalculator
 
         // If only PSCID is set, return CandID
         if (isset($result['PSCID'])) {
-            $query  = "SELECT CandID FROM candidate WHERE PSCID=:PSCID";
+            $query  = "SELECT candid.Value AS CandID
+                       FROM candidate c
+                       JOIN candidate_identifier_types ct ON ct.Name='CandID'
+                       JOIN candidate_identifiers candid
+                            ON (candid.CandidateID = c.ID
+                            AND candid.CandidateIdentifierTypeID
+                            = ct.CandidateIdentifierTypeID)
+                       JOIN candidate_identifier_types pt ON pt.Name='PSCID'
+                       JOIN candidate_identifiers pscid
+                            ON (pscid.CandidateID = c.ID
+                            AND pscid.CandidateIdentifierTypeID
+                            = pt.CandidateIdentifierTypeID)
+                       WHERE pscid.Value=:PSCID";
             $params = ['PSCID' => $result['PSCID']];
 
             if (!$user->hasPermission('issue_tracker_all_issue')) {
                 $params['CenterID'] = implode(',', $user->getCenterIDs());
-                $query .= " AND FIND_IN_SET(RegistrationCenterID,:CenterID)";
+                $query .= " AND FIND_IN_SET(c.RegistrationCenterID,:CenterID)";
             }
 
             $candidate = $db->pselectOne($query, $params);
