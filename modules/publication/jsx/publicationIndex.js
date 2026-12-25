@@ -38,7 +38,7 @@ class PublicationIndex extends React.Component {
     this.formatColumn = this.formatColumn.bind(this);
 
     this.dateFormatter = new Intl.DateTimeFormat(
-      loris.user.langpref.replace('_', '-'),
+      i18n.language.replace('_', '-'),
       {
         dateStyle: 'short',
         timeZone: 'UTC',

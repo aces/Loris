@@ -2,6 +2,7 @@ import React, {Component} from 'react';
 import PropTypes from 'prop-types';
 import Markdown from 'jsx/Markdown';
 import {withTranslation, Trans} from 'react-i18next';
+import i18n from 'I18nSetup';
 
 /**
  * React component used to display a button and a collapsible list
@@ -119,7 +120,7 @@ class CommentList extends Component {
         />;
       } else {
         const dateFormatter = new Intl.DateTimeFormat(
-          loris.user.langpref.replace('_', '-'),
+          i18n.language.replace('_', '-'),
           {
             dateStyle: 'full',
             timeStyle: 'long',

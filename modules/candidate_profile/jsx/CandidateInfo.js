@@ -1,7 +1,7 @@
 import React, {Component} from 'react';
 import {withTranslation} from 'react-i18next';
 import PropTypes from 'prop-types';
-import 'I18nSetup';
+import i18n from 'I18nSetup';
 
 /**
  * CandidateInfo is a React component which is used for the
@@ -114,7 +114,7 @@ class CandidateInfo extends Component {
   render() {
     const cohorts = this.getCohorts(this.props.Visits);
     const dateFormatter = new Intl.DateTimeFormat(
-      loris.user.langpref.replace('_', '-'),
+      i18n.language.replace('_', '-'),
       {
         style: 'short',
         timeZone: 'UTC',
