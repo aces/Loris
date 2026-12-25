@@ -47,7 +47,7 @@ class CandidateListIndex extends Component {
     this.toggleFilters = this.toggleFilters.bind(this);
 
     this.dateFormatter = new Intl.DateTimeFormat(
-      loris.user.langpref.replace('_', '-'),
+      i18n.language.replace('_', '-'),
       {
         style: 'short',
         timeZone: 'UTC',

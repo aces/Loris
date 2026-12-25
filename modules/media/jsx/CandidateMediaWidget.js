@@ -11,9 +11,9 @@ import 'I18nSetup';
  * @return {object} - The component
  */
 function CandidateMediaWidget(props) {
-  const {t} = useTranslation();
+  const {t, i18n} = useTranslation();
   const dateFormatter = new Intl.DateTimeFormat(
-    loris.user.langpref.replace('_', '-'),
+    i18n.language.replace('_', '-'),
     {
       dateStyle: 'short',
       timeStyle: 'short',

@@ -102,7 +102,7 @@ class VisitInstrumentList extends Component {
    */
   render() {
     const dateFormatter = new Intl.DateTimeFormat(
-      loris.user.langpref.replace('_', '-'),
+      i18n.language.replace('_', '-'),
       {
         style: 'short',
         timeZone: 'UTC',

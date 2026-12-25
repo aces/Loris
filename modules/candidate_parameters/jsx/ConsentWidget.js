@@ -36,7 +36,7 @@ function ConsentWidget(props) {
     return null;
   }
 
-  const consents = props.Consents.map((term) => consentTerm(t, term));
+  const consents = props.Consents.map((term) => consentTerm(t, i18n, term));
   return (<table className="table" style={{width: '100%'}}>
     <thead>
       <tr>
@@ -58,12 +58,13 @@ ConsentWidget.propTypes = {
  * Returns a rendered JSX component for a single consent type
  *
  * @param {function} t - Translation callback
+ * @param {object} i18n - i18next instance
  * @param {array} consent - The type of consent
  * @return {object}
  */
-function consentTerm(t, consent) {
+function consentTerm(t, i18n, consent) {
   const dateFormatter = new Intl.DateTimeFormat(
-    loris.user.langpref.replace('_', '-'),
+    i18n.language.replace('_', '-'),
     {
       style: 'short',
       timeZone: 'UTC',
