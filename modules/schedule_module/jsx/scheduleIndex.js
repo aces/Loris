@@ -317,8 +317,8 @@ edit(row) {
     DCCID: row[KEY_DCCID],
     PSCID: row[KEY_PSCID],
     Session: sessionID,
-    AppointmentDate: row.Date,
-    AppointmentTime: row.Time,
+    AppointmentDate: row[t('Date', {ns: 'loris'})],
+    AppointmentTime: row[t('Time', {ns: 'loris'})],
     AppointmentType: row[KEY_APPOINTMENT_TYPE],
     SessionFieldOptions: sessionObj,
   };
