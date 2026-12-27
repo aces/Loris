@@ -10,6 +10,8 @@ After successfully making an appointment, ensure the appointment has been added 
 DCCID, PSCID, Session are non editable fields. 
 Ensure that any changes made show up in the table properly. 
 When user clicks "edit" but did not make any changes, an error swal will pop up indicating that no changes were made
+Switch to Japanese or Hindi and edit an existing appointment with a known date and time.
+Change only the appointment type, save, and reopen it. Check that the new type was saved and the date and time still match the original appointment.
 
 3. Delete an Appointment [Automation Testing]
 Delete by clicking the delete button. There should be an "Are you sure" message.

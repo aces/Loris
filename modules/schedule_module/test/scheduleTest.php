@@ -12,6 +12,7 @@
  * @link     https://github.com/aces/Loris
  */
 use Facebook\WebDriver\WebDriverBy;
+use Facebook\WebDriver\WebDriverSelect;
  require_once __DIR__
     . "/../../../test/integrationtests/LorisIntegrationTest.class.inc";
 /**
@@ -156,6 +157,41 @@ class ScheduleTest extends LorisIntegrationTest
             $bodyText
         );
 
+    }
+
+    /**
+     * Editing the appointment type must preserve the date and time when
+     * the schedule table headers are translated.
+     *
+     * @return void
+     */
+    function testEditAppointmentWithTranslatedHeaders(): void
+    {
+        $this->safeGet($this->url . '/schedule_module/?lang=ja_JP');
+        $edit = $this->safeFindElement(
+            WebDriverBy::xpath(
+                "//*[@id='all']//tr[td='2027-02-02 02:02:02']"
+                . "//button[span[contains(@class, 'glyphicon-edit')]]"
+            )
+        );
+        $this->assertNotSame('Edit', trim($edit->getText()));
+        $edit->click();
+
+        $form = $this->safeFindElement(WebDriverBy::id('addScheduleForm'));
+        $type = new WebDriverSelect(
+            $form->findElement(WebDriverBy::name('AppointmentType'))
+        );
+        $type->selectByValue('1');
+        $this->assertSame(
+            '2027-02-02',
+            $form->findElement(WebDriverBy::name('AppointmentDate'))
+                ->getAttribute('value')
+        );
+        $this->assertSame(
+            '02:02',
+            $form->findElement(WebDriverBy::name('AppointmentTime'))
+                ->getAttribute('value')
+        );
     }
 
     /**
