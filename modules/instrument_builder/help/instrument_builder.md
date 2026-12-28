@@ -1,6 +1,6 @@
 # Instrument Builder
 
-This module allows you to create new behavioural forms in your LORIS database.
+This module allows you to create new instrument forms in your LORIS database.
 
 If you want to edit an existing instrument form created with this module, go to the **Load** tab and open the file from your computer.
 
