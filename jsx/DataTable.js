@@ -337,7 +337,9 @@ const DataTable = ({
       if (sort.column === -1) {
         val = idx + 1;
       } else {
-        val = data[idx][sort.column] || undefined;
+        // Empty values sort as missing, but zero is a value of its own.
+        const cell = data[idx][sort.column];
+        val = cell === 0 ? cell : (cell || undefined);
       }
 
       const isString = (typeof val === 'string' || val instanceof String);
