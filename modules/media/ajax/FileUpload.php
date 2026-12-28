@@ -110,19 +110,30 @@ function uploadFile()
         exit(0);
     }
 
-    // Validate media path and destination folder
-    $mediaPath = $config->getSetting('mediaPath');
+    // Validate media path and destination folder, unless media files are
+    // being stored in S3.
+    $bucket    = \LORIS\AWS\Client::getBucket(
+        $config,
+        'AWS_S3_Default_Bucket_Media'
+    );
+    $mediaPath = '';
+    if ($bucket === null) {
+        $mediaPath = $config->getSetting('mediaPath');
 
-    if (!isset($mediaPath) || empty($mediaPath)) {
-        showMediaError(
-            "Media path not set in LORIS settings! "
-            . "Please contact your LORIS administrator",
-            500
-        );
-    }
+        if (!isset($mediaPath) || empty($mediaPath)) {
+            showMediaError(
+                "Media path not set in LORIS settings! "
+                . "Please contact your LORIS administrator",
+                500
+            );
+        }
 
-    if (!file_exists($mediaPath)) {
-        showMediaError("Error! The upload folder '$mediaPath' does not exist!", 404);
+        if (!file_exists($mediaPath)) {
+            showMediaError(
+                "Error! The upload folder '$mediaPath' does not exist!",
+                404
+            );
+        }
     }
 
     // Process posted data
@@ -206,16 +217,53 @@ function uploadFile()
     $dstfile   = \Utility::appendForwardSlash($mediaPath)
         . \Utility::resolvePath($fileName);
 
-    if (file_exists($dstfile)) {
+    $phpFileUploadError = $_FILES["file"]["error"] ?? UPLOAD_ERR_OK;
+
+    // If AWS credentials and a media bucket are configured, the file is
+    // stored in S3 instead of the local mediaPath.
+    $s3DataDir = null;
+    if (!empty($bucket)) {
+        // The S3 code does not go through move_uploaded_file(), so check
+        // for upload errors (e.g. a file exceeding php.ini's limit) first.
+        if ($phpFileUploadError !== UPLOAD_ERR_OK) {
+            $msg = match ($phpFileUploadError) {
+                UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE
+                    => "File exceeds maximum upload size",
+                default
+                    => "Could not save uploaded file.",
+            };
+            echo showMediaError($msg, 500);
+            return;
+        }
+        $s3Client = new \LORIS\AWS\Client($config);
+        if ($s3Client->fileExists($bucket, $fileName)) {
+            showMediaError("Conflict", 409);
+            return;
+        }
+        if (!$s3Client->uploadFile(
+            $bucket,
+            $fileName,
+            $_FILES["file"]["tmp_name"]
+        )
+        ) {
+            showMediaError("Could not upload the file to S3.", 500);
+            return;
+        }
+        // The bucket is recorded in data_dir so that the file can be
+        // downloaded from S3 without changing the display name.
+        $s3DataDir = "s3://" . $bucket;
+    } else if (file_exists($dstfile)) {
         showMediaError("Conflict", 409);
         return;
     }
 
-    $phpFileUploadError = $_FILES["file"]["error"] ?? UPLOAD_ERR_OK;
+    $uploaded = $s3DataDir !== null
+        || move_uploaded_file($_FILES["file"]["tmp_name"], $dstfile);
 
-    if (move_uploaded_file($_FILES["file"]["tmp_name"], $dstfile)) {
+    if ($uploaded) {
         try {
             // Insert or override db record if file_name already exists
+            $query['data_dir'] = $s3DataDir ?? $mediaPath;
             $db->unsafeInsertOnDuplicateUpdate('media', $query);
             $uploadNotifier->notify(["file" => $fileName, "project" => $projectID]);
             $qparam = ['ID' => $sessionID];
@@ -230,7 +278,7 @@ function uploadFile()
             )[0];
             echo json_encode(
                 [
-                    'full_name'      => $fileName,
+                    'full_name'      => $query['file_name'],
                     'pscid'          => $pscid,
                     'visit_label'    => $result['ProjectID'],
                     'language'       => $language,
