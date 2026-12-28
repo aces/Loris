@@ -350,7 +350,7 @@ class RedcapRecordImporter
 
         // -- Define/Add Date_taken
         // First, try based on 'dtt'
-        // Then, if still null/undefined try based on 'timestamp_stop'
+        // Then, if still null/undefined try based on 'timestamp'
         // Then, if still null/undefined try based on 'timestamp_start'
         // Finally, if still null/undefined use current datetime
         if (isset($instrument_values['dtt'])) {
@@ -370,9 +370,7 @@ class RedcapRecordImporter
         }
 
         // if null/empty, try getting that based on the timestamp
-        if (isset($instrument_values['Date_taken'])
-            || empty($instrument_values['Date_taken'])
-        ) {
+        if (empty($instrument_values['Date_taken'])) {
             if (isset($instrument_values['timestamp'])) {
                 $dt = \DateTime::createFromFormat(
                     'Y-m-d H:i:s',
@@ -390,9 +388,7 @@ class RedcapRecordImporter
         }
 
         // if null/empty, try getting that based on the timestamp_start
-        if (isset($instrument_values['Date_taken'])
-            || empty($instrument_values['Date_taken'])
-        ) {
+        if (empty($instrument_values['Date_taken'])) {
             if (isset($instrument_values['timestamp_start'])) {
                 $dt = \DateTime::createFromFormat(
                     'Y-m-d H:i:s',
@@ -410,9 +406,7 @@ class RedcapRecordImporter
         }
 
         // if still null/empty, get the current date
-        if (isset($instrument_values['Date_taken'])
-            || empty($instrument_values['Date_taken'])
-        ) {
+        if (empty($instrument_values['Date_taken'])) {
             $dtNow = new \DateTimeImmutable();
             $instrument_values['Date_taken'] = $dtNow->format('Y-m-d');
         }
