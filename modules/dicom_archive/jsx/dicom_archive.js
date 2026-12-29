@@ -40,6 +40,14 @@ class DicomArchive extends Component {
 
     this.fetchData = this.fetchData.bind(this);
     this.formatColumn = this.formatColumn.bind(this);
+
+    this.dateFormatter = new Intl.DateTimeFormat(
+      i18n.language.replace('_', '-'),
+      {
+        dateStyle: 'short',
+        timeZone: 'UTC',
+      }
+    );
   }
 
   /**
@@ -77,6 +85,11 @@ class DicomArchive extends Component {
     const {t} = this.props;
     let result = <td>{cell}</td>;
     switch (column) {
+    case t('Acquisition Date', {ns: 'dicom_archive'}):
+      result = <td>
+        {cell ? this.dateFormatter.format(new Date(cell)) : ''}
+      </td>;
+      break;
     case t('Archive Location', {ns: 'dicom_archive'}): {
       const downloadURL = '/mri/jiv/get_file.php?file=' + cell
             + '&patientName=' + row[t('Patient Name', {ns: 'dicom_archive'})];
