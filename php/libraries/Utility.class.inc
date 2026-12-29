@@ -154,12 +154,14 @@ class Utility
      * @param boolean $study_site if true only return study sites from psc
      *                            table
      * @param boolean $DCC        Whether the DCC should be included or not
+     * @param boolean $translate  Whether to translate site names
      *
      * @return array an associative array("center ID" => "site name")
      */
     static function getSiteList(
         bool $study_site = true,
-        bool $DCC = true
+        bool $DCC = true,
+        bool $translate = true
     ): array {
         $factory = NDB_Factory::singleton();
         $DB      = $factory->database();
@@ -182,7 +184,9 @@ class Utility
         // fix the array
         $list = [];
         foreach ($result as $row) {
-            $list[$row["CenterID"]] = dgettext("psc", $row["Name"]);
+            $list[$row["CenterID"]] = $translate
+                ? dgettext("psc", $row["Name"])
+                : $row["Name"];
         }
         return $list;
     }
@@ -190,12 +194,15 @@ class Utility
     /**
      * Returns a list of sites by site IDs from the database
      *
-     * @param array $siteIDs a list of the study center IDs
+     * @param array   $siteIDs   a list of the study center IDs
+     * @param boolean $translate Whether to translate site names
      *
      * @return array an associative array("center ID" => "site name")
      */
-    static function getSiteNameListByIDs(array $siteIDs): array
-    {
+    static function getSiteNameListByIDs(
+        array $siteIDs,
+        bool $translate = true
+    ): array {
         $factory = NDB_Factory::singleton();
         $DB      = $factory->database();
 
@@ -216,7 +223,9 @@ class Utility
 
         $translatedSites = [];
         foreach ($sites as $siteID => $siteName) {
-            $translatedSites[$siteID] = dgettext("psc", $siteName);
+            $translatedSites[$siteID] = $translate
+                ? dgettext("psc", $siteName)
+                : $siteName;
         }
         return $translatedSites;
     }
@@ -322,11 +331,14 @@ class Utility
      *
      * @param ?ProjectID $projectID The project for which you would like
      *                              to get the cohorts
+     * @param boolean    $translate Whether to translate cohort titles
      *
      * @return array       an associative array("CohortID" => "Cohort title")
      */
-    static function getCohortList(?ProjectID $projectID = null): array
-    {
+    static function getCohortList(
+        ?ProjectID $projectID = null,
+        bool $translate = true
+    ): array {
         $factory = NDB_Factory::singleton();
         $DB      = $factory->database();
 
@@ -343,7 +355,9 @@ class Utility
 
         $subprojs = [];
         foreach ($cohorts as $row) {
-            $subprojs[$row['CohortID']] = dgettext('cohort', $row['title']);
+            $subprojs[$row['CohortID']] = $translate
+                ? dgettext('cohort', $row['title'])
+                : $row['title'];
         }
         return $subprojs;
     }
@@ -353,15 +367,18 @@ class Utility
      *
      * @param ?ProjectID $projectID The project for which you would like
      *                              to get the cohorts
+     * @param boolean    $translate Whether to translate cohort titles
      *
      * @return array an associative array("CohortID" => "Cohort title")
      */
-    static function getCohortsForProject(?ProjectID $projectID = null): array
-    {
+    static function getCohortsForProject(
+        ?ProjectID $projectID = null,
+        bool $translate = true
+    ): array {
         if (is_null($projectID)) {
             return [];
         }
-        return self::getCohortList($projectID);
+        return self::getCohortList($projectID, $translate);
     }
 
     /**

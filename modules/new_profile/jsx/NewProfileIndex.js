@@ -140,7 +140,7 @@ class NewProfileIndex extends React.Component {
         'Project': formData.project,
         'DoB': formData.dobDate,
         'Sex': formData.sex,
-        'Site': configData.site[formData.site],
+        'Site': configData.siteNames[formData.site],
         'Parameters': parameters,
       },
     };
@@ -153,7 +153,7 @@ class NewProfileIndex extends React.Component {
     }
     if (this.state.configData.useRegistrationCohort) {
       candidateObject.Candidate.RegistrationCohort =
-        this.state.configData.cohort[formData.project][formData.cohort];
+        this.state.configData.cohortNames[formData.project][formData.cohort];
     }
 
     this.setState({submitDisabled: true});
