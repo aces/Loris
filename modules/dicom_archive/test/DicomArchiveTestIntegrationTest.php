@@ -143,6 +143,25 @@ class DicomArchiveTestIntegrationTest extends LorisIntegrationTest
     }
 
     /**
+     * Tests that the acquisition date follows the selected language
+     *
+     * @return void
+     */
+    function testAcquisitionDateLocale()
+    {
+        $this->safeGet(
+            $this->url . "/dicom_archive/?lang=ja_JP&patientName=MTL022_300022_V1"
+        );
+        $date = $this->safeFindElement(
+            WebDriverBy::xPath(
+                "//*[@id='dynamictable']" .
+                "//tr[td[text()='MTL022_300022_V1']]/td[6]"
+            )
+        )->getText();
+        $this->assertEquals("2016/08/15", $date);
+    }
+
+    /**
      * Tests that the (view-details) link works
      *
      * @return void
