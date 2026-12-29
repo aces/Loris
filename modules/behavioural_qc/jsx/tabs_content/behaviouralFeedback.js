@@ -146,7 +146,6 @@ class BehaviouralFeedback extends Component {
       const hasSession = !!sessionID && sessionID !== '0';
 
       if (feedbackLevel === 'instrument') {
-        // The test name is empty if the instrument record no longer exists.
         if (hasSession && testName) {
           bvlLink = buildURL(
             this.props.baseURL,

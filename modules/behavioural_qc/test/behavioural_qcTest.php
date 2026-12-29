@@ -134,14 +134,12 @@ class Behavioural_QCTest extends LorisIntegrationTest
     }
 
     /**
-     * Tests that an instrument level feedback link opens the data entry page
-     * of that instrument, with the feedback thread visible in the panel.
+     * Tests that instrument feedback links open the data entry page.
      *
      * @return void
      */
     public function testInstrumentFeedbackLink(): void
     {
-        // The data entry page is only accessible to users of the visit's site.
         $this->DB->insert(
             "user_psc_rel",
             [
@@ -174,8 +172,7 @@ class Behavioural_QCTest extends LorisIntegrationTest
     }
 
     /**
-     * Tests that an instrument level feedback link opens the candidate page
-     * when the instrument record of the feedback no longer exists.
+     * Tests that feedback links work without an instrument record.
      *
      * @return void
      */
@@ -198,10 +195,7 @@ class Behavioural_QCTest extends LorisIntegrationTest
             $this->url . "/behavioural_qc/?PSCID=MTL002#tabBehaviouralFeedback"
         );
         $link = $this->safeFindElement(
-            WebDriverBy::cssSelector(
-                "#tabBehaviouralFeedback #dynamictable" .
-                " > tbody > tr:nth-child(1) > td:nth-child(4) > a"
-            )
+            WebDriverBy::partialLinkText("DeletedInstrument")
         );
         $this->assertStringEndsWith(
             "/300002/?showFeedback=true",
