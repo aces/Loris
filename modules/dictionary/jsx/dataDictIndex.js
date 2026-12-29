@@ -38,6 +38,14 @@ class DataDictIndex extends Component {
       moduleFilter: '',
     };
 
+    const {t} = props;
+    this.cardinalities = {
+      'unique': t('Unique', {ns: 'dictionary'}),
+      'single': t('Single', {ns: 'dictionary'}),
+      'optional': t('Optional', {ns: 'dictionary'}),
+      'many': t('Many', {ns: 'dictionary'}),
+    };
+
     this.fetchData = this.fetchData.bind(this);
     this.formatColumn = this.formatColumn.bind(this);
     this.editSwal = this.editSwal.bind(this);
@@ -176,6 +184,14 @@ class DataDictIndex extends Component {
         return resp.json();
       })
       .then((data) => {
+        const {t} = this.props;
+        const typeIndex = 6;
+        data.Data.forEach((row) => {
+          row[typeIndex] = row[typeIndex].replace(
+            /^\w+/,
+            (type) => t(type, {ns: 'dictionary'})
+          );
+        });
         this.setState({data});
       })
       .catch((error) => {
@@ -213,6 +229,8 @@ class DataDictIndex extends Component {
       return <td>{cell}
         <span style={{color: '#838383'}}>{edited} {editIcon} </span>
       </td>;
+    case t('Data Cardinality', {ns: 'dictionary'}):
+      return <td>{this.cardinalities[cell]}</td>;
     default:
       return <td>{cell}</td>;
     }
@@ -315,12 +333,7 @@ class DataDictIndex extends Component {
         filter: {
           name: 'cardinality',
           type: 'select',
-          options: {
-            'unique': t('Unique', {ns: 'dictionary'}),
-            'single': t('Single', {ns: 'dictionary'}),
-            'optional': t('Optional', {ns: 'dictionary'}),
-            'many': t('Many', {ns: 'dictionary'}),
-          },
+          options: this.cardinalities,
         },
       },
       {
@@ -349,6 +362,11 @@ class DataDictIndex extends Component {
         data={this.state.data.Data}
         fields={fields}
         getFormattedCell={this.formatColumn}
+        getMappedCell={(column, cell) => (
+          column === t('Data Cardinality', {ns: 'dictionary'})
+            ? this.cardinalities[cell]
+            : cell
+        )}
         updateFilterCallback={this.updateFilter}
       />
     );

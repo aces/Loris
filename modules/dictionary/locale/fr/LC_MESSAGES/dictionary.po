@@ -76,5 +76,32 @@ msgstr "Optionnel"
 msgid "Many"
 msgstr "Plusieurs"
 
+msgid "boolean"
+msgstr "booléen"
+
+msgid "date"
+msgstr "date"
+
+msgid "decimal"
+msgstr "décimal"
+
+msgid "duration"
+msgstr "durée"
+
+msgid "enum"
+msgstr "énumération"
+
+msgid "integer"
+msgstr "entier"
+
+msgid "string"
+msgstr "chaîne de caractères"
+
+msgid "time"
+msgstr "heure"
+
+msgid "URI"
+msgstr "URI"
+
 msgid "Description"
 msgstr "Description"

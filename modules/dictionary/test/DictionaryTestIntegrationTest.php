@@ -117,5 +117,40 @@ class DictionaryTestIntegrationTest extends LorisIntegrationTest
             $this->assertStringContainsString($key, $text);
         }
     }
+
+    /**
+     * Test that data types and cardinalities are translated
+     *
+     * @return void
+     */
+    function testDataTypeAndCardinalityTranslation()
+    {
+        $this->safeGet(
+            $this->url . "/dictionary/?lang=fr_CA&Name=flagged_caveatemptor"
+        );
+        $row = $this->safeFindElement(
+            WebDriverBy::cssSelector("#dynamictable > tbody > tr")
+        )->getText();
+        $this->assertStringContainsString("énumération(true,false)", $row);
+        $this->assertStringContainsString("Une seule valeur", $row);
+    }
+
+    /**
+     * Test the data type and cardinality filters in another language
+     *
+     * @return void
+     */
+    function testTranslatedDataTypeAndCardinalityFilters()
+    {
+        $this->safeGet(
+            $this->url . "/dictionary/?lang=ja_JP&Module=candidate_parameters"
+            . "&datatype=文字列&cardinality=single"
+        );
+        $row = $this->safeFindElement(
+            WebDriverBy::cssSelector("#dynamictable > tbody > tr")
+        )->getText();
+        $this->assertStringContainsString("flagged_reason", $row);
+        $this->assertStringContainsString("文字列", $row);
+    }
 }
 

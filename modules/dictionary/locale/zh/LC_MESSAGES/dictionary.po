@@ -73,5 +73,32 @@ msgstr "可选的"
 msgid "Many"
 msgstr "许多"
 
+msgid "boolean"
+msgstr "布尔值"
+
+msgid "date"
+msgstr "日期"
+
+msgid "decimal"
+msgstr "小数"
+
+msgid "duration"
+msgstr "时长"
+
+msgid "enum"
+msgstr "枚举"
+
+msgid "integer"
+msgstr "整数"
+
+msgid "string"
+msgstr "字符串"
+
+msgid "time"
+msgstr "时间"
+
+msgid "URI"
+msgstr "URI"
+
 msgid "Description"
 msgstr "描述"

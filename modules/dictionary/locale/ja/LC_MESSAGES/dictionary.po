@@ -73,6 +73,33 @@ msgstr "オプション"
 msgid "Many"
 msgstr "多くの"
 
+msgid "boolean"
+msgstr "ブール値"
+
+msgid "date"
+msgstr "日付"
+
+msgid "decimal"
+msgstr "小数"
+
+msgid "duration"
+msgstr "期間"
+
+msgid "enum"
+msgstr "列挙型"
+
+msgid "integer"
+msgstr "整数"
+
+msgid "string"
+msgstr "文字列"
+
+msgid "time"
+msgstr "時刻"
+
+msgid "URI"
+msgstr "URI"
+
 msgid "Description"
 msgstr "説明"
 
