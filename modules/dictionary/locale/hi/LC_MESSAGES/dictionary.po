@@ -73,5 +73,32 @@ msgstr "वैकल्पिक"
 msgid "Many"
 msgstr "अनेक"
 
+msgid "boolean"
+msgstr "बूलियन"
+
+msgid "date"
+msgstr "दिनांक"
+
+msgid "decimal"
+msgstr "दशमलव"
+
+msgid "duration"
+msgstr "अवधि"
+
+msgid "enum"
+msgstr "एनम"
+
+msgid "integer"
+msgstr "पूर्णांक"
+
+msgid "string"
+msgstr "स्ट्रिंग"
+
+msgid "time"
+msgstr "समय"
+
+msgid "URI"
+msgstr "URI"
+
 msgid "Description"
 msgstr "विवरण"

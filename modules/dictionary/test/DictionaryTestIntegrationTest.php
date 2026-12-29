@@ -35,7 +35,7 @@ class DictionaryTestIntegrationTest extends LorisIntegrationTest
      */
     protected $loadingUI = [
         'Data Dictionary'  => '#bc2 > a:nth-child(2) > div',
-        'Module '          => '#dynamictable > thead > tr > th:nth-child(2)',
+        'Module'           => '#dynamictable > thead > tr > th:nth-child(2)',
         'Field Name'       => '#dynamictable > thead > tr > th:nth-child(3)',
         'Description'      => '#dynamictable > thead > tr > th:nth-child(4)',
         'Data Scope'       => '#dynamictable > thead > tr > th:nth-child(5)',
@@ -116,6 +116,41 @@ class DictionaryTestIntegrationTest extends LorisIntegrationTest
             )->getText();
             $this->assertStringContainsString($key, $text);
         }
+    }
+
+    /**
+     * Test that data types and cardinalities are translated
+     *
+     * @return void
+     */
+    function testDataTypeAndCardinalityTranslation()
+    {
+        $this->safeGet(
+            $this->url . "/dictionary/?lang=fr_CA&Name=flagged_caveatemptor"
+        );
+        $row = $this->safeFindElement(
+            WebDriverBy::cssSelector("#dynamictable > tbody > tr")
+        )->getText();
+        $this->assertStringContainsString("énumération(true,false)", $row);
+        $this->assertStringContainsString("Une seule valeur", $row);
+    }
+
+    /**
+     * Test the data type and cardinality filters in another language
+     *
+     * @return void
+     */
+    function testTranslatedDataTypeAndCardinalityFilters()
+    {
+        $this->safeGet(
+            $this->url . "/dictionary/?lang=ja_JP&Module=candidate_parameters"
+            . "&datatype=文字列&cardinality=single"
+        );
+        $row = $this->safeFindElement(
+            WebDriverBy::cssSelector("#dynamictable > tbody > tr")
+        )->getText();
+        $this->assertStringContainsString("flagged_reason", $row);
+        $this->assertStringContainsString("文字列", $row);
     }
 }
 
