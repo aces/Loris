@@ -146,10 +146,10 @@ class BehaviouralFeedback extends Component {
       const hasSession = !!sessionID && sessionID !== '0';
 
       if (feedbackLevel === 'instrument') {
-        if (hasSession) {
+        if (hasSession && testName) {
           bvlLink = buildURL(
             this.props.baseURL,
-            '/instrument_list/',
+            '/instruments/' + testName + '/',
             {
               candID,
               sessionID,
