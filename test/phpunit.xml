@@ -26,6 +26,7 @@
       <directory>../modules/behavioural_qc/test/</directory>
       <directory>../modules/datadict/test/</directory>
       <directory>../modules/dicom_archive/test/</directory>
+      <directory>../modules/dictionary/test/</directory>
       <directory>../modules/document_repository/test/</directory>
       <directory>../modules/examiner/test/</directory>
       <directory>../modules/electrophysiology_browser/test/</directory>

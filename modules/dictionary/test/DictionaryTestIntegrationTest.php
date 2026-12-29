@@ -35,7 +35,7 @@ class DictionaryTestIntegrationTest extends LorisIntegrationTest
      */
     protected $loadingUI = [
         'Data Dictionary'  => '#bc2 > a:nth-child(2) > div',
-        'Module '          => '#dynamictable > thead > tr > th:nth-child(2)',
+        'Module'           => '#dynamictable > thead > tr > th:nth-child(2)',
         'Field Name'       => '#dynamictable > thead > tr > th:nth-child(3)',
         'Description'      => '#dynamictable > thead > tr > th:nth-child(4)',
         'Data Scope'       => '#dynamictable > thead > tr > th:nth-child(5)',
