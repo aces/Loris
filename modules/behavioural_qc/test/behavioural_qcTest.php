@@ -132,4 +132,91 @@ class Behavioural_QCTest extends LorisIntegrationTest
             $bodyText
         );
     }
+
+    /**
+     * Tests that an instrument level feedback link opens the data entry page
+     * of that instrument, with the feedback thread visible in the panel.
+     *
+     * @return void
+     */
+    public function testInstrumentFeedbackLink(): void
+    {
+        // The data entry page is only accessible to users of the visit's site.
+        $this->DB->insert(
+            "user_psc_rel",
+            [
+                'UserID'   => 999990,
+                'CenterID' => 2,
+            ]
+        );
+        $this->safeGet(
+            $this->url . "/behavioural_qc/?PSCID=MTL017#tabBehaviouralFeedback"
+        );
+        $link = $this->safeFindElement(
+            WebDriverBy::cssSelector(
+                "#tabBehaviouralFeedback #dynamictable" .
+                " > tbody > tr:nth-child(1) > td:nth-child(4) > a"
+            )
+        );
+        $this->assertStringEndsWith(
+            "/instruments/bmi/?candID=300017&sessionID=17" .
+            "&commentID=300017MTL01717221465351037&showFeedback=true",
+            $link->getAttribute('href')
+        );
+
+        $this->clickToLoadNewPage($link);
+        $threads = $this->safeFindElement(
+            WebDriverBy::cssSelector(
+                "#bvl_feedback_menu.active_panel #current_thread_table"
+            )
+        )->getText();
+        $this->assertStringContainsString("Across All Fields", $threads);
+    }
+
+    /**
+     * Tests that an instrument level feedback link opens the candidate page
+     * when the instrument record of the feedback no longer exists.
+     *
+     * @return void
+     */
+    public function testInstrumentFeedbackLinkWithoutInstrument(): void
+    {
+        $this->DB->insert(
+            "feedback_bvl_thread",
+            [
+                'CandidateID'    => 163,
+                'SessionID'      => 2,
+                'CommentID'      => 'DeletedInstrument',
+                'Feedback_level' => 'instrument',
+                'Public'         => 'Y',
+                'Status'         => 'opened',
+                'Active'         => 'Y',
+                'UserID'         => 'UnitTester',
+            ]
+        );
+        $this->safeGet(
+            $this->url . "/behavioural_qc/?PSCID=MTL002#tabBehaviouralFeedback"
+        );
+        $link = $this->safeFindElement(
+            WebDriverBy::cssSelector(
+                "#tabBehaviouralFeedback #dynamictable" .
+                " > tbody > tr:nth-child(1) > td:nth-child(4) > a"
+            )
+        );
+        $this->assertStringEndsWith(
+            "/300002/?showFeedback=true",
+            $link->getAttribute('href')
+        );
+    }
+
+    /**
+     * Deletes the feedback created by the tests.
+     *
+     * @return void
+     */
+    public function tearDown(): void
+    {
+        $this->DB->delete("feedback_bvl_thread", ['UserID' => 'UnitTester']);
+        parent::tearDown();
+    }
 }
