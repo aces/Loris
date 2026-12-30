@@ -55,14 +55,14 @@ msgstr "फ़ील्ड विवरण"
 msgid "Field Name: Field Description"
 msgstr "फ़ील्ड नाम: फ़ील्ड विवरण"
 
-msgid "Rows (Cross-sectional)"
-msgstr "पंक्तियाँ (क्रॉस-सेक्शनल)"
+msgid "One row per visit (Cross-sectional)"
+msgstr "प्रति विज़िट एक पंक्ति (क्रॉस-सेक्शनल)"
 
-msgid "Columns (Longitudinal)"
-msgstr "कॉलम (लॉन्गिट्यूडिनल)"
+msgid "One column per visit (Longitudinal)"
+msgstr "प्रति विज़िट एक कॉलम (लॉन्गिट्यूडिनल)"
 
-msgid "Inline values (no download)"
-msgstr "इनलाइन मान (कोई डाउनलोड नहीं)"
+msgid "Grouped in cell (no download)"
+msgstr "सेल में समूहित (कोई डाउनलोड नहीं)"
 
 msgid "Raw JSON (debugging only)"
 msgstr "कच्चा JSON (सिर्फ डीबगिंग के लिए)"

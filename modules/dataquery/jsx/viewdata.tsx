@@ -345,10 +345,14 @@ function ViewData(props: {
         = useState<HeaderDisplayType>('fieldnamedesc');
   const [enumDisplay, setEnumDisplay]
         = useState<EnumDisplayTypes>(EnumDisplayTypes.EnumLabel);
+  const hasVisitFields = fieldsHaveVisits(props.fields, props.fulldictionary);
+  const effectiveVisitOrganization: VisitOrgType = hasVisitFields
+    ? visitOrganization
+    : 'novisits';
   const queryData = useRunQuery(props.fields, props.filters, props.onRun);
   const organizedData = useDataOrganization(
     queryData,
-    visitOrganization,
+    effectiveVisitOrganization,
     headerDisplay,
     props.fields,
     props.fulldictionary
@@ -389,7 +393,7 @@ function ViewData(props: {
           data={organizedData.data}
           getMappedCell={
             organizedMapper(
-              visitOrganization,
+              effectiveVisitOrganization,
               props.fields,
               props.fulldictionary,
             )
@@ -397,7 +401,7 @@ function ViewData(props: {
           getFormattedCell={
             organizedFormatter(
               queryData.data,
-              visitOrganization,
+              effectiveVisitOrganization,
               props.fields,
               props.fulldictionary,
               emptyVisits,
@@ -409,7 +413,7 @@ function ViewData(props: {
             {
               rowsPerPage: false,
               defaultColumn: true,
-              downloadCSV: visitOrganization == 'inline',
+              downloadCSV: effectiveVisitOrganization == 'inline',
             }
           }
         />;
@@ -424,7 +428,7 @@ function ViewData(props: {
     }
   }
 
-  const emptyCheckbox = (visitOrganization === 'inline' ?
+  const emptyCheckbox = (effectiveVisitOrganization === 'inline' ?
     <CheckboxElement
       name="emptyvisits"
       value={emptyVisits}
@@ -435,6 +439,35 @@ function ViewData(props: {
       }
     />
     : <div />);
+  const visitOrganizationSelect = hasVisitFields ? (
+    <SelectElement
+      name='visitorganization'
+      options={{
+        'crosssection': t(
+          'One row per visit (Cross-sectional)',
+          {ns: 'dataquery'}
+        ),
+        'longitudinal': t(
+          'One column per visit (Longitudinal)',
+          {ns: 'dataquery'}
+        ),
+        'inline': t(
+          'Grouped in cell (no download)',
+          {ns: 'dataquery'}
+        ),
+        'raw': t('Raw JSON (debugging only)', {ns: 'dataquery'}),
+      }}
+      label={t('Display visits as', {ns: 'dataquery'})}
+      value={visitOrganization}
+      multiple={false}
+      emptyOption={false}
+      onUserInput={
+        (name: string, value: VisitOrgType) =>
+          setVisitOrganization(value)
+      }
+      sortByValue={false}
+    />
+  ) : null;
   return <div>
     <SelectElement
       name='headerdisplay'
@@ -453,24 +486,7 @@ function ViewData(props: {
       }
       sortByValue={false}
     />
-    <SelectElement
-      name='visitorganization'
-      options={{
-        'crosssection': t('Rows (Cross-sectional)', {ns: 'dataquery'}),
-        'longitudinal': t('Columns (Longitudinal)', {ns: 'dataquery'}),
-        'inline': t('Inline values (no download)', {ns: 'dataquery'}),
-        'raw': t('Raw JSON (debugging only)', {ns: 'dataquery'}),
-      }}
-      label={t('Display visits as', {ns: 'dataquery'})}
-      value={visitOrganization}
-      multiple={false}
-      emptyOption={false}
-      onUserInput={
-        (name: string, value: VisitOrgType) =>
-          setVisitOrganization(value)
-      }
-      sortByValue={false}
-    />
+    {visitOrganizationSelect}
     <SelectElement
       name='enumdisplay'
       options={{
@@ -523,6 +539,8 @@ function organizeData(
 ) : Promise<TableRow[]> {
   switch (visitOrganization) {
   case 'raw':
+    return Promise.resolve(resultData);
+  case 'novisits':
     return Promise.resolve(resultData);
   case 'inline':
     // Organize with flexbox within the cell by the
@@ -673,6 +691,7 @@ function organizedMapper(
       }
       return value;
     };
+  case 'novisits':
   case 'crosssection':
     return (fieldlabel: string, value: string|null): string => {
       if (value === null) {
@@ -856,6 +875,40 @@ function organizedFormatter(
      */
     callback = (label: string, cell: string): ReactNode => {
       return <td>{cell}</td>;
+    };
+    return callback;
+  case 'novisits':
+    /**
+     * Format candidate-level cells when no visit-level fields are selected.
+     *
+     * @param label - The table header
+     * @param cell - The cell value
+     * @param row - The entire row
+     * @param headers - The entire row's headers
+     * @param fieldNo - The cell index
+     * @returns - The table cell
+     */
+    callback = (
+      label: string,
+      cell: string,
+      row: TableRow,
+      headers: string[],
+      fieldNo: number
+    ): ReactNode => {
+      const parsed = cell ? cellValue(cell) : null;
+      if (parsed === null) {
+        return <td><i>{t('(No data)', {ns: 'dataquery'})}</i></td>;
+      }
+      const fielddict = getDictionary(fields[fieldNo], dict);
+      return fielddict === null
+        ? <TableCell data={cell} />
+        : (<td>
+          <DisplayValue
+            value={parsed}
+            dictionary={fielddict}
+            enumDisplay={enumDisplay}
+          />
+        </td>);
     };
     return callback;
   case 'inline':
@@ -1191,7 +1244,32 @@ function getDictionary(
   return dict[fieldobj.module][fieldobj.category][fieldobj.field];
 }
 
-type VisitOrgType = 'raw' | 'inline' | 'longitudinal' | 'crosssection';
+/**
+ * Return true if any of the selected fields have visit-level (session) data.
+ *
+ * @param fields - The selected fields
+ * @param dict - The full data dictionary
+ * @returns - true if at least one selected field has visits
+ */
+function fieldsHaveVisits(
+  fields: APIQueryField[],
+  dict: FullDictionary,
+): boolean {
+  return fields.some((field) => {
+    const fielddict = getDictionary(field, dict);
+    if (fielddict !== null) {
+      if (fielddict.scope !== 'session') {
+        return false;
+      }
+      const visits = field.visits ?? fielddict.visits ?? [];
+      return visits.length > 0;
+    }
+    return Array.isArray(field.visits) && field.visits.length > 0;
+  });
+}
+
+type VisitOrgType =
+  'raw' | 'inline' | 'longitudinal' | 'crosssection' | 'novisits';
 type HeaderDisplayType = 'fieldname' | 'fielddesc' | 'fieldnamedesc';
 /**
  * Generate the appropriate table headers based on the visit
@@ -1241,10 +1319,7 @@ function organizeHeaders(
   };
   switch (org) {
   case 'raw':
-    return Promise.resolve(fields.map((val, i) => {
-      onProgress(i);
-      return formatHeader(val);
-    }));
+  case 'novisits':
   case 'inline':
     return Promise.resolve(fields.map((val, i) => {
       onProgress(i);

@@ -68,14 +68,14 @@ msgstr "フィールドの説明"
 msgid "Field Name: Field Description"
 msgstr "フィールド名: フィールドの説明"
 
-msgid "Rows (Cross-sectional)"
-msgstr "列（断面）"
+msgid "One row per visit (Cross-sectional)"
+msgstr "訪問ごとに1行（断面）"
 
-msgid "Columns (Longitudinal)"
-msgstr "柱（縦方向）"
+msgid "One column per visit (Longitudinal)"
+msgstr "訪問ごとに1列（縦方向）"
 
-msgid "Inline values (no download)"
-msgstr "インライン値（ダウンロードなし）"
+msgid "Grouped in cell (no download)"
+msgstr "セル内にグループ化（ダウンロードなし）"
 
 msgid "Raw JSON (debugging only)"
 msgstr "生の JSON (デバッグのみ)"

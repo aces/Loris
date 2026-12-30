@@ -110,10 +110,12 @@
 
 1. Assert that: the message `Query not yet run` is displayed when page loads.
 2. Assert that: changing the `header display format` dropdown immediately changes the table header.
-3. Assert that: changing the `Display visits as` dropdown immediately changes the table organization.
-4. Assert that: `Display visits as = inline values (no download)` has a `Display empty visits?` checkbox.
-5. Make sure the checkbox update the table.
-6. Assert that: the `Download table as CSV` button triggers the file download with the right information in it.
-7. Assert that: table pagination buttons work.
-8. Assert that: table maximum number of rows per page dropdown modifies the number of displayed rows.
+3. Assert that: `Display visits as` is hidden when no visit-level fields are selected.
+4. Assert that: when visit-level fields are selected, changing the `Display visits as` dropdown (`One row per visit (Cross-sectional)`, `One column per visit (Longitudinal)`, `Grouped in cell (no download)`, `Raw JSON (debugging only)`) immediately changes the table organization.
+5. Assert that: `Display visits as = Grouped in cell (no download)` has a `Display empty visits?` checkbox.
+6. Make sure the checkbox update the table.
+7. Assert that: the `Download table as CSV` button triggers the file download with the right information in it.
+8. Assert that: the `?` help panel describes the View Data display options.
+9. Assert that: table pagination buttons work.
+10. Assert that: table maximum number of rows per page dropdown modifies the number of displayed rows.
 

@@ -57,13 +57,13 @@ msgstr ""
 msgid "Field Name: Field Description"
 msgstr ""
 
-msgid "Rows (Cross-sectional)"
+msgid "One row per visit (Cross-sectional)"
 msgstr ""
 
-msgid "Columns (Longitudinal)"
+msgid "One column per visit (Longitudinal)"
 msgstr ""
 
-msgid "Inline values (no download)"
+msgid "Grouped in cell (no download)"
 msgstr ""
 
 msgid "Raw JSON (debugging only)"
