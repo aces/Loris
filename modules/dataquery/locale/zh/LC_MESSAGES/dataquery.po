@@ -68,14 +68,14 @@ msgstr "字段说明"
 msgid "Field Name: Field Description"
 msgstr "字段名称：字段说明"
 
-msgid "Rows (Cross-sectional)"
-msgstr "行 (横截面)"
+msgid "One row per visit (Cross-sectional)"
+msgstr "每次访视一行 (横截面)"
 
-msgid "Columns (Longitudinal)"
-msgstr "列 (纵向)"
+msgid "One column per visit (Longitudinal)"
+msgstr "每次访视一列 (纵向)"
 
-msgid "Inline values (no download)"
-msgstr "内联值 (直接显示，不下载)"
+msgid "Grouped in cell (no download)"
+msgstr "单元格内分组 (不下载)"
 
 msgid "Raw JSON (debugging only)"
 msgstr "原始 JSON (仅限调试)"

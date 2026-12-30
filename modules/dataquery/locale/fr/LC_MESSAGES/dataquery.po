@@ -69,17 +69,14 @@ msgstr "Description du champ"
 msgid "Field Name: Field Description"
 msgstr "Nom du champ : Description du champ"
 
-#, fuzzy
-msgid "Rows (Cross-sectional)"
-msgstr "Lignes (transversales)"
+msgid "One row per visit (Cross-sectional)"
+msgstr "Une ligne par visite (transversal)"
 
-#, fuzzy
-msgid "Columns (Longitudinal)"
-msgstr "Colonnes (longitudinales)"
+msgid "One column per visit (Longitudinal)"
+msgstr "Une colonne par visite (longitudinal)"
 
-#, fuzzy
-msgid "Inline values (no download)"
-msgstr "Valeurs en ligne (sans téléchargement)"
+msgid "Grouped in cell (no download)"
+msgstr "Groupé dans la cellule (sans téléchargement)"
 
 #, fuzzy
 msgid "Raw JSON (debugging only)"
