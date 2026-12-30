@@ -266,7 +266,10 @@ class Candidates extends Endpoint implements \LORIS\Middleware\ETagCalculator
         ) {
             $registrationCohortID = array_search(
                 $data['Candidate']['RegistrationCohort'] ?? null,
-                \Utility::getCohortsForProject($project->getId()),
+                \Utility::getCohortsForProject(
+                    $project->getId(),
+                    translate: false
+                ),
                 true
             );
             if ($registrationCohortID === false) {
@@ -279,7 +282,7 @@ class Candidates extends Endpoint implements \LORIS\Middleware\ETagCalculator
 
         $centerid = array_search(
             $data['Candidate']['Site'],
-            \Utility::getSiteList()
+            \Utility::getSiteList(translate: false)
         );
 
         $pscid = $data['Candidate']['PSCID'] ?? null;

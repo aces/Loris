@@ -63,13 +63,24 @@ class New_Profile extends \NDB_Form
         $user_list_of_sites = $user->getCenterIDs();
         $site = \Utility::getSiteNameListByIDs($user_list_of_sites);
 
+        $siteNames = \Utility::getSiteNameListByIDs(
+            $user_list_of_sites,
+            translate: false
+        );
+
         // Get projects for the select dropdown
-        $projList = $user->getProjectNames();
-        $cohorts  = [];
+        $projList    = $user->getProjectNames();
+        $cohorts     = [];
+        $cohortNames = [];
+
         if ($useRegistrationCohort) {
             foreach ($user->getProjects() as $project) {
-                $cohorts[$project->getName()] = \Utility::getCohortsForProject(
+                $cohorts[$project->getName()]     = \Utility::getCohortsForProject(
                     $project->getId()
+                );
+                $cohortNames[$project->getName()] = \Utility::getCohortsForProject(
+                    $project->getId(),
+                    translate: false
                 );
             }
         }
@@ -102,9 +113,11 @@ class New_Profile extends \NDB_Form
             'sex'                   => $sex,
             'pscidSet'              => $pscidSet,
             'site'                  => $site,
+            'siteNames'             => $siteNames,
             'project'               => $projList,
             'useRegistrationCohort' => $useRegistrationCohort,
             'cohort'                => $cohorts,
+            'cohortNames'           => $cohortNames,
             'extraParameters'       => iterator_to_array($extraParameters),
         ];
     }
