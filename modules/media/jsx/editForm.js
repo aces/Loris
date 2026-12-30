@@ -216,9 +216,11 @@ class MediaEditForm extends Component {
     let xhr = new XMLHttpRequest();
     xhr.addEventListener('load', () => {
       if (xhr.status < 400) {
-        swal.fire(t('Upload successful!', {ns: 'loris'}),
-          '', 'success');
-        this.props.fetchData();
+        this.props.onClose?.();
+        swal.fire(t('Update Successful!', {ns: 'loris'}),
+          '', 'success').then(() => {
+          this.props.fetchData?.();
+        });
       } else {
         console.error(xhr.status + ': ' + xhr.statusText);
         let msg = t('Error updating file', {ns: 'media'});
@@ -275,6 +277,7 @@ MediaEditForm.propTypes = {
   action: PropTypes.string.isRequired,
   fetchData: PropTypes.func,
   t: PropTypes.func,
+  onClose: PropTypes.func,
 };
 
 export default withTranslation(

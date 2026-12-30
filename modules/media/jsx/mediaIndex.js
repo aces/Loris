@@ -8,7 +8,8 @@ import {withTranslation} from 'react-i18next';
 import {Tabs, TabPane} from 'Tabs';
 import Loader from 'Loader';
 import FilterableDataTable from 'FilterableDataTable';
-import TriggerableModal from 'TriggerableModal';
+import Modal from 'Modal';
+import Form from 'jsx/Form';
 
 import MediaUploadForm from './uploadForm';
 import MediaEditForm from './editForm';
@@ -35,6 +36,7 @@ class MediaIndex extends Component {
       fieldOptions: {},
       error: false,
       isLoaded: false,
+      editingFileId: null,
     };
 
     this.fetchData = this.fetchData.bind(this);
@@ -155,19 +157,31 @@ class MediaIndex extends Component {
       if (!this.props.hasPermission('media_write')) {
         return;
       }
+      const fileId = row[t('Edit Metadata', {ns: 'media'})];
+      const closeModal = () => this.setState({editingFileId: null});
       const editButton = (
-        <TriggerableModal title={t('Edit Media File',
-          {ns: 'media'})} label={t('Edit', {ns: 'media'})}>
-          <MediaEditForm
-            DataURL={loris.BaseURL
-                        + '/media/ajax/FileUpload.php'
-                        + '?action=getData&idMediaFile='
-                        + row[t('Edit Metadata', {ns: 'media'})]}
-            action={loris.BaseURL
-                       + '/media/ajax/FileUpload.php?action=edit'}
-            fetchData={this.fetchData }
+        <>
+          <Form.CTA
+            label={t('Edit', {ns: 'media'})}
+            onUserInput={() => this.setState({editingFileId: fileId})}
           />
-        </TriggerableModal>
+          <Modal
+            title={t('Edit Media File', {ns: 'media'})}
+            show={this.state.editingFileId === fileId}
+            onClose={closeModal}
+          >
+            <MediaEditForm
+              DataURL={loris.BaseURL
+                + '/media/ajax/FileUpload.php'
+                + '?action=getData&idMediaFile='
+                + fileId}
+              action={loris.BaseURL
+                + '/media/ajax/FileUpload.php?action=edit'}
+              fetchData={this.fetchData}
+              onClose={closeModal}
+            />
+          </Modal>
+        </>
       );
       result = <td className={style}>{editButton}</td>;
       break;
