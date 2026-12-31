@@ -19,8 +19,9 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0\n"
 
-msgid "Publications"
-msgstr "出版物"
+msgid "Publication"
+msgid_plural "Publications"
+msgstr[0] "出版物"
 
 msgid "Submit"
 msgstr "提出する"
