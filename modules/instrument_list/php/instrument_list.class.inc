@@ -437,23 +437,20 @@ class Instrument_List extends \NDB_Menu_Filter
         \User $user, ServerRequestInterface $request
     ) : void {
         $gets      = $request->getQueryParams();
-        $attribute = $request->getAttribute("CandID");
-        if ($attribute !== null) {
-            $candidate = \Candidate::singleton(new CandID($attribute));
-        } else {
-            $candidate = \Candidate::singleton(new CandID($gets['candID']));
+        $candID    = $request->getAttribute("CandID") ?? $gets['candID'] ?? null;
+        $timePoint = $request->getAttribute("timePoint");
+        $sessionID = $gets['sessionID'] ?? null;
+
+        if (!is_string($candID)) {
+            throw new \NotFound("Page requires a candidate to load");
+        }
+        if ($timePoint === null && !is_string($sessionID)) {
+            throw new \NotFound("Page requires a timepoint to load");
         }
 
-        $attribute = $request->getAttribute("timePoint");
-        if ($attribute === null) {
-            $timePoint       = \TimePoint::singleton(
-                new \SessionID($gets['sessionID'])
-            );
-            $this->timePoint = $timePoint;
-        } else {
-            $this->timePoint = $attribute;
-        }
-
+        $candidate       = \Candidate::singleton(new CandID($candID));
+        $this->timePoint = $timePoint
+            ?? \TimePoint::singleton(new \SessionID($sessionID));
         $this->candidate = $candidate;
     }
 }

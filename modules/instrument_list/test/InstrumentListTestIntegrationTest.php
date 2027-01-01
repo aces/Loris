@@ -116,6 +116,23 @@ class InstrumentListTestIntegrationTest extends LorisIntegrationTest
     }
 
     /**
+     * Tests that a missing candID or sessionID gives a 404 page
+     *
+     * @return void
+     */
+    function testInstrumentListMissingParameters()
+    {
+        $queries = ['', '?candID=300001', '?sessionID=1'];
+        foreach ($queries as $query) {
+            $this->webDriver->get($this->url . "/instrument_list/" . $query);
+            $bodyText = $this->safeFindElement(
+                WebDriverBy::cssSelector("body")
+            )->getText();
+            $this->assertStringContainsString("404: Not Found", $bodyText);
+        }
+    }
+
+    /**
      * Testing UI elements when page loads
      *
      * @return void
