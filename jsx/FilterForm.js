@@ -52,6 +52,9 @@ class FilterForm extends Component {
 
     // Initiaze filter using querystring value
     Object.keys(queryString).forEach(function(key) {
+      if (key === 'lang') {
+        return;
+      }
       let filterKey = (key === 'candidateID') ? 'candID' : key;
       filter[filterKey] = {
         value: queryString[key],
