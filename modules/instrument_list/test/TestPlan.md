@@ -12,3 +12,4 @@
 10. Verify that `Send to DCC` is only available after Visit is marked as Pass/Failure/Withdrawal, and if the user has the `Send to DCC` permission.
 11. Verify that `Reverse Send from DCC` permission is necessary to unsend to DCC.
 12. Verify that breadcrumbs work.
+13. Verify that opening `/instrument_list/` without the `candID` or the `sessionID` parameter in the URL shows a "404: Not Found" page.
