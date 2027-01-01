@@ -63,7 +63,9 @@ const hasFilterKeyword = (name, data, filters, filter = {}) => {
       if (exactMatch) {
         return searchArray.includes(searchKey);
       }
-      return searchArray.some((e) => e.indexOf(searchKey) > -1);
+      return searchArray.some((e) =>
+        e.replace(/\s+/g, ' ').indexOf(searchKey.replace(/\s+/g, ' ')) > -1
+      );
     }
 
     const searchString = (data !== null && data !== undefined) ?
@@ -74,7 +76,8 @@ const hasFilterKeyword = (name, data, filters, filter = {}) => {
     } else if (opposite) {
       result = (searchString !== searchKey);
     } else {
-      result = (searchString.indexOf(searchKey) > -1);
+      result = (searchString.replace(/\s+/g, ' ')
+        .indexOf(searchKey.replace(/\s+/g, ' ')) > -1);
     }
     return result;
   }
