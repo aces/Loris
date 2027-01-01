@@ -284,7 +284,11 @@ class Candidates extends Endpoint implements \LORIS\Middleware\ETagCalculator
 
         $pscid = $data['Candidate']['PSCID'] ?? null;
 
-        $sex = new Sex($data['Candidate']['Sex']);
+        try {
+            $sex = new Sex($data['Candidate']['Sex']);
+        } catch (\DomainException $e) {
+            return new \LORIS\Http\Response\JSON\BadRequest($e->getMessage());
+        }
 
         $db = \NDB_Factory::singleton()->database();
         try {
