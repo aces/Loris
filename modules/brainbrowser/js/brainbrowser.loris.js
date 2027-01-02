@@ -569,18 +569,11 @@ $(function() {
       fileNameID.data('title', filename);
       fileNameID.tooltip();
 
-      $('#filename-'+volID).on('click', function() {
+      const arrow = fileNameID.siblings('.glyphicon');
+
+      fileNameID.add(arrow).on('click', function() {
         $('#filename-additional-info-'+volID).slideToggle('fast');
-        let arrow = $(this).siblings('.arrow');
-        if (arrow.hasClass('glyphicon-chevron-down')) {
-          arrow
-            .removeClass('glyphicon-chevron-down')
-            .addClass('glyphicon-chevron-up');
-        } else {
-          arrow
-            .removeClass('glyphicon-chevron-up')
-            .addClass('glyphicon-chevron-down');
-        }
+        arrow.toggleClass('glyphicon-chevron-down glyphicon-chevron-up');
       });
       $('.filename-overlay').on('click', function() {
         $('.filename-overlay-additional-info').slideToggle('fast');
@@ -591,19 +584,6 @@ $(function() {
             .addClass('glyphicon-chevron-up');
         } else {
           arrow
-            .removeClass('glyphicon-chevron-up')
-            .addClass('glyphicon-chevron-down');
-        }
-      });
-
-      $('.arrow').on('click', function() {
-        $('#filename-additional-info-'+volID).slideToggle('fast');
-        if ($('.arrow').hasClass('glyphicon-chevron-down')) {
-          $('.arrow')
-            .removeClass('glyphicon-chevron-down')
-            .addClass('glyphicon-chevron-up');
-        } else {
-          $('.arrow')
             .removeClass('glyphicon-chevron-up')
             .addClass('glyphicon-chevron-down');
         }
